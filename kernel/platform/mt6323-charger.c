@@ -46,9 +46,12 @@ void y2_charger_stream_quiet(bool on)
 /* While the 24-bit stream runs (y2_charger_stream_quiet) every PMIC-wrapper access stalls the bus for ~20 us and the
  * DAC, which takes its clock from our bit clock, mutes for a few ms: a pop. So the poll slows to 1.8 s (700 ms inside
  * the pet limit) and the polls between full ones only verify the engine and service the watchdog; the full sample
- * (ADC, every protection input) still runs every Y2_FULL_MS, and at once on any source change, fault or setting. */
+ * (ADC, every protection input) still runs every Y2_FULL_MS, and at once on any source change, fault or setting.
+ * Measured on the player: the polls between full ones never stall the bus past ~20 us, but each full one (four ADC
+ * reads and about fifteen register accesses) does about one time in five, so 8 s between them still popped about
+ * once a minute and 30 s should cut that by roughly three quarters. */
 #define Y2_STREAM_POLL_MS 1800
-#define Y2_FULL_MS 8000
+#define Y2_FULL_MS 30000
 #define Y2_SOURCE_RETRIES 5
 
 enum y2_charge_fault {
