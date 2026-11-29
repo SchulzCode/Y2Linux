@@ -6,7 +6,7 @@
  * (0x10005420) while GPIO43 (BCLK), GPIO44 (LRCK) and GPIO46 (DATA) are in GPIO mode. The CS43131 reads 48 BCLK per frame
  * (two 24-bit channels), set up by its own driver through the machine driver (y2-cs43131.c).
  *
- * Lab origin: scripts/gpio-dma/y2_gstream.c and docs/dac-full-potential.md (rates, timings, the dropout and hang causes).
+ * Background: docs/knowledge/hires-24bit-dac-research.md (rates, timings, the dropout, hang and pop causes).
  * What the numbers rest on:
  *  - The write rate is 26 MHz / 5 = 5.196 M writes/s with the bus DCM off (TOP_DCMCTL bit 0, held cleared while streaming);
  *    with it on the stream only reaches 33.8 kHz. A frame is 96 writes plus a few "BCLK high" hold writes that set the rate:
@@ -20,6 +20,11 @@
  *    pointer is checked against the channel's buffers at each handover; a channel that does not finish within 5 ms of the
  *    wake-up, or 20 late restarts in a row, ends the stream with an xrun (the PCM returns -EPIPE; Reborn falls back to the
  *    AFE sink). On any end the pads go back to the AFE FIRST, then the DMA stops, then DOUT and the DCM bit are restored.
+ *  - The RGU watchdog is stopped and left alone while the pads carry the stream (y2_pm_watchdog_quiet): every RGU
+ *    access, read or write, holds the always-on bus for 125-150 us (its 32 kHz clock), the stream stalls that long
+ *    and the DAC mutes for 4-7 ms. That was the pop at high output levels, one per watchdogd ping every 15.5 s. It is
+ *    stopped before the pads leave the AFE and restarted after they are back, so a hard freeze during 24-bit playback
+ *    needs a power-button reset instead of the watchdog's warm reset.
  *
  * The ALSA position is "played": frames pulled from the ring minus what the two DMA runs still hold, interpolated by the
  * arch timer inside the running run. So drain waits for the last sample to leave and xruns are real ones.
@@ -39,6 +44,7 @@
 #include <sound/soc.h>
 #include "y2-hires-gen.h"
 #include "/project/kernel/platform/boot.h"
+#include "/project/kernel/platform/pm-journal.h"
 
 /* AP_DMA generic channels */
 #define DMA_RUNNING	0x008
@@ -95,6 +101,7 @@ struct y2h {
 	/* control, set by trigger() (atomic) and read by the thread */
 	bool go, stop, active;
 	bool hw_on;			/* pads in GPIO mode, DMA channels running (lock) */
+	bool wdt_quiet;			/* the RGU watchdog is stopped for this stream (thread only) */
 	const char *end;		/* why the last stream ended */
 
 	/* buffers: 4 x buf_words 16-bit words, two per channel */
@@ -468,6 +475,8 @@ static void run_stream(struct y2h *h)
 	}
 	/* one run of 2 x buf_words writes at 5.196 M/s, in 13 MHz ticks */
 	run_ticks = div_u64((u64)2 * h->buf_words * 1000 * TICKS_PER_US, WRITES_PER_US);
+	/* The watchdog's ~140 us RGU accesses end before the pads leave the AFE (restarted at clk:, after they are back). */
+	h->wdt_quiet = !y2_pm_watchdog_quiet(true);
 	raw_spin_lock_irqsave(&h->lock, flags);
 	if (stopping(h)) {
 		ch_stop(h, 0);
@@ -595,6 +604,10 @@ static void run_stream(struct y2h *h)
 		hw_off(h);
 	raw_spin_unlock_irqrestore(&h->lock, flags);
 clk:
+	if (h->wdt_quiet) {	/* every path here has the pads back on the AFE */
+		y2_pm_watchdog_quiet(false);
+		h->wdt_quiet = false;
+	}
 	clk_disable_unprepare(h->apdma);
 out:
 	return;
@@ -859,9 +872,9 @@ static ssize_t state_show(struct device *dev, struct device_attribute *attr, cha
 	u64 queued = 0, played = pos_get(h, &queued);
 
 	return sysfs_emit(buf, "running=%u rate=%u buf_words=%u runs=%u late=%u guard=%u err=%u underruns=%u fill_max_us=%u "
-			       "played=%llu queued=%llu starts=%llu stops=%llu end=\"%s\"\n",
+			       "played=%llu queued=%llu starts=%llu stops=%llu wdt_quiet=%u end=\"%s\"\n",
 			  h->active, h->rate, h->buf_words, h->runs, h->late, h->guard, h->err, h->underruns, h->fill_max_us,
-			  played, queued, h->started, h->stopped, h->end ? h->end : "none");
+			  played, queued, h->started, h->stopped, READ_ONCE(h->wdt_quiet), h->end ? h->end : "none");
 }
 static DEVICE_ATTR_RO(state);
 

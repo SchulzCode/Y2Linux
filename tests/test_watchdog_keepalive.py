@@ -30,6 +30,7 @@ FIXTURE = r'''
 #define pr_crit(...) ((void)0)
 #define mutex_lock(l) ((void)(l))
 #define mutex_unlock(l) ((void)(l))
+#define DEFINE_MUTEX(l) int l
 #define module_put(o) ((void)(o))
 #define put_device(d) ((void)(d))
 #define ktime_get() (now_ms)
@@ -81,12 +82,14 @@ struct watchdog_device {
 struct mtk_wdt_dev { struct watchdog_device wdt_dev; void *wdt_base; bool disable_wdt_extrst, reset_by_toprgu; };
 static void *watchdog_get_drvdata(struct watchdog_device *w) { return w->driver_data; }
 static void *dev_get_drvdata(struct device *d) { return d->drvdata; }
-/* RGU model: keyed MODE/LENGTH writes, RST reload; the counter runs while EN. */
-static unsigned regs[8], mode, length_ms, left_ms, resets;
-static unsigned readl(const void *p) { return ((const unsigned *)p - regs) == 0 ? mode : *(const unsigned *)p; }
+/* RGU model: keyed MODE/LENGTH writes, RST reload; the counter runs while EN.
+ * accesses counts every register access: each one stalls the 24-bit stream. */
+static unsigned regs[8], mode, length_ms, left_ms, resets, accesses;
+static unsigned readl(const void *p) { accesses++; return ((const unsigned *)p - regs) == 0 ? mode : *(const unsigned *)p; }
 static void writel(unsigned v, void *p)
 {
 	unsigned off = (unsigned)((unsigned *)p - regs) * 4;
+	accesses++;
 	if (off == 0x00) {
 		assert((v & 0xff000000U) == 0x22000000U);
 		if (!(mode & 1) && (v & 1)) left_ms = length_ms;
@@ -114,7 +117,8 @@ static int __watchdog_ping(struct watchdog_device *wdd)
 	return err;
 }
 static bool watchdog_past_open_deadline(struct watchdog_core_data *d) { (void)d; return false; }
-struct y2_pm_backstop_ops { int (*start)(unsigned); void (*ping)(void); void (*stop)(void); void (*end)(void); };
+struct y2_pm_backstop_ops { int (*start)(unsigned); void (*ping)(void); void (*stop)(void); void (*end)(void);
+			    int (*quiet)(bool); };
 '''
 
 HARNESS = r'''
@@ -147,6 +151,7 @@ static void probe(bool keepalive)
 	wdd->driver_data = &wdt; wdd->wd_data = &core; core.wdd = wdd;
 	set_bit(WDOG_STOP_ON_REBOOT, &wdd->status);
 	y2_keepalive = keepalive; y2_keepalive_wdt = NULL; y2_backstop = &wdt; y2_backstop_owns = false;
+	y2_quiet = false; y2_asleep = false;
 	if (keepalive) y2_keepalive_arm(&wdt);
 	/* watchdog_cdev_register: a running watchdog gets an immediate core ping. */
 	if (watchdog_hw_running(wdd)) __watchdog_ping(wdd);
@@ -224,11 +229,51 @@ int main(void)
 	/* Userspace owns it: the backstop is refused and the keepalive untouched. */
 	probe(true); open_dev(); assert(y2_backstop_start(30) == -EBUSY && !y2_backstop_owns);
 
+	/* The 24-bit stream (y2-hires): stopped before it starts and untouched
+	 * while it plays, however long, with watchdogd running; afterwards it
+	 * counts at 31 s again, the core feeds it, a freeze resets. */
+	probe(true); run(10000, true, 0);
+	assert(!y2_wdt_quiet(true) && !(mode & 1));
+	accesses = 0; run(3600000, true, 0); assert(!resets && !accesses && !(mode & 1));
+	assert(!y2_wdt_quiet(false) && (mode & 1) && length_ms == 31000 && left_ms == 31000);
+	run(3600000, true, 0); assert(!resets);
+	run(31000, false, 0); assert(resets == 1);
+	/* Repeated calls change nothing. */
+	probe(true); assert(!y2_wdt_quiet(true)); accesses = 0;
+	assert(!y2_wdt_quiet(true) && !accesses);
+	assert(!y2_wdt_quiet(false) && (mode & 1)); accesses = 0;
+	assert(!y2_wdt_quiet(false) && !accesses);
+	/* An opener during the stream: its pings and a new timeout wait for the
+	 * end, then it owns the counting RGU (no core pings while it is open). */
+	probe(true); assert(!y2_wdt_quiet(true)); accesses = 0;
+	open_dev(); assert(!wdd->ops->set_timeout(wdd, 20) && wdd->timeout == 20);
+	run(600000, true, 5000); assert(!resets && !accesses && !(mode & 1));
+	assert(!y2_wdt_quiet(false) && (mode & 1) && length_ms == 20000);
+	run(600000, true, 5000); assert(!resets);
+	run(20000, true, 0); assert(resets == 1);
+	/* The backstop refuses while the stream runs. */
+	probe(true); assert(!y2_wdt_quiet(true));
+	assert(y2_backstop_start(30) == -EBUSY && !y2_backstop_owns && !(mode & 1));
+	/* Sleep: a stream that ends between suspend and resume leaves the RGU to
+	 * resume; resume while one still runs leaves it to the stream's end. */
+	probe(true); assert(!y2_wdt_quiet(true));
+	assert(!mtk_wdt_suspend(&dev) && !(mode & 1));
+	assert(!y2_wdt_quiet(false) && !(mode & 1));
+	run(1800000, false, 0); assert(!resets);
+	assert(!mtk_wdt_resume(&dev) && (mode & 1) && length_ms == 31000);
+	run(3600000, true, 0); assert(!resets);
+	probe(true); assert(!y2_wdt_quiet(true));
+	assert(!mtk_wdt_suspend(&dev) && !mtk_wdt_resume(&dev) && !(mode & 1));
+	assert(!y2_wdt_quiet(false) && (mode & 1));
+	run(3600000, true, 0); assert(!resets);
+
 	/* mtk_wdt.y2_keepalive=0: stopped as before; suspend leaves it alone. */
 	probe(false);
 	assert(!(mode & 1) && !watchdog_hw_running(wdd) && timer_at < 0 && !y2_keepalive_running(wdd));
 	assert(!mtk_wdt_suspend(&dev) && !mtk_wdt_resume(&dev) && !(mode & 1));
 	assert(!y2_backstop_start(30)); y2_backstop_stop(); y2_backstop_end(); assert(!(mode & 1));
+	/* ...and the 24-bit stream leaves it stopped. */
+	assert(!y2_wdt_quiet(true) && !(mode & 1) && !y2_wdt_quiet(false) && !(mode & 1));
 	return 0;
 }
 '''
@@ -241,7 +286,8 @@ class KernelFedWatchdog(unittest.TestCase):
         dev = (CORE/'drivers/watchdog/watchdog_dev.c').read_text()
         core = (CORE/'drivers/watchdog/watchdog_core.c').read_text()
         defines = '\n'.join(re.findall(r'^#define WDT_\w+.*$', driver, re.M))
-        state = '\n'.join(re.findall(r'^static (?:bool |struct mtk_wdt_dev \*)y2_\w+(?: = true)?;$', driver, re.M))
+        state = '\n'.join(re.findall(r'^static (?:bool |struct mtk_wdt_dev \*)y2_\w+(?: = true)?;$'
+                                      r'|^static DEFINE_MUTEX\(y2_\w+\);$', driver, re.M))
         ops = re.search(r'^static const struct watchdog_ops y2_wdt_ops = \{.*?^\};$', driver, re.M | re.S).group(0)
         return (FIXTURE + defines + '\n' + state + '\n' +
                 ''.join(function(header, n) for n in ('watchdog_active', 'watchdog_hw_running')) +
@@ -250,7 +296,9 @@ class KernelFedWatchdog(unittest.TestCase):
                 function(core, 'watchdog_reboot_notifier') +
                 ''.join(function(driver, n) for n in ('mtk_wdt_ping', 'mtk_wdt_set_timeout', 'mtk_wdt_stop', 'mtk_wdt_start',
                                                        'y2_keepalive_running', 'y2_backstop_start', 'y2_backstop_ping',
-                                                       'y2_backstop_stop', 'y2_backstop_end', 'y2_wdt_ping', 'y2_wdt_stop')) +
+                                                       'y2_backstop_stop', 'y2_backstop_end', 'y2_wdt_quiet',
+                                                       'y2_wdt_sleep', 'y2_wdt_ping', 'y2_wdt_start',
+                                                       'y2_wdt_set_timeout', 'y2_wdt_stop')) +
                 ops + '\n' + function(driver, 'y2_keepalive_arm') +
                 function(driver, 'mtk_wdt_suspend') + function(driver, 'mtk_wdt_resume'))
 
@@ -276,6 +324,34 @@ class KernelFedWatchdog(unittest.TestCase):
         notifier = function((CORE/'drivers/watchdog/watchdog_core.c').read_text(), 'watchdog_reboot_notifier')
         self.assertNotIn('clear_bit', notifier)
         self.assertIn('if (watchdog_hw_running(wdd)) {', notifier)
+
+    def test_the_24_bit_stream_pauses_the_rgu_outside_its_pads(self):
+        # Every RGU access stalls the GPIO-DMA stream ~140 us (a DAC mute): the
+        # driver stops the RGU while the pads are still on the AFE and restarts
+        # it only on the exit path, after hw_off() put them back.
+        hires = (ROOT/'kernel/audio/y2-hires.c').read_text()
+        run = function(hires, 'run_stream')
+        quiet = run.index('y2_pm_watchdog_quiet(true)')
+        self.assertLess(run.index('hw_check_idle(h)'), quiet)
+        self.assertLess(quiet, run.index('writel(1, ch(h, 0) + DMA_EN);'))
+        self.assertLess(quiet, run.index('pads_to_gpio(h);'))
+        release = run.index('y2_pm_watchdog_quiet(false)')
+        self.assertLess(run.index('\nclk:'), release)
+        self.assertLess(release, run.index('clk_disable_unprepare(h->apdma);'))
+        self.assertEqual(run.count('y2_pm_watchdog_quiet('), 2)
+        # Every way to clk: after the pause has the pads on the AFE again: a
+        # stream_fail() (hw_off first) or the abort before they left it.
+        self.assertIn('hw_off(h);', function(hires, 'stream_fail'))
+        paths = run[quiet:run.index('\nclk:')].split('goto clk;')[:-1]
+        self.assertGreaterEqual(len(paths), 5)
+        for before in paths:
+            before = before[-260:]
+            self.assertTrue('stream_fail(' in before or ('ch_stop(h, 1);' in before and 'pads_to_gpio' not in before),
+                            before)
+        journal = (ROOT/'kernel/platform/pm-journal.c').read_text()
+        self.assertIn('return ops && ops->quiet ? ops->quiet(on) : -ENODEV;', journal)
+        driver = overlay('drivers/watchdog/mtk_wdt.c')
+        self.assertIn('.end = y2_backstop_end, .quiet = y2_wdt_quiet,', driver)
 
     def test_backstop_end_hands_the_rgu_back(self):
         journal = (ROOT/'kernel/platform/pm-journal.c').read_text()

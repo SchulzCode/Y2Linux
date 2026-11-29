@@ -406,6 +406,15 @@ void y2_pm_backstop_end(void)
 	backstop_running = false;
 	backstop_paused = false;
 }
+/* The 24-bit GPIO-DMA stream's watchdog pause: every RGU access stalls that
+ * stream for 125-150 us, which the DAC turns into a 4-7 ms mute. The provider
+ * stops the RGU and drops every ping until off; -ENODEV without one. */
+int y2_pm_watchdog_quiet(bool on)
+{
+	const struct y2_pm_backstop_ops *ops = READ_ONCE(backstop_ops);
+
+	return ops && ops->quiet ? ops->quiet(on) : -ENODEV;
+}
 static ssize_t backstop_show(struct kobject *k, struct kobj_attribute *a, char *buf)
 {
 	return sysfs_emit(buf, "provider=%u armed_s=%u running=%u paused=%u staged=%u seconds=%u error=%d\n",

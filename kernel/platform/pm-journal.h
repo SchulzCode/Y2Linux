@@ -2,6 +2,7 @@
 #ifndef Y2_PM_JOURNAL_H
 #define Y2_PM_JOURNAL_H
 #include <linux/kconfig.h>
+#include <linux/errno.h>
 #include <linux/types.h>
 enum y2_pm_stage {
 	Y2_PM_NONE,
@@ -92,6 +93,9 @@ struct y2_pm_backstop_ops {
 	/* Optional: the backstop is over and the provider may hand the RGU
 	 * back to the kernel-fed watchdog. */
 	void (*end)(void);
+	/* Optional: leave the RGU untouched (stopped, no pings) while the 24-bit
+	 * GPIO-DMA stream runs (on), counting again after it (off). */
+	int (*quiet)(bool on);
 };
 #if IS_ENABLED(CONFIG_Y2_POWER)
 bool y2_pm_journal_ready(void);
@@ -113,6 +117,7 @@ void y2_pm_backstop_begin(bool staged);
 void y2_pm_backstop_ping(void);
 void y2_pm_backstop_pause(bool pause);
 void y2_pm_backstop_end(void);
+int y2_pm_watchdog_quiet(bool on);
 bool y2_pm_dormant_backstop_ready(void);
 bool y2_pm_dormant_backstop_running(void);
 extern void y2_cpu_resume(void);
@@ -145,6 +150,10 @@ static inline void y2_pm_backstop_pause(bool pause)
 }
 static inline void y2_pm_backstop_end(void)
 {
+}
+static inline int y2_pm_watchdog_quiet(bool on)
+{
+	return -ENODEV;
 }
 static inline void y2_pm_mark(unsigned stage, int error)
 {

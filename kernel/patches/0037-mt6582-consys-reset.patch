@@ -34,11 +34,12 @@
  
  	while (1) {
  		writel(WDT_SWRST_KEY, wdt_base + WDT_SWRST);
-@@ -338,6 +356,81 @@
+@@ -338,6 +356,135 @@
  	return 0;
  }
  
 +#if IS_ENABLED(CONFIG_Y2_POWER)
++#include <linux/mutex.h>
 +#include "/project/kernel/platform/pm-journal.h"
 +/* F56: the RGU runs (31 s) from probe on and the core's watchdogd feeds it
 + * every 15.5 s while no one has /dev/watchdog open, so a hard freeze (no
@@ -58,6 +59,19 @@
 + * While it runs it owns the RGU: watchdogd's pings would hide the stall. */
 +static struct mtk_wdt_dev *y2_backstop;
 +static bool y2_backstop_owns;
++/* The 24-bit GPIO-DMA output (sound/soc/mediatek/mt6582/y2-hires.c) writes the
++ * always-on bus at its full rate, and every RGU access, read or write, holds
++ * that bus for 4-5 cycles of the RGU's 32 kHz clock (125-150 us measured; no
++ * DCM setting changes it). The stream stalls that long, the DAC loses lock and
++ * mutes for 4-7 ms: each of watchdogd's pings was an audible pop. While the
++ * stream runs (y2_pm_watchdog_quiet) the RGU is stopped and nothing touches it:
++ * pings and starts are dropped, a new timeout is only recorded, the backstop
++ * refuses. The stream starts and ends with the pads on the AFE, so the stop and
++ * the restart fall outside it. A hard freeze during 24-bit playback therefore
++ * needs a power-button reset instead of the warm reset. */
++static bool y2_quiet;
++static bool y2_asleep;
++static DEFINE_MUTEX(y2_quiet_lock);
 +static bool y2_keepalive_running(struct watchdog_device *wdd)
 +{
 +	return y2_keepalive_wdt && wdd == &y2_keepalive_wdt->wdt_dev &&
@@ -69,7 +83,8 @@
 +	unsigned int saved = wdd->timeout;
 +	int ret;
 +
-+	if (watchdog_active(wdd) || seconds < WDT_MIN_TIMEOUT || seconds > WDT_MAX_TIMEOUT)
++	if (watchdog_active(wdd) || READ_ONCE(y2_quiet) || seconds < WDT_MIN_TIMEOUT ||
++	    seconds > WDT_MAX_TIMEOUT)
 +		return -EBUSY;
 +	WRITE_ONCE(y2_backstop_owns, true);
 +	wdd->timeout = seconds;
@@ -97,17 +112,56 @@
 +	struct watchdog_device *wdd = &y2_backstop->wdt_dev;
 +
 +	WRITE_ONCE(y2_backstop_owns, false);
-+	if (y2_keepalive_running(wdd)) {
++	if (y2_keepalive_running(wdd) && !READ_ONCE(y2_quiet)) {
 +		mtk_wdt_start(wdd);
 +		mtk_wdt_ping(wdd);
 +	}
 +}
++/* The 24-bit stream starts (on) or has ended (off), see y2_quiet. Off restarts
++ * the RGU for whoever feeds it: the core (kernel-fed) or an opener. */
++static int y2_wdt_quiet(bool on)
++{
++	struct watchdog_device *wdd = &y2_backstop->wdt_dev;
++
++	mutex_lock(&y2_quiet_lock);
++	if (on && !y2_quiet) {
++		WRITE_ONCE(y2_quiet, true);
++		if (!READ_ONCE(y2_backstop_owns))
++			mtk_wdt_stop(wdd);
++	} else if (!on && y2_quiet) {
++		WRITE_ONCE(y2_quiet, false);
++		if (!y2_asleep && !READ_ONCE(y2_backstop_owns) &&
++		    (y2_keepalive_running(wdd) || watchdog_active(wdd))) {
++			mtk_wdt_start(wdd);
++			mtk_wdt_ping(wdd);
++		}
++	}
++	mutex_unlock(&y2_quiet_lock);
++	return 0;
++}
++/* mtk_wdt_suspend/resume own the RGU from suspend to resume: a 24-bit stream
++ * that ends in between does not restart it, and resume does not start it while
++ * one still runs (its end does). True: leave the RGU alone. */
++static bool y2_wdt_sleep(bool asleep)
++{
++	bool quiet;
++
++	mutex_lock(&y2_quiet_lock);
++	y2_asleep = asleep;
++	quiet = y2_quiet;
++	mutex_unlock(&y2_quiet_lock);
++	return quiet;
++}
 +static const struct y2_pm_backstop_ops y2_backstop_ops = {
 +	.start = y2_backstop_start, .ping = y2_backstop_ping, .stop = y2_backstop_stop,
-+	.end = y2_backstop_end,
++	.end = y2_backstop_end, .quiet = y2_wdt_quiet,
 +};
 +#else
 +static bool y2_keepalive_running(struct watchdog_device *wdd)
++{
++	return false;
++}
++static bool y2_wdt_sleep(bool asleep)
 +{
 +	return false;
 +}
@@ -116,17 +170,48 @@
  static int mtk_wdt_set_pretimeout(struct watchdog_device *wdd,
  				  unsigned int timeout)
  {
-@@ -395,6 +488,54 @@
+@@ -395,6 +542,85 @@
  	.restart	= mtk_wdt_restart,
  };
  
 +#if IS_ENABLED(CONFIG_Y2_POWER)
-+/* watchdogd's and userspace's ping; the backstop pings mtk_wdt_ping itself. */
++/* watchdogd's and userspace's ping; the backstop pings mtk_wdt_ping itself.
++ * Dropped while the 24-bit stream runs (y2_quiet). */
 +static int y2_wdt_ping(struct watchdog_device *wdd)
 +{
++	int ret = 0;
++
 +	if (READ_ONCE(y2_backstop_owns))
 +		return 0;
-+	return mtk_wdt_ping(wdd);
++	mutex_lock(&y2_quiet_lock);
++	if (!y2_quiet)
++		ret = mtk_wdt_ping(wdd);
++	mutex_unlock(&y2_quiet_lock);
++	return ret;
++}
++/* An opener's start and a new timeout wait for the end of the 24-bit stream:
++ * y2_wdt_quiet(false) starts the RGU with wdd->timeout. */
++static int y2_wdt_start(struct watchdog_device *wdd)
++{
++	int ret = 0;
++
++	mutex_lock(&y2_quiet_lock);
++	if (!y2_quiet)
++		ret = mtk_wdt_start(wdd);
++	mutex_unlock(&y2_quiet_lock);
++	return ret;
++}
++static int y2_wdt_set_timeout(struct watchdog_device *wdd, unsigned int timeout)
++{
++	int ret = 0;
++
++	mutex_lock(&y2_quiet_lock);
++	if (y2_quiet)
++		wdd->timeout = timeout;
++	else
++		ret = mtk_wdt_set_timeout(wdd, timeout);
++	mutex_unlock(&y2_quiet_lock);
++	return ret;
 +}
 +/* A magic close ('V', the recovery keeper) or WDIOS_DISABLECARD reaches stop
 + * with WDOG_HW_RUNNING already cleared by the core: the RGU keeps counting
@@ -143,10 +228,10 @@
 +}
 +static const struct watchdog_ops y2_wdt_ops = {
 +	.owner		= THIS_MODULE,
-+	.start		= mtk_wdt_start,
++	.start		= y2_wdt_start,
 +	.stop		= y2_wdt_stop,
 +	.ping		= y2_wdt_ping,
-+	.set_timeout	= mtk_wdt_set_timeout,
++	.set_timeout	= y2_wdt_set_timeout,
 +	.set_pretimeout	= mtk_wdt_set_pretimeout,
 +	.restart	= mtk_wdt_restart,
 +};
@@ -171,10 +256,11 @@
  static int mtk_wdt_probe(struct platform_device *pdev)
  {
  	struct device *dev = &pdev->dev;
-@@ -412,6 +553,14 @@
+@@ -411,6 +637,14 @@
+ 	mtk_wdt->wdt_base = devm_platform_ioremap_resource(pdev, 0);
  	if (IS_ERR(mtk_wdt->wdt_base))
  		return PTR_ERR(mtk_wdt->wdt_base);
- 
++
 +#if IS_ENABLED(CONFIG_Y2_POWER)
 +	/* WDT_STATUS (+0x0c, exact MT6582 mt_wdt.h) before any WDT_MODE write:
 +	 * the previous reset's RGU cause for the boot journal. Read only. */
@@ -182,11 +268,10 @@
 +	    of_machine_is_compatible("innioasis,y2"))
 +		y2_pm_reset_status(readl(mtk_wdt->wdt_base + 0x0c));
 +#endif
-+
+ 
  	irq = platform_get_irq_optional(pdev, 0);
  	if (irq > 0) {
- 		err = devm_request_irq(&pdev->dev, irq, mtk_wdt_isr, 0, "wdt_bark",
-@@ -442,6 +591,13 @@
+@@ -442,6 +676,13 @@
  
  	mtk_wdt_init(&mtk_wdt->wdt_dev);
  
@@ -200,7 +285,7 @@
  	watchdog_stop_on_reboot(&mtk_wdt->wdt_dev);
  	err = devm_watchdog_register_device(dev, &mtk_wdt->wdt_dev);
  	if (unlikely(err))
-@@ -466,6 +622,13 @@
+@@ -466,6 +707,13 @@
  	mtk_wdt->reset_by_toprgu =
  		of_property_read_bool(dev->of_node, "mediatek,reset-by-toprgu");
  
@@ -214,29 +299,29 @@
  	return 0;
  }
  
-@@ -473,7 +636,10 @@
+@@ -473,7 +721,10 @@
  {
  	struct mtk_wdt_dev *mtk_wdt = dev_get_drvdata(dev);
  
 -	if (watchdog_active(&mtk_wdt->wdt_dev))
 +	/* Y2: the kernel-fed RGU counts in SPM sleep (stock mtk_wd_suspend
 +	 * stops it before every sleep); an armed backstop pauses itself. */
-+	if (watchdog_active(&mtk_wdt->wdt_dev) ||
-+	    y2_keepalive_running(&mtk_wdt->wdt_dev))
++	if (!y2_wdt_sleep(true) &&
++	    (watchdog_active(&mtk_wdt->wdt_dev) || y2_keepalive_running(&mtk_wdt->wdt_dev)))
  		mtk_wdt_stop(&mtk_wdt->wdt_dev);
  
  	return 0;
-@@ -483,7 +649,8 @@
+@@ -483,7 +734,8 @@
  {
  	struct mtk_wdt_dev *mtk_wdt = dev_get_drvdata(dev);
  
 -	if (watchdog_active(&mtk_wdt->wdt_dev)) {
-+	if (watchdog_active(&mtk_wdt->wdt_dev) ||
-+	    y2_keepalive_running(&mtk_wdt->wdt_dev)) {
++	if (!y2_wdt_sleep(false) &&
++	    (watchdog_active(&mtk_wdt->wdt_dev) || y2_keepalive_running(&mtk_wdt->wdt_dev))) {
  		mtk_wdt_start(&mtk_wdt->wdt_dev);
  		mtk_wdt_ping(&mtk_wdt->wdt_dev);
  	}
-@@ -493,6 +660,7 @@
+@@ -493,6 +745,7 @@
  
  static const struct of_device_id mtk_wdt_dt_ids[] = {
  	{ .compatible = "mediatek,mt2712-wdt", .data = &mt2712_data },
