@@ -1,8 +1,65 @@
 # Platform API v1
 
+> Source-contract overview, reviewed 2026-11-29. This describes the existing
+> platform interfaces, not a released third-party SDK or a guarantee that every
+> internal operation is available to unprivileged applications.
+
+## Architecture and entry points
+
+Since 2026-10-29 the platform implementation is native Rust. Reborn is a
+separate native ARMv7 application, not the platform itself. The principal
+interfaces it consumes are:
+
+| Interface | Purpose | Reference |
+| --- | --- | --- |
+| `/usr/sbin/y2-platform` | Versioned JSON observations and platform operations | [CLI source](../../platform/crates/y2-platform/src/cli.rs), [contract inventory](../../platform/CONTRACT.md) |
+| `/run/y2/radiod.sock` | Root-only, newline-delimited JSON radio requests, replies and state subscriptions | [Radio daemon](radio-daemon.md), [typed protocol](../../platform/crates/y2p-contract/src/radiod.rs) |
+| Runtime state records | Selected device state, including power and radio state | [Contract inventory](../../platform/CONTRACT.md) |
+| `y2p-contract` | Shared Rust record types and schema identifiers, canonical in Y2Linux | [Source](../../platform/crates/y2p-contract/src/lib.rs) |
+
+The platform owns device operations; Reborn also uses native Linux interfaces
+where appropriate. The platform is not a general-purpose application sandbox,
+GUI toolkit or playback plugin API. See Reborn's
+[platform client](https://github.com/SchulzCode/Y2Reborn/blob/main/crates/reborn-platform/src/client.rs)
+and [platform modules](https://github.com/SchulzCode/Y2Reborn/tree/main/crates/reborn-platform/src)
+for current first-party usage.
+
+## Contract and compatibility
+
+The platform API version is 1; the feature contract version is 2. The canonical
+Rust contract is copied into Reborn by `release.py sync-contract`; release
+builds check equality. The installed contract marker is
+`/etc/y2linux/platform-contract` (`y2-platform-v1`).
+The [machine-readable inventory](../../platform/contract.json) describes CLI
+arguments and operation contracts; the [parser](../../platform/crates/y2-platform/src/cli.rs)
+is authoritative for accepted arguments. The inventory originated during the
+Python-to-Rust port and individual entries must still be checked against source.
+
+Clients should pass argument vectors without a shell, bound execution time and
+output, validate the expected schema, tolerate unknown additive fields and
+treat absent or malformed required data as unavailable. Argument errors exit 2
+with usage on stderr; operational failures may have command-specific JSON
+shapes. A health response with exit 1 can be valid evidence of failed health.
+Not every subcommand returns JSON (some internal helpers stream output or emit
+shell tokens). Reborn's own JSON client uses a 1 MiB output limit and
+operation-specific deadlines; this is client policy, not a universal API limit.
+
+## Developer use and scope
+
+Start with the read-only observation interfaces below. Mutating operations,
+radio control, sleep, updates, storage repair and resets require explicit
+permission and lifecycle review. Do not infer third-party access merely from
+Reborn's ability to call them. See the [developer guide](../developer/README.md)
+for discovery, examples and the proposed SDK direction.
+
+The former [WASM plugin design](../planning/PLUGINS-PLAN.md) is historical
+planning, not an active implementation roadmap.
+
+## Observation and subsystem semantics
+
 <!-- knowledge-base-scope: source-contract; baseline02-sync 2026-10-03 -->
 
-## Baseline02 additive CPU-idle interface
+### Historical Baseline02 CPU-idle interface
 
 API v1 remains unchanged; clients ignore unknown added keys.
 `y2-platform cpu-idle-policy start|stop` selects the existing qualified CPU0 C3
@@ -96,8 +153,7 @@ power loss, panic, reset or removal of power. Watchdog sysfs and pstore inventor
 are observations only; no AP watchdog is armed and no RAM region is reserved.
 Failures before validated writable data cannot be promised persistent retention.
 
-The interpreter uses only the standard library; no pip or network packages are
-installed. Files are size-bounded, PID requests capped at 32, and subprocesses
+The platform implementation is native Rust. Files are size-bounded, PID requests capped at 32, and subprocesses
 have output caps and deadlines. A kernel task stuck in uninterruptible I/O cannot
 be made time-bounded by a userspace timeout. Full status is an on-demand tool,
 not a high-frequency polling daemon; benchmark records include collection cost.
