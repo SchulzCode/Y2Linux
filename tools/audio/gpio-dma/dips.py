@@ -1,4 +1,4 @@
-import sys, numpy as np
+import os, sys, numpy as np
 FS=48000
 x=np.load(sys.argv[1] if len(sys.argv)>1 else 'rec/clicks.npy')
 # find the actual sample rate used by the Recorder
