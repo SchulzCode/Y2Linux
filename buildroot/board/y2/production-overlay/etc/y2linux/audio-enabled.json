@@ -8,5 +8,13 @@
   "qualified": false,
   "source": "MT6582 DL1/second I2S driver and prior short 48k playback; final physical qualification pending",
   "conversion_source_rates": [44100, 48000, 88200, 96000],
-  "fallback": "S16_LE; 44.1 or 48k family conversion, then 44.1k if opening fails"
+  "fallback": "S16_LE; 44.1 or 48k family conversion, then 44.1k if opening fails",
+  "hires_24bit": {
+    "device": "hw:CARD=Y2Audio,DEV=3",
+    "format": "S24_LE",
+    "rates": [44100, 48000],
+    "experimental": true,
+    "needs_wifi_off": true,
+    "source": "y2-hires software I2S (GPIO-DMA); opt-in per source deeper than 16 bits; physical qualification pending"
+  }
 }

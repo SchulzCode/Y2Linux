@@ -172,8 +172,18 @@
         clock-names = "audintbus", "audio", "infra_audio";
         pinctrl-names = "default"; pinctrl-0 = <&audio_state>;
     };
+    /* 24-bit playback (y2-hires.c): the generic AP_DMA channels G_DMA0/1 (0x11000080, 0x11000100) write a software-built I2S
+     * stream into GPIO_DOUT2 while GPIO43/44/46 are in GPIO mode. Nothing else uses these two channels. The three blocks are
+     * the AP_DMA registers, the GPIO block (pad mode/direction aliases and DOUT2) and TOPCKGEN (TOP_DCMCTL bit 0), shared
+     * with their own drivers: mapped, not claimed. */
+    hires: audio-hires@11000000 {
+        compatible = "innioasis,y2-hires";
+        reg = <0x11000000 0x200>, <0x10005000 0x800>, <0x10001000 0x100>;
+        clocks = <&y2clk Y2_CLK_APDMA>;
+    };
     sound { compatible = "innioasis,y2-audio";
         mediatek,platform = <&afe>; audio-codec = <&dac>; audio-amp = <&amp>;
+        mediatek,hires = <&hires>;
         vgp2-supply = <&vgp2>; /* 27: held unless vgp2_idle_off=Y */
     };
     /* #28: the motor as a force-feedback input ("regulator-haptic"): a rumble
