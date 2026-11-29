@@ -1,0 +1,18 @@
+1795865693.272 ssh 'VOL=165 N=33766 PHASE=-1 sh /tmp/gs-setup.sh': saved: 0x1000C 0x06 0x40014 0x1f 0x40015 0x00 0x40016 0x3f 0x40017 0x00 0x40019 0x02 0x50000 0x00 0x50001 0x20 0x5000A 0x05 0x5000B 0x05 0x90004 0x05 
+status1=0x30 status2=0x60
+started: phase -1 secs 150 rmode 1 src 0+33766 pads 1 maxruns 0 rst 1 busy 0 wcyc 8 dcm_run 7 base 0020 orig DIR 00b3 DOUT 0020 DCM 00000007
+1795865700.505 ssh 'echo stat > /sys/kernel/debug/y2_gstream4/cmd; head -1 /sys/kernel/debug/y2_gstream4/out; sh /tmp/tw.sh st': state: running or finished; runs 89 late 0 (max 0 ns) guard 0 err 0; spin min 542230 max 903538 ns; fill max 17027230 ns; frames 248490; phase -1 src 0+33766
+status1=0x30 status2=0x08
+1795865701.633 ssh 'sh /tmp/gs-stop.sh': status1=0x30 status2=0x00
+state: idle; runs 93 late 0 (max 0 ns) guard 0 err 0; spin min 542230 max 1029615 ns; fill max 17027230 ns; frames 259413; phase -1 src 0+33766
+end: stopped; stage 4
+AP_DMA running 0000c000; GPIO group 2 DIR 00b3 DOUT 0020; GPIO43 mode 4 GPIO44 mode 4 GPIO46 mode 3; TOP_DCMCTL 00000007
+aplay ended
+AP_DMA running 0000c000; GPIO group 2 DIR 00b3 DOUT 0020; GPIO43 mode 4 GPIO44 mode 4 GPIO46 mode 3; TOP_DCMCTL 00000007
+pcm frames 101298 (max 1323000); buffers 0x88b00000 0x890c0000 0x87240000 0x87280000
+1795865701.866 ssh "amixer -c Y2Audio cset numid=2 165,165 >/dev/null; amixer -c Y2Audio cset numid=14 on >/dev/null; setsid sh -c 'aplay -q -D hw:Y2Audio,0 -f S16_LE -r 48000 -c 2 -t raw /tmp/afe-ref.raw' </dev/null >/dev/null 2>&1 &": 
+1795865710.327 ssh '. /tmp/gs.state; sleep 1; amixer -c Y2Audio cset numid=2 $vol0 >/dev/null; amixer -c Y2Audio cset numid=14 $spk0 >/dev/null; pidof aplay || echo aplay-ended': aplay-ended
+1795865710.977 A tone_db=72.01 pitch=1000.31 harm2-5=-23.86 200-900=-17.12 1100-3000=-11.39 3000-8000=-17.29 sidebands=0.16
+1795865710.986 B tone_db=73.94 pitch=999.94 harm2-5=-57.18 200-900=-26.36 1100-3000=-32.10 3000-8000=-41.65 sidebands=-39.65
+MARK A 3.553 9.053
+MARK B 12.347 17.847
