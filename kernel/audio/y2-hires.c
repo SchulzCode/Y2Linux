@@ -44,6 +44,7 @@
 #include <sound/soc.h>
 #include "y2-hires-gen.h"
 #include "/project/kernel/platform/boot.h"
+#include "/project/kernel/platform/charger-idle.h"
 #include "/project/kernel/platform/pm-journal.h"
 
 /* AP_DMA generic channels */
@@ -101,7 +102,7 @@ struct y2h {
 	/* control, set by trigger() (atomic) and read by the thread */
 	bool go, stop, active;
 	bool hw_on;			/* pads in GPIO mode, DMA channels running (lock) */
-	bool wdt_quiet;			/* the RGU watchdog is stopped for this stream (thread only) */
+	bool wdt_quiet, chg_quiet;			/* the RGU watchdog is stopped for this stream (thread only) */
 	const char *end;		/* why the last stream ended */
 
 	/* buffers: 4 x buf_words 16-bit words, two per channel */
@@ -477,6 +478,8 @@ static void run_stream(struct y2h *h)
 	run_ticks = div_u64((u64)2 * h->buf_words * 1000 * TICKS_PER_US, WRITES_PER_US);
 	/* The watchdog's ~140 us RGU accesses end before the pads leave the AFE (restarted at clk:, after they are back). */
 	h->wdt_quiet = !y2_pm_watchdog_quiet(true);
+	y2_charger_stream_quiet(true);
+	h->chg_quiet = true;
 	raw_spin_lock_irqsave(&h->lock, flags);
 	if (stopping(h)) {
 		ch_stop(h, 0);
@@ -607,6 +610,10 @@ clk:
 	if (h->wdt_quiet) {	/* every path here has the pads back on the AFE */
 		y2_pm_watchdog_quiet(false);
 		h->wdt_quiet = false;
+	}
+	if (h->chg_quiet) {
+		y2_charger_stream_quiet(false);
+		h->chg_quiet = false;
 	}
 	clk_disable_unprepare(h->apdma);
 out:

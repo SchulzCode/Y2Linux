@@ -34,9 +34,21 @@ bool y2_charger_dormant_blocked(void)
 {
 	return READ_ONCE(charger_dormant_blocked);
 }
+static atomic_t y2_charger_streams = ATOMIC_INIT(0);
+void y2_charger_stream_quiet(bool on)
+{
+	if (on) atomic_inc(&y2_charger_streams);
+	else atomic_dec_if_positive(&y2_charger_streams);
+}
 
 #define Y2_POLL_MS 1000
 #define Y2_PET_LATE_MS 2500
+/* While the 24-bit stream runs (y2_charger_stream_quiet) every PMIC-wrapper access stalls the bus for ~20 us and the
+ * DAC, which takes its clock from our bit clock, mutes for a few ms: a pop. So the poll slows to 1.8 s (700 ms inside
+ * the pet limit) and the polls between full ones only verify the engine and service the watchdog; the full sample
+ * (ADC, every protection input) still runs every Y2_FULL_MS, and at once on any source change, fault or setting. */
+#define Y2_STREAM_POLL_MS 1800
+#define Y2_FULL_MS 8000
 #define Y2_SOURCE_RETRIES 5
 
 enum y2_charge_fault {
@@ -57,7 +69,7 @@ struct y2_charger {
 	struct notifier_block input_nb;
 	struct mutex lock;
 	struct y2_charge_cycle cycle;
-	u64 last_account, last_pet_ms, pets, report_at;
+	u64 last_account, last_pet_ms, pets, report_at, full_ms, light_polls;
 	unsigned fault, con0, con4, ov, baton_con, wdt, thr;
 	u64 first_fault_ms;
 	unsigned first_fault, first_con0, first_cv, first_ov, first_wdt, first_thr;
@@ -259,6 +271,15 @@ static void y2_charger_run(struct y2_charger *c)
 	/* Do not rearm a watchdog after a scheduling stall or expiry. */
 	if (c->active && now_ms - c->last_pet_ms >= Y2_PET_LATE_MS)
 		c->fault |= Y2_FAULT_WATCHDOG;
+	/* Light poll: only while a stream asks for it, only while a verified charge session runs undisturbed, and never
+	 * for more than Y2_FULL_MS since the last full one. The engine checks and the pet below still run. */
+	if (atomic_read(&y2_charger_streams) > 0 && c->active && c->online && !c->fault && !c->cycle.hold &&
+	    c->behaviour == POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO && !READ_ONCE(c->source_changed) &&
+	    now_ms - c->full_ms < Y2_FULL_MS) {
+		c->light_polls++;
+		goto service;
+	}
+	c->full_ms = now_ms;
 	ret = y2_charge_sample(c);
 	c->sample_error = ret;
 	if (ret) {
@@ -369,6 +390,7 @@ static void y2_charger_run(struct y2_charger *c)
 		if (!ret) ret = y2_charge_expect(&c->io, 0x01e, 5, 1);
 		if (ret) { c->last_error = ret; c->fault |= Y2_FAULT_PROTECTION; goto inhibit; }
 	}
+service:
 	/* Re-read allowance before the service; the USB notifier also schedules
 	 * immediate inhibition on disconnect/reset/bus suspend. */
 	c->input_ua = y2_usb_charge_allocation();
@@ -432,7 +454,8 @@ static void y2_charger_poll(struct work_struct *work)
 	 * Keep the existing safety sampling and four-second watchdog service. */
 	if (old_online != c->online || old_source != c->source)
 		power_supply_changed(c->usb);
-	queue_delayed_work(c->wq, &c->work, msecs_to_jiffies(Y2_POLL_MS));
+	queue_delayed_work(c->wq, &c->work, msecs_to_jiffies(
+		atomic_read(&y2_charger_streams) > 0 ? Y2_STREAM_POLL_MS : Y2_POLL_MS));
 out:
 	mutex_unlock(&c->lock);
 }
@@ -614,7 +637,8 @@ static ssize_t charging_state_show(struct device *dev, struct device_attribute *
 		"first_fault=0x%x at_ms=%llu battery_uv=%d sample_error=%d chr=0x%x cv=0x%x ovp=0x%x watchdog=0x%x thermal=0x%x\n"
 		"dormant_blocked=%u check_reg=%#x check_mask=%#x check_expected=%#x check_actual=%#x check_error=%d\n"
 		"selector=%u stock_request_ua=%u class_ceiling_ua=%u thermal_level=%u thermal_cap_ua=%u owner_ceiling_ua=%u vendor_max_ua=%u\n"
-		"sense_drop_uv=%d sense_offset_uv=%d sense_current_est_ua=%d sense_basis=bsp-200mohm-unvalidated\n",
+		"sense_drop_uv=%d sense_offset_uv=%d sense_current_est_ua=%d sense_basis=bsp-200mohm-unvalidated\n"
+		"light_polls=%llu stream_quiet=%d\n",
 		y2_charger_phase(c), c->source, c->source_valid, c->charge_ua,
 		c->active, c->online, c->present, c->fault, c->sample_error, c->stop_error, c->paused, c->last_error,
 		c->uv, c->baton_raw, c->isense_raw, c->die_mc, c->input_ua,
@@ -630,7 +654,8 @@ static ssize_t charging_state_show(struct device *dev, struct device_attribute *
 		c->thermal_level, c->decision.thermal_cap_ua == ~0U ? 0 : c->decision.thermal_cap_ua,
 		c->charge_ceiling_ua, Y2_CHARGE_VENDOR_MAX_UA,
 		c->sense_drop_uv, c->sense_offset_uv,
-		c->active ? y2_isense_current_ua(c->sense_drop_uv, c->sense_offset_uv) : 0);
+		c->active ? y2_isense_current_ua(c->sense_drop_uv, c->sense_offset_uv) : 0,
+		c->light_polls, atomic_read(&y2_charger_streams));
 	mutex_unlock(&c->lock);
 	return n;
 }

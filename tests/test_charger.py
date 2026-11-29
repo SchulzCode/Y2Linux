@@ -81,6 +81,10 @@ def worker_fixture():
     return FIXTURE + r'''
 #define Y2_PET_LATE_MS 2500
 #define Y2_SOURCE_RETRIES 5
+#define Y2_FULL_MS 8000
+typedef struct {int counter;} atomic_t;
+static atomic_t y2_charger_streams;
+#define atomic_read(a) ((a)->counter)
 #define POWER_SUPPLY_PROP_CURRENT_MAX 1
 #define POWER_SUPPLY_STATUS_UNKNOWN 0
 #define POWER_SUPPLY_STATUS_CHARGING 1
@@ -327,6 +331,43 @@ int main(void){
  assert(y2_charge_termination(&c,61,4100000,0) && !c.hold && !c.finish && !c.topoff_done);
  reset(); /* reference fixture functions under -Werror */
  assert(!io.read(io.context,0,&operations));
+}
+''')
+
+    def test_light_polls_while_a_stream_runs_still_pet_and_fall_back_to_full_samples(self):
+        run_c(worker_fixture() + r'''
+int main(void){
+ reset();struct y2_charger c;charger(&c);
+ y2_charger_run(&c);assert(c.active && c.pets==1);
+ clock_ms+=1000;unsigned before=operations;y2_charger_run(&c);unsigned full_ops=operations-before;
+ assert(c.pets==2 && c.light_polls==0);
+ /* A stream asks for quiet: the polls up to Y2_FULL_MS pet the watchdog and read the engine back, nothing more. */
+ y2_charger_streams.counter=1;
+ for(unsigned n=0;n<4;n++){
+  clock_ms+=1800;before=operations;y2_charger_run(&c);
+  assert(c.active && !c.fault && c.pets==3+n && c.light_polls==n+1);
+  assert(operations-before < full_ops);
+  assert(regs[0]&0x18);
+ }
+ /* After Y2_FULL_MS the full sample runs again, then the light polls resume. */
+ clock_ms+=1800;before=operations;y2_charger_run(&c);
+ assert(c.light_polls==4 && operations-before==full_ops);
+ clock_ms+=1800;y2_charger_run(&c);assert(c.light_polls==5);
+ /* A source change, a setting change and a fault each force the full path at once. */
+ c.source_changed=true;clock_ms+=1800;y2_charger_run(&c);assert(c.light_polls==5);
+ clock_ms+=1800;y2_charger_run(&c);assert(c.light_polls==6);
+ c.behaviour=POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE;clock_ms+=1800;y2_charger_run(&c);
+ assert(c.light_polls==6 && !c.active);
+ c.behaviour=POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO;
+ /* A skipped pet is still caught: a poll later than the limit faults and inhibits, light or not. */
+ reset();charger(&c);y2_charger_run(&c);y2_charger_streams.counter=1;
+ clock_ms+=3000;y2_charger_run(&c);
+ assert(c.light_polls==0 && !c.active && (c.fault&Y2_FAULT_WATCHDOG));
+ /* Without a stream every poll is a full one. */
+ reset();charger(&c);y2_charger_streams.counter=0;y2_charger_run(&c);
+ clock_ms+=1000;y2_charger_run(&c);clock_ms+=1000;y2_charger_run(&c);
+ assert(c.light_polls==0 && c.pets==3);
+ return 0;
 }
 ''')
 
