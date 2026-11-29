@@ -1,6 +1,6 @@
 # Plugins: one kind of package for everything optional
 
-Status: plan, 2026-10-31. Nothing here is built yet. Applies to Y2Linux (platform) and Y2Reborn.
+Status: historical proposal (2026-10-31; roadmap status updated 2026-11-29). Not implemented and no longer on the active roadmap. The original design and decisions below are retained for reference; they are not release commitments. Current direction: document the native platform interfaces and explore SDK-like developer tooling. See the [developer guide](../developer/README.md). The runtime-performance concerns below have not been resolved by on-device benchmarks.
 
 ## 1. Why, and the owner's decisions
 
