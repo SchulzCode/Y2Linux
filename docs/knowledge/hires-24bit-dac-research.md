@@ -98,8 +98,8 @@ Lab modules (the production kernel has no ftrace) timed each stall in the stream
 - **The kernel pings the RGU every 15.5 s.** Patch 0037 runs it at its 31 s maximum, and the watchdog core feeds it at half
   of that. Each ping stalls the stream for 130-155 us and the DAC mutes, which gives 3-4 pops a minute. In every stall, the
   CPU running `watchdogd` came late by 40-140 us.
-- **Nothing else stalls the stream for longer than about 25 us.** The channel hand-overs take 5-20 us and the DAC rides
-  through them.
+- **Apart from the charger poll (next section), nothing else stalls the stream for longer than about 25 us.** The channel
+  hand-overs take 5-20 us and the DAC rides through them.
 - A magic close of `/dev/watchdog` does not stop the RGU on Y2 (patch 0037 keeps it counting), so that is not a way to test
   without it.
 
@@ -119,9 +119,43 @@ Lab modules (the production kernel has no ftrace) timed each stall in the stream
 - Cost: a hard freeze during 24-bit playback needs a power-button reset instead of the watchdog's warm reset. Wi-Fi, where
   the earlier freezes came from, is already held off then.
 
+## The pops that stayed: the charger poll
+
+With the watchdog quiet, the recorded 1 kHz tone still dipped 7-9 times per 60 s at Master 190 (the AFE path and the silent
+room: 0). The charger driver polls every 8 s. Each poll reads the PMIC through the wrapper (5 register reads, 4 ADC reads:
+battery, baton, isense, die, then the protection and regulation reads and the pet), and the wrapper holds the bus too.
+
+- A single ADC read stalls the stream 10-20 us, and about 2.5 % of them cross 20 us. The DAC rode through the 10-20 us
+  stalls (a control run with no reads had 12 of them a minute and no dips), so about 20 us is where it mutes.
+- A whole poll crossed 20 us in about 5 of 26 cases, so a pop every minute or two, on the lattice of the 8 s poll.
+- Reading one ADC channel per poll (instead of four) was measured too and popped about as often as the full poll.
+
+**Fix (on the branch):** while a 24-bit stream runs (`y2_charger_stream_quiet(true)` from `y2-hires.c`), the charger polls
+every 1.8 s, which leaves 700 ms to its 2.5 s pet limit. A poll is then light (the engine's two expects, the pet and the two
+register reads, no sampling or protections) when all of these hold:
+- the charge session is active and online, there is no fault, the cycle is not on hold, and the behaviour is auto;
+- the source did not change;
+- less than 30 s has passed since the last full sample.
+
+Anything else forces a full poll: a source change, a fault, a setting change or the 30 s. A late pet still raises the
+watchdog fault as before. `tests/test_charger.py` covers the light polls, the return to a full poll after 17 polls, after a
+source change and with the behaviour set to inhibit, and the late pet. The charging state shows `light_polls=` and
+`stream_quiet=`.
+
+| Variant (Master 190, 60 s of 24-bit tone per run, mic dips below 50 %) | Dips |
+| --- | --- |
+| watchdog fix only | 9 and 7 |
+| light poll, full sample every 8 s | 1 and 2 |
+| light poll, full sample every 30 s | 0 and 0 |
+| 16-bit AFE path, same session | 0 |
+
+On the player the charger kept `fault=0x0` and charging after two streams (64 light polls, `stream_quiet` back to 0 after the
+stream), and a listening test with the Open Goldberg 24-bit tracks at Master 190-220, including a quiet variation, was clean.
+The microphone covers about two minutes of 24-bit playback per run, so the long run is still open.
+
 ## Open
 
-- The fixed kernel on the player, a listening test at Master 190-220, and a run of some hours.
+- A run of some hours with the fixed kernel (the listening test at Master 190-220 was clean).
 - The stream runs about +170 ppm fast: the hold writes assume 5.196 M writes/s exactly. The driver measures each run, so
   it could trim them.
 - 96 kHz through GPIO-DMA would need at least 6.1 M writes/s (16-bit) or 9.2 M (24-bit) against the 5.2 M measured. It is
