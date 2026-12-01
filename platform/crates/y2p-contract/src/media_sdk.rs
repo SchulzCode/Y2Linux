@@ -17,9 +17,9 @@ pub struct Request {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Command {
-    Formats,
+    Formats {},
     Import { id: String, bytes: u64 },
-    Rescan,
+    Rescan {},
     Status { id: String },
 }
 
@@ -108,6 +108,10 @@ mod tests {
         assert!(matches!(request.command, Command::Import { id, bytes: 17 } if id == "intro"));
         let invalid = br#"{"version":1,"command":{"op":"status","id":"intro","path":"/"}} "#;
         assert!(serde_json::from_slice::<Request>(invalid).is_err());
+        for op in ["formats", "rescan"] {
+            let input = format!(r#"{{"version":1,"command":{{"op":"{op}","path":"/"}}}}"#);
+            assert!(serde_json::from_str::<Request>(&input).is_err());
+        }
         let response = Response::new(Ok(Outcome::ImportStatus {
             state: State::Indexed,
         }));

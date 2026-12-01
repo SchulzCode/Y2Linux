@@ -32,7 +32,7 @@ pub fn run() -> Result<()> {
         return Err("an ordinary completed MP4 file is required".into());
     }
     let bytes = metadata.len();
-    let Outcome::Formats { max_bytes, .. } = call(&socket, Command::Formats, None)? else {
+    let Outcome::Formats { max_bytes, .. } = call(&socket, Command::Formats {}, None)? else {
         return Err("media service did not report formats".into());
     };
     if !(1..=max_bytes).contains(&bytes) {
@@ -94,7 +94,7 @@ fn wait_for_index(socket: &std::path::Path, id: &str) -> Result<()> {
     let mut scan_queued = false;
     while Instant::now() < until {
         if !scan_queued {
-            match call(socket, Command::Rescan, None)? {
+            match call(socket, Command::Rescan {}, None)? {
                 Outcome::RescanQueued => scan_queued = true,
                 Outcome::Error { code: Error::Busy } => (),
                 outcome => return Err(format!("scan failed: {outcome:?}").into()),
