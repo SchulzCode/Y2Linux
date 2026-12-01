@@ -15,6 +15,7 @@ they communicate through the CLI's JSON interface.
 - [Platform architecture and API](../architecture/platform-api-v1.md)
 - [Command inventory](../../platform/CONTRACT.md) and [machine-readable inventory](../../platform/contract.json)
 - [Canonical Rust types](../../platform/crates/y2p-contract/src/lib.rs)
+- [Proposed local video import API and example](media-sdk-v1.md)
 - [Build instructions](../BUILDING.md)
 - [Reborn development instructions](https://github.com/SchulzCode/Y2Reborn/blob/main/readme.md)
 

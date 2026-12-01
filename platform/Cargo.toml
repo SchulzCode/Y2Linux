@@ -2,7 +2,7 @@
 # binary is installed as /usr/sbin/y2-platform; subcommands not ported yet run the Python platform.
 [workspace]
 resolver = "2"
-members = ["crates/*"]
+members = ["crates/*", "examples/media-import"]
 
 [workspace.package]
 version = "0.1.0"

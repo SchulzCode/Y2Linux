@@ -419,6 +419,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
+name = "y2-media-import-example"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "y2p-contract",
+]
+
+[[package]]
 name = "y2-platform"
 version = "0.1.0"
 dependencies = [
