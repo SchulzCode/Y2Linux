@@ -48,6 +48,19 @@ bool y2_workload_idle_blocked(void) { return atomic_read(&idle_blocking_leases) 
  * `soft_playback` parameter (0644) turns this off at run time for A/B tests. */
 static bool soft_playback = true;
 module_param(soft_playback, bool, 0644);
+
+/* Power plan 2026-12, 4a: stock enters dpidle between the audio DMA periods of screen-off
+ * playback; ours refuses DORMANT for any lease. With dormant_playback=Y an ordinary playback
+ * lease (PlaybackNormal) no longer blocks it; DORMANT still needs a dark screen, one core and its
+ * clock/domain checks (deep_idle_audio for the audio clock). Off by default until a meter or an
+ * A/B night shows it saves more than it risks (xruns); it applies from the next lease write. */
+static bool dormant_playback;
+module_param(dormant_playback, bool, 0644);
+static bool y2_lease_blocks_idle(const char *name)
+{
+	if (!strcmp(name, "Idle")) return false;
+	return !(READ_ONCE(dormant_playback) && !strcmp(name, "PlaybackNormal"));
+}
 static bool y2_playback_is_soft(const char *name)
 {
 	return READ_ONCE(soft_playback) && !strcmp(name, "PlaybackNormal");
@@ -147,7 +160,7 @@ static ssize_t y2_workload_write(struct file *file, const char __user *buffer,
 	mutex_lock(&hint->lock);
 	ret = freq_qos_update_request(&hint->minimum, floor);
 	if (ret >= 0) {
-		y2_workload_idle_blocker(hint, strcmp(name, "Idle") != 0);
+		y2_workload_idle_blocker(hint, y2_lease_blocks_idle(name));
 		strscpy(hint->name, name, sizeof(hint->name));
 		hint->deadline = jiffies + msecs_to_jiffies(ms);
 		cpu_latency_qos_update_request(&hint->latency, latency);

@@ -103,3 +103,15 @@ class EnergyLine(unittest.TestCase):
     def test_no_record_no_line(self):
         self.assertIsNone(summary.energy(None))
         self.assertIsNone(summary.energy('{"seconds": {}}'))
+
+    def test_energy_detail_names_reasons_outputs_cores_and_sleep_runs(self):
+        text = json.dumps({'awake_seconds': {'playing': 7200, 'headset_pause': 900},
+                           'output_seconds': {'wired': 7200}, 'cores_seconds': {'0': 5400, '0-3': 2700},
+                           'sleep_runs': [{'asleep_seconds': 21600, 'awake_seconds': 0, 'ma': 27.5},
+                                          {'asleep_seconds': 3600, 'awake_seconds': 0, 'ma': 2.0, 'open': True}]})
+        self.assertEqual(summary.energy_detail(text), [
+            '  dark awake because: playing 2.0 h, headset_pause 0.2 h',
+            '  dark playing to: wired 2.0 h',
+            '  dark cores online: 0 1.5 h, 0-3 0.8 h',
+            '  sleep runs: 6.0 h 27.5 mA, 1.0 h 2.0 mA (open)'])
+        self.assertEqual(summary.energy_detail(None), [])

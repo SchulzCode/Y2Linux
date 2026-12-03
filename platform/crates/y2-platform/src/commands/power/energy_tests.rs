@@ -160,3 +160,90 @@ fn a_player_asleep_for_days_still_writes_its_record() {
     assert_eq!(f.json(RECORD)["boot_id"], "asleep");
     assert_eq!(f.json(RECORD)["seconds"]["asleep"], 1800.0);
 }
+
+fn reason(reason: y2p_contract::sleep::AwakeReason, output: &str) -> Observation {
+    Observation {
+        awake: Some(y2p_contract::sleep::Awake {
+            reason: Some(reason),
+            output: Some(output.into()),
+        }),
+        cores: Some("0".into()),
+        ..dark()
+    }
+}
+
+#[test]
+fn dark_time_goes_to_reborns_reason_output_and_cores() {
+    use y2p_contract::sleep::AwakeReason;
+    let (f, clock) = fixture();
+    let mut energy = Energy::new(&f.root, None);
+    let mut playing = reason(AwakeReason::Playing, "wired");
+    playing.lease = Some("PlaybackNormal".into());
+    playing.bluetooth_connected = true;
+    energy.observe(&f.root, &battery(1_000_000, false), &playing);
+    clock.advance(2_000_000_000);
+    energy.observe(&f.root, &battery(999_900, false), &playing);
+    let held = reason(AwakeReason::HeadsetPause, "bluetooth");
+    clock.advance(1_000_000_000);
+    energy.observe(&f.root, &battery(999_850, false), &held);
+    clock.advance(1_000_000_000);
+    energy.observe(&f.root, &battery(999_850, false), &Observation::default());
+    let r = &energy.record;
+    assert_eq!(r.awake_seconds["playing"], 2.0);
+    assert_eq!(r.awake_seconds["headset_pause"], 1.0);
+    assert_eq!(r.awake_seconds["unknown"], 1.0);
+    assert_eq!(r.output_seconds["wired"], 2.0);
+    assert!(!r.output_seconds.contains_key("bluetooth"));
+    assert_eq!(r.cores_seconds["0"], 3.0);
+    assert_eq!(r.radio_seconds["bluetooth_connected"], 2.0);
+    assert!((r.awake_gauge_mah["playing"] - 0.1).abs() < 1e-9);
+    assert!((r.awake_gauge_mah["headset_pause"] - 0.05).abs() < 1e-9);
+}
+
+#[test]
+fn sleeps_with_maintenance_wakes_between_them_are_one_run() {
+    let (f, clock) = fixture();
+    let mut energy = Energy::new(&f.root, None);
+    energy.observe(&f.root, &battery(1_000_000, false), &dark());
+    // Two hours asleep with a 20-s maintenance wake between them: 60 mAh fell, so 30 mA.
+    for remaining in [970_000, 940_000] {
+        clock.suspend(3_580_000_000_000);
+        clock.advance(20_000_000_000);
+        energy.observe(&f.root, &battery(remaining, false), &dark());
+    }
+    let runs = &energy.record.sleep_runs;
+    assert_eq!(runs.len(), 1);
+    assert!(runs[0].open);
+    assert!((runs[0].hours() - 2.0).abs() < 1e-9);
+    assert!((runs[0].ma - 30.0).abs() < 1e-9);
+    // Four awake minutes end it; the next sleep starts another.
+    for _ in 0..12 {
+        clock.advance(20_000_000_000);
+        energy.observe(&f.root, &battery(940_000, false), &dark());
+    }
+    assert!(!energy.record.sleep_runs[0].open);
+    clock.suspend(3_600_000_000_000);
+    clock.advance(1_000_000_000);
+    energy.observe(&f.root, &battery(937_000, false), &dark());
+    let runs = &energy.record.sleep_runs;
+    assert_eq!(runs.len(), 2);
+    assert!(runs[1].open && runs[1].ma < 3.1);
+}
+
+#[test]
+fn a_charger_ends_a_run_and_its_time_is_not_counted() {
+    let (f, clock) = fixture();
+    let mut energy = Energy::new(&f.root, None);
+    energy.observe(&f.root, &battery(1_000_000, false), &dark());
+    clock.suspend(3_600_000_000_000);
+    clock.advance(1_000_000_000);
+    energy.observe(&f.root, &battery(997_000, false), &dark());
+    let mut cable = dark();
+    cable.cable = true;
+    clock.advance(1_000_000_000);
+    energy.observe(&f.root, &battery(1_100_000, true), &cable);
+    let runs = &energy.record.sleep_runs;
+    assert_eq!(runs.len(), 1);
+    assert!(!runs[0].open);
+    assert!(runs[0].gauge_mah < 3.1);
+}

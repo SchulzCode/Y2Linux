@@ -356,6 +356,8 @@ Indexed pages: **375**. Explicit scope notices: **228**.
 | [Headphone drive plan](planning/HEADPHONE-DRIVE-PLAN.md) | Loud enough for every headphone: series-resistance check, gain table, volume curve, safe-volume warning |
 | [Last.fm scrobbling plan](planning/LASTFM-SCROBBLE-PLAN.md) | Last.fm sign-in, scrobble queue and offline plays |
 | [Error reports plan](planning/ERROR-REPORTS-PLAN.md) | Opt-in error reports: content, scrubbing, triggers, Cloudflare Worker + R2 receiver |
+| [Power plan 2026-11](planning/POWER-PLAN-2026-11.md) | Measure, back off, batch, save: energy accounting, sleep backoff, Battery Saver, timer slack, STP PSM |
+| [Power plan 2026-12](planning/POWER-PLAN-2026-12.md) | Field drain from 59 error reports: why the player is awake, bad-sleep boots, Wi-Fi/Bluetooth off during dark playback, crossfade, DORMANT during playback |
 | [Error reports](ERROR-REPORTS.md) | User guide: save a report, send it, what is in it and what never is |
 | [Ideas that won't be built, and why](NOT-PLANNED.md) | User guide: requests declined so far with the reason and the issue, linked from the issue forms |
 | [Feature baseline until 1.0](FEATURE-BASELINE.md) | What the player does at Beta 9.3.48, what is frozen (16-bit 44.1 kHz sound path, platform, stored data), what waits until after 1.0; contributions are measured against it |

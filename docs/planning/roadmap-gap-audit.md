@@ -10025,3 +10025,29 @@ rebuild order-9/10 blocks. Reborn itself: 74–88 MB RSS after 23–63 h, no gro
 
 **Gate decision:** release candidate 9.3.43 (build 295), installed on the owner's player. Publishing is the
 owner's decision after the owed sleep check.
+
+## Power plan 2026-12: entry audit — 2026-12-03
+
+**Boundary:** power behaviour of sleep, awake idle, playback, Wi-Fi and Bluetooth, and the diagnostics that measure
+them; no new hardware subsystem, no memory or partition change. Owner request 2026-12-03 ("do all the points now")
+for the plan in [POWER-PLAN-2026-12.md](POWER-PLAN-2026-12.md).
+
+**Evidence (field error reports, 9.3.40–9.3.53, 59 reports from 31 players, read-only on the host):** energy records
+and five-minute power-journal intervals labelled by runtime PM; per-boot sleep drain from `suspend_syncing` rows.
+About one boot in five sleeps at 25–36 mA instead of 1–6 mA with identical logged sleep state; the dark awake floor
+is 55–70 mA with DORMANT 3 % of awake time; dark wired playback ≈ 103–118 mA. Limitation: no current sensor or
+meter; the awake figures are the stock OAM model, the sleep figures voltage-estimated per boot. No device access,
+no build or flash in this audit.
+
+| Area | Before | Plan |
+| --- | --- | --- |
+| Why the player is awake | unknown (energy states only) | Reborn's reason per second, output, cores, Bluetooth connected/streaming |
+| Bad-sleep boots | invisible unless the reporter writes | per-run sleep drain, automatic `sleep_failure` report ≥ 10 mA over ≥ 3 h |
+| Sleep-entry evidence | SoC/PMIC fields only | GPIO lines, regulators, radio chip line, pin fingerprints |
+| Crossfade | heavy class all session | heavy only around a track change |
+| Wi-Fi during dark local playback | on | off after 5 min unless a stream or task needs it |
+| Unused Bluetooth while dark playback | powered, paging | off after 10 min, on at the screen wake |
+| DORMANT during playback | refused for any lease | switch, default off, for an A/B |
+
+**Gate decision:** source work in one test build; device checks in the plan before publishing. Phase 2 (the
+bad-sleep fix) waits for a report from a bad boot with the 1c fields.

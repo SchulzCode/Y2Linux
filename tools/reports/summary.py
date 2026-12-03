@@ -129,6 +129,33 @@ def energy(text):
     return '  energy (gauge estimate): ' + ', '.join(parts)
 
 
+def energy_detail(text):
+    """The lines energy.json adds since power plan 2026-12: why the dark player stayed awake, dark
+    playback per output, dark time per cores online, and the sleep runs with their drain."""
+    record = json_or_empty(text)
+    lines = []
+
+    def hours(name, title):
+        values = record.get(name)
+        if isinstance(values, dict) and values:
+            parts = ['%s %.1f h' % (key, float(value or 0) / 3600)
+                     for key, value in sorted(values.items(), key=lambda item: -float(item[1] or 0))]
+            lines.append('  %s: %s' % (title, ', '.join(parts)))
+
+    hours('awake_seconds', 'dark awake because')
+    hours('output_seconds', 'dark playing to')
+    hours('cores_seconds', 'dark cores online')
+    runs = [run for run in record.get('sleep_runs') or [] if isinstance(run, dict)]
+    if runs:
+        parts = []
+        for run in runs:
+            total = (float(run.get('asleep_seconds') or 0) + float(run.get('awake_seconds') or 0)) / 3600
+            parts.append('%.1f h %.1f mA%s' % (total, float(run.get('ma') or 0),
+                                              ' (open)' if run.get('open') else ''))
+        lines.append('  sleep runs: ' + ', '.join(parts))
+    return lines
+
+
 def summarize(path):
     texts = members(path)
     report = json_or_empty(texts.get('report.json'))
@@ -158,6 +185,7 @@ def summarize(path):
     spent = energy(texts.get(ENERGY))
     if spent:
         lines.append(spent)
+    lines.extend(energy_detail(texts.get(ENERGY)))
     stalled = stalls(texts.get(SYSTEM_LOG))
     if stalled:
         lines.append('  Bluetooth stalls in the system log: %d, longest %d ms' % stalled)

@@ -54,9 +54,54 @@ pub struct Features {
     golden: Option<Option<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pmic_golden: Option<Option<String>>,
+    /// At sleep entry only: the board beyond the SoC and PMIC fields above.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    entry_state: Option<EntryState>,
 }
 
-pub fn features(root: &Root, golden: bool) -> Features {
+/// What may stay powered outside the logged SoC/PMIC state (power plan 2026-12, phase 1c: one boot
+/// in five slept at 25-36 mA with every field above the same as on a good boot). The requested
+/// GPIO lines name the enables of the speaker amplifier, the DAC, the radio chip and the backlight;
+/// the regulators show every rail's use; the whole pin mux and pin configuration are too long for
+/// every row, so only their fingerprints are kept (a bad boot whose fingerprint differs from a good
+/// one's points at a pin).
+#[derive(Serialize)]
+pub struct EntryState {
+    gpio: Option<String>,
+    regulators: Option<String>,
+    connectivity: Option<String>,
+    backlight: Object,
+    pinmux_sha: Option<String>,
+    pinconf_sha: Option<String>,
+}
+
+fn entry_state(root: &Root) -> EntryState {
+    let text = |name: &str, limit| root.read_limited(name, limit);
+    let fingerprint = |pattern: &str| {
+        let path = root.glob(pattern).into_iter().next()?;
+        let data = std::fs::read(path).ok()?;
+        Some(y2p_core::digest::sha256_hex(&data)[..16].to_owned())
+    };
+    EntryState {
+        gpio: text("/sys/kernel/debug/gpio", 12288),
+        regulators: text("/sys/kernel/debug/regulator/regulator_summary", 12288),
+        connectivity: text("/sys/devices/platform/18070000.connectivity/status", 512),
+        backlight: root
+            .glob("/sys/class/backlight/*/actual_brightness")
+            .iter()
+            .map(|p| {
+                (
+                    parent_name(p),
+                    read(p, 32).map_or(Value::Null, Value::String),
+                )
+            })
+            .collect(),
+        pinmux_sha: fingerprint("/sys/kernel/debug/pinctrl/*/pinmux-pins"),
+        pinconf_sha: fingerprint("/sys/kernel/debug/pinctrl/*/pinconf-pins"),
+    }
+}
+
+pub fn features(root: &Root, golden: bool, entry: bool) -> Features {
     let text = |name: &str, limit| root.read_limited(name, limit);
     let each = |pattern: &str| {
         root.glob(pattern)
@@ -87,6 +132,7 @@ pub fn features(root: &Root, golden: bool) -> Features {
         // so they are read once Linux has returned.
         golden: golden.then(|| text(&format!("{SPM}golden"), 16384)),
         pmic_golden: golden.then(|| text("/sys/module/pwrap/parameters/pmic_golden", 16384)),
+        entry_state: entry.then(|| entry_state(root)),
     }
 }
 

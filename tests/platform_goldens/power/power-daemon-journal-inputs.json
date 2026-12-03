@@ -61,10 +61,12 @@
      "charger": null,
      "event": "snapshot",
      "idle_counters": {
+      "awake": null,
       "clock_blockers": {
        "deep_blockers": "audio"
       },
       "collector_cpu_seconds": "<volatile>",
+      "connectivity": null,
       "counter_reset_rule": "decreasing per-core counters are unknown, not negative rates",
       "cpuidle": {
        "0": {
@@ -82,12 +84,14 @@
         }
        }
       },
+      "dormant_playback": null,
       "frequency_khz": null,
       "frequency_ticks": null,
       "idle_rejections": {
        "rejections": "3"
       },
       "online": null,
+      "radios_in_use": null,
       "runtime_pm": {
        "11200000.usb": "active"
       },

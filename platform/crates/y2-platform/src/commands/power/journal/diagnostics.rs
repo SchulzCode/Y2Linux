@@ -130,7 +130,7 @@ pub(crate) fn write_row(
         boottime_s: root.clock().boottime_ns() as f64 / 1e9,
         boot_id: root.boot_id(),
         build_id: crate::commands::versions(root).and_then(|v| v.build_id),
-        features: features(root, golden),
+        features: features(root, golden, stage == "kernel_suspend"),
         usb_net: super::usb::usb_net(root).map_err(|_| Dropped)?,
         kernel_pm: root.read_limited("/sys/firmware/y2_pm/state", 8192),
         kernel_tail: kernel_tail(root, 80, 240),
@@ -206,6 +206,54 @@ mod tests {
         );
         assert!(!diagnostics.observe_usb(&root, 200.0));
         assert_eq!(rows(), ["udc_change", "udc_follow_up"]);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Power plan 2026-12, phase 1c: the sleep-entry row records the board beyond the SoC and PMIC
+    /// fields (GPIO lines, rails, the radio chip, pin fingerprints); other stages do not.
+    #[test]
+    fn the_sleep_entry_row_records_gpio_rails_and_pin_fingerprints() {
+        let dir = std::env::temp_dir().join(format!("y2-entry-rows-{}", std::process::id()));
+        let put = |name: &str, text: &str| {
+            let path = dir.join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+        put(
+            "proc/self/mountinfo",
+            "30 22 179:9 / /data rw - ext4 /dev/mmcblk0p9 rw\n",
+        );
+        put("run/y2-data-device", "/dev/mmcblk0p9\n");
+        put("data/.y2data-schema", "1\n");
+        put(
+            "sys/kernel/debug/gpio",
+            " gpio-8   (                    |enable              ) out lo\n",
+        );
+        put(
+            "sys/kernel/debug/regulator/regulator_summary",
+            " vgp2 0 0 0 unknown\n",
+        );
+        put(
+            "sys/kernel/debug/pinctrl/10005000.pinctrl/pinconf-pins",
+            "pin 0: pull up\n",
+        );
+        put("sys/class/backlight/y2-backlight/actual_brightness", "0\n");
+        let root = Root::new(&dir);
+        write_row(&root, "kernel_suspend", None, 1.0, false).unwrap();
+        write_row(&root, "kernel_resumed", None, 2.0, false).unwrap();
+        let text =
+            fs::read_to_string(dir.join("data/system/platform/sleep-diagnostics.jsonl")).unwrap();
+        let rows: Vec<Value> = text
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        let entry = &rows[0]["features"]["entry_state"];
+        assert!(entry["gpio"].as_str().unwrap().contains("gpio-8"));
+        assert!(entry["regulators"].as_str().unwrap().contains("vgp2"));
+        assert_eq!(entry["pinconf_sha"].as_str().unwrap().len(), 16);
+        assert!(entry["pinmux_sha"].is_null());
+        assert_eq!(entry["backlight"]["y2-backlight"], "0");
+        assert!(rows[1]["features"].get("entry_state").is_none());
         fs::remove_dir_all(&dir).unwrap();
     }
 }

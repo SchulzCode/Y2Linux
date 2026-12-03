@@ -31,7 +31,7 @@ static int idle_blocking_leases;
 #define atomic_dec(p) (--*(p))
 struct file{void *private_data;};
 static int system_wq,fail,restores;
-static bool soft_playback=true,dark;
+static bool soft_playback=true,dark,dormant_playback;
 static bool y2_backlight_dark(void){return dark;}
 static int y2_system_idle_restore(void){restores++;return 0;}
 static int copy_from_user(void *a,const void *b,unsigned n){memcpy(a,b,n);return 0;}
@@ -43,7 +43,8 @@ static unsigned msecs_to_jiffies(unsigned ms){return ms;}
 static void mod_delayed_work(int q,struct delayed_work *p,unsigned ms){p->delay=ms;}
 '''
 LEASE_FUNCTIONS = (function(SOURCE, 'y2_workload_idle_blocker') + function(SOURCE, 'y2_workload_idle') +
-                   function(SOURCE, 'y2_playback_is_soft') + function(SOURCE, 'y2_workload_write'))
+                   function(SOURCE, 'y2_playback_is_soft') + function(SOURCE, 'y2_lease_blocks_idle') +
+                   function(SOURCE, 'y2_workload_write'))
 
 
 class WorkloadQos(unittest.TestCase):
@@ -101,6 +102,26 @@ int main(void){
  soft_playback=true;dark=false;jiffies+=100;WRITE("PlaybackNormal 3000");assert(restores==11);
  /* An expiring lease goes idle without a restore call of its own. */
  y2_workload_idle(&hint);assert(restores==11 && !hint.idle_blocking && idle_blocking_leases==0);
+}
+''')
+
+    def test_dormant_playback_lets_only_ordinary_playback_leave_dormant_open(self):
+        """Power plan 2026-12, 4a: off by default; on, PlaybackNormal no longer blocks DORMANT."""
+        run_c(LEASE_FAKES + LEASE_FUNCTIONS + r'''
+#define WRITE(text) assert(y2_workload_write(&file,text,strlen(text),0)==(ssize_t)strlen(text))
+int main(void){
+ struct y2_workload hint={0};struct file file={&hint};
+ dark=true;
+ WRITE("PlaybackNormal 3000");assert(hint.idle_blocking && idle_blocking_leases==1);
+ dormant_playback=true;
+ WRITE("PlaybackNormal 3000");assert(!hint.idle_blocking && idle_blocking_leases==0);
+ WRITE("PlaybackHeavy 3000");assert(hint.idle_blocking && idle_blocking_leases==1);
+ WRITE("Interactive 250");assert(hint.idle_blocking);
+ WRITE("PlaybackNormal 3000");assert(!hint.idle_blocking && idle_blocking_leases==0);
+ dormant_playback=false;
+ WRITE("PlaybackNormal 3000");assert(hint.idle_blocking && idle_blocking_leases==1);
+ WRITE("Idle 3000");assert(!hint.idle_blocking && idle_blocking_leases==0);
+ WRITE("PlaybackNormal 3000");y2_workload_idle(&hint);assert(!hint.idle_blocking);
 }
 ''')
 

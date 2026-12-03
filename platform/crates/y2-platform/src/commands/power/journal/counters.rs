@@ -89,6 +89,15 @@ pub fn idle_counters(root: &Root) -> IdleCounters {
         ),
         idle_rejections: named("/sys/module/idle/parameters/*", 128),
         clock_blockers: named("/sys/module/clocks/parameters/*blockers", 128),
+        connectivity: root.read_limited("/sys/devices/platform/18070000.connectivity/status", 256),
+        radios_in_use: crate::commands::connectivity::radiod::written(root).map(|s| RadiosInUse {
+            bluetooth_powered: s.bluetooth.powered,
+            bluetooth_connected: s.bluetooth.devices.iter().filter(|d| d.connected).count(),
+            bluetooth_streams: s.bluetooth.pcms.len(),
+            wifi_on: s.wifi.on,
+        }),
+        awake: root.read_limited(crate::commands::power::energy::AWAKE_RECORD, 256),
+        dormant_playback: root.read_limited("/sys/module/workload/parameters/dormant_playback", 8),
         counter_reset_rule: "decreasing per-core counters are unknown, not negative rates",
         collector_cpu_seconds: process_time() - started,
     }
@@ -107,8 +116,25 @@ pub struct IdleCounters {
     frequency_ticks: Option<String>,
     idle_rejections: BTreeMap<String, Option<String>>,
     clock_blockers: BTreeMap<String, Option<String>>,
+    /// The connectivity status line (`functions=` names the powered radios) and radiod's view, so
+    /// an interval tells Bluetooth from Wi-Fi (power plan 2026-12, phase 1a).
+    connectivity: Option<String>,
+    radios_in_use: Option<RadiosInUse>,
+    /// Reborn's `/run/y2/awake.json` as written.
+    awake: Option<String>,
+    /// The A/B switch for DORMANT during screen-off playback (workload.c, plan 4a).
+    dormant_playback: Option<String>,
     counter_reset_rule: &'static str,
     collector_cpu_seconds: f64,
+}
+
+/// What radiod says is in use at a journal row.
+#[derive(Serialize, Debug)]
+pub struct RadiosInUse {
+    bluetooth_powered: bool,
+    bluetooth_connected: usize,
+    bluetooth_streams: usize,
+    wifi_on: bool,
 }
 
 /// One cpuidle state's counters.

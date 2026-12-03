@@ -116,6 +116,41 @@ fn int(root: &Root, name: &str) -> Option<i64> {
 /// A trigger that fired, as (trigger, detail).
 type Fired = Option<(String, String)>;
 
+/// A run of sleeps this long, at this average drain or more, reports itself (power plan 2026-12,
+/// phase 1b: one boot in five slept at 25-36 mA instead of 2-5 with every logged field the same).
+const DRAIN_RUN_HOURS: f64 = 3.0;
+const DRAIN_RUN_MA: f64 = 10.0;
+
+/// This boot's sleep slept at a drain a good sleep never reaches: once per boot, as a
+/// `sleep_failure` (the receiver's set of triggers stays as it is).
+fn sleep_drain(root: &Root, value: &mut Reports, boot: &str) -> Result<Fired, Failure> {
+    use crate::commands::power::energy::{EnergyRecord, RECORD};
+    let record: EnergyRecord = read_as(json_dict(root, RECORD));
+    if boot.is_empty() || record.boot_id.as_deref() != Some(boot) {
+        return Ok(None);
+    }
+    let Some(run) = record
+        .sleep_runs
+        .iter()
+        .filter(|r| r.hours() >= DRAIN_RUN_HOURS && r.ma >= DRAIN_RUN_MA)
+        .max_by(|a, b| a.ma.total_cmp(&b.ma))
+    else {
+        return Ok(None);
+    };
+    if !changed(value, "sleep_drain", boot.to_owned())? {
+        return Ok(None);
+    }
+    Ok(Some((
+        "sleep_failure".into(),
+        format!(
+            "sleep drain {:.1} mA over {:.1} h ({:.0} s awake)",
+            run.ma,
+            run.hours(),
+            run.awake_seconds
+        ),
+    )))
+}
+
 /// Every automatic trigger that fired since the last check, as (trigger, detail); what fired is
 /// marked as seen in reports.json.
 pub fn check(root: &Root) -> Result<Vec<(String, String)>, Failure> {
@@ -130,6 +165,7 @@ pub fn check(root: &Root) -> Result<Vec<(String, String)>, Failure> {
     fired.extend(reborn_failure(root, value, &boot)?);
     fired.extend(update_failure(root, value)?);
     fired.extend(sleep_failure(root, value, &boot)?);
+    fired.extend(sleep_drain(root, value, &boot)?);
     fired.extend(radio_failure(root, value, &boot)?);
     let kernel = command::run_with(root, &["dmesg"], 5.0, 2 * 1024 * 1024, false)
         .output

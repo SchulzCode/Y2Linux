@@ -45,8 +45,10 @@
      "charger": null,
      "event": "suspend_refused_kernel_sleep_unavailable",
      "idle_counters": {
+      "awake": null,
       "clock_blockers": {},
       "collector_cpu_seconds": "<volatile>",
+      "connectivity": null,
       "counter_reset_rule": "decreasing per-core counters are unknown, not negative rates",
       "cpuidle": {
        "0": {
@@ -58,10 +60,12 @@
         }
        }
       },
+      "dormant_playback": null,
       "frequency_khz": null,
       "frequency_ticks": null,
       "idle_rejections": {},
       "online": null,
+      "radios_in_use": null,
       "runtime_pm": {},
       "scheduler": {}
      },

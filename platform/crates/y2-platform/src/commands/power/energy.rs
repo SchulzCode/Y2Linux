@@ -7,20 +7,32 @@
 //!
 //! Written to `/data/system/platform/energy.json` every 10 minutes; the previous boot's record is
 //! kept as `energy.previous.json`. Error reports carry both.
+//!
+//! Power plan 2026-12 (field drain from 59 reports): the dark awake time is split by the reason
+//! Reborn gives for not sleeping (`/run/y2/awake.json`), dark playback by output, dark time by the
+//! cores online, and each run of sleeps (sleeps with only maintenance wakes between them) gets its
+//! own drain, so a boot that sleeps at 30 mA instead of 3 shows itself (`sleep_runs`).
 // SPDX-License-Identifier: GPL-2.0-only
 use super::battery::BatteryStatus;
 use crate::reply::{atomic_json, Failure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use y2p_contract::sleep::Awake;
 use y2p_core::Root;
 
 pub const RECORD: &str = "/data/system/platform/energy.json";
 pub const PREVIOUS: &str = "/data/system/platform/energy.previous.json";
+/// Reborn's reason for staying awake (`y2p_contract::sleep::Awake`).
+pub const AWAKE_RECORD: &str = "/run/y2/awake.json";
 /// Currents per state measured with a meter (absent until someone does).
 pub const PROFILE: &str = "/data/system/platform/power-profile.json";
 const WRITE_EVERY_NS: u64 = 600_000_000_000;
 /// A gap longer than this between two awake samples is not counted (the daemon was stopped).
 const LONGEST_SAMPLE_NS: u64 = 30_000_000_000;
+/// Awake longer than this after a sleep ends its run (a maintenance wake takes seconds).
+const RUN_AWAKE_LIMIT_S: f64 = 180.0;
+/// The runs kept in the record, newest last.
+const RUNS_KEPT: usize = 8;
 
 /// The player's state between two samples; exactly one at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,6 +67,13 @@ pub struct Observation {
     pub lease: Option<String>,
     pub bluetooth: bool,
     pub wifi: bool,
+    /// A Bluetooth device is connected / a Bluetooth stream is open (radiod's state).
+    pub bluetooth_connected: bool,
+    pub bluetooth_streaming: bool,
+    /// `/sys/devices/system/cpu/online` (`0`, `0-3`).
+    pub cores: Option<String>,
+    /// Reborn's reason for staying awake and its output.
+    pub awake: Option<Awake>,
 }
 
 impl Observation {
@@ -63,6 +82,7 @@ impl Observation {
             .read("/sys/devices/platform/18070000.connectivity/status")
             .and_then(|s| connectivity_functions(&s))
             .unwrap_or(0);
+        let radiod = crate::commands::connectivity::radiod::written(root);
         Observation {
             cable: root
                 .read("/sys/class/power_supply/y2-usb-presence/online")
@@ -78,6 +98,18 @@ impl Observation {
                 .and_then(|s| s.split_whitespace().next().map(str::to_owned)),
             bluetooth: functions & 1 != 0,
             wifi: functions & (1 << 3) != 0,
+            bluetooth_connected: radiod
+                .as_ref()
+                .is_some_and(|s| s.bluetooth.devices.iter().any(|d| d.connected)),
+            bluetooth_streaming: radiod
+                .as_ref()
+                .is_some_and(|s| !s.bluetooth.pcms.is_empty()),
+            cores: root
+                .read("/sys/devices/system/cpu/online")
+                .map(|s| s.trim().to_owned()),
+            awake: root
+                .json(AWAKE_RECORD)
+                .and_then(|v| serde_json::from_value::<Awake>(v).ok()),
         }
     }
 
@@ -139,6 +171,40 @@ pub struct EnergyRecord {
     /// Seconds × the profile's current per state, when a profile exists.
     pub profile_mah: BTreeMap<String, f64>,
     pub profile_source: Option<String>,
+    /// Dark awake seconds and gauge mAh per Reborn reason (`unknown` without a record).
+    pub awake_seconds: BTreeMap<String, f64>,
+    pub awake_gauge_mah: BTreeMap<String, f64>,
+    /// Dark playing seconds per output.
+    pub output_seconds: BTreeMap<String, f64>,
+    /// Dark awake seconds per cores-online set.
+    pub cores_seconds: BTreeMap<String, f64>,
+    /// The latest runs of sleep on battery, newest last.
+    pub sleep_runs: Vec<SleepRun>,
+}
+
+/// Sleeps on battery with only short wakes between them: their time and the gauge's fall.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct SleepRun {
+    /// Wall time of the run's first sleep (s since the epoch).
+    pub since: f64,
+    pub asleep_seconds: f64,
+    pub awake_seconds: f64,
+    pub gauge_mah: f64,
+    /// The run's average drain, mA.
+    pub ma: f64,
+    /// The run still goes on.
+    pub open: bool,
+    /// Awake seconds since its latest sleep (ends the run past `RUN_AWAKE_LIMIT_S`).
+    #[serde(skip)]
+    tail: f64,
+}
+
+impl SleepRun {
+    /// Hours of the run, asleep and awake.
+    pub fn hours(&self) -> f64 {
+        (self.asleep_seconds + self.awake_seconds) / 3600.0
+    }
 }
 
 /// The two clocks and the remaining charge at one sample.
@@ -146,6 +212,8 @@ pub struct EnergyRecord {
 struct Mark {
     monotonic_ns: u64,
     boottime_ns: u64,
+    /// Wall time (s since the epoch).
+    wall: f64,
     remaining_uah: Option<i64>,
 }
 
@@ -185,6 +253,7 @@ impl Energy {
         let mark = Mark {
             monotonic_ns: clock.monotonic_ns(),
             boottime_ns: clock.boottime_ns(),
+            wall: clock.wall_ns() as f64 / 1e9,
             remaining_uah: battery
                 .estimate
                 .as_ref()
@@ -220,6 +289,48 @@ impl Energy {
         if let Some(lease) = &seen.lease {
             add(&mut self.record.lease_seconds, lease, awake);
         }
+        if seen.bluetooth_connected {
+            add(&mut self.record.radio_seconds, "bluetooth_connected", awake);
+        }
+        if seen.bluetooth_streaming {
+            add(&mut self.record.radio_seconds, "bluetooth_streaming", awake);
+        }
+        let dark = matches!(state, State::DarkIdle | State::DarkPlaying);
+        let reason = seen
+            .awake
+            .as_ref()
+            .and_then(|a| a.reason)
+            .map_or("unknown", |r| r.as_str());
+        if dark {
+            add(&mut self.record.awake_seconds, reason, awake);
+            let cores = seen.cores.as_deref().unwrap_or("unknown");
+            add(&mut self.record.cores_seconds, cores, awake);
+        }
+        if state == State::DarkPlaying {
+            let output = seen
+                .awake
+                .as_ref()
+                .and_then(|a| a.output.as_deref())
+                .unwrap_or("unknown");
+            add(&mut self.record.output_seconds, output, awake);
+        }
+        let fall = match (last.remaining_uah, now.remaining_uah) {
+            (Some(before), Some(after)) if !charging && state != State::Charger => {
+                Some((before - after) as f64 / 1000.0)
+            }
+            _ => None,
+        };
+        self.run(last.wall, state, awake, asleep, fall);
+        if let (Some(fall), true) = (fall, dark) {
+            let total = awake + asleep;
+            if total > 0.0 {
+                add(
+                    &mut self.record.awake_gauge_mah,
+                    reason,
+                    fall * awake / total,
+                );
+            }
+        }
         if let (Some(before), Some(after), false) =
             (last.remaining_uah, now.remaining_uah, charging)
         {
@@ -243,6 +354,52 @@ impl Energy {
                     add(&mut self.record.profile_mah, name, ma * seconds / 3600.0);
                 }
             }
+        }
+    }
+
+    /// The run of sleeps this sample belongs to: a sleep opens one (or continues the open one), a
+    /// charger or a long wake closes it. The whole gauge fall of its samples counts, the
+    /// maintenance wakes' seconds included: the estimate after a wake is the fresh one.
+    fn run(&mut self, since: f64, state: State, awake: f64, asleep: f64, fall: Option<f64>) {
+        let runs = &mut self.record.sleep_runs;
+        let open = runs.last().is_some_and(|r| r.open);
+        let Some(fall) = fall.filter(|_| state != State::Charger) else {
+            if let Some(run) = runs.last_mut() {
+                run.open = false;
+            }
+            return;
+        };
+        if !open {
+            if asleep <= 0.0 {
+                return;
+            }
+            if runs.len() >= RUNS_KEPT {
+                runs.remove(0);
+            }
+            runs.push(SleepRun {
+                since,
+                open: true,
+                ..SleepRun::default()
+            });
+        }
+        let Some(run) = runs.last_mut() else {
+            return;
+        };
+        if asleep > 0.0 {
+            run.tail = awake;
+        } else {
+            run.tail += awake;
+            if run.tail > RUN_AWAKE_LIMIT_S {
+                run.open = false;
+                return;
+            }
+        }
+        run.asleep_seconds += asleep;
+        run.awake_seconds += awake;
+        run.gauge_mah += fall;
+        let hours = run.hours();
+        if hours > 0.0 {
+            run.ma = run.gauge_mah / hours;
         }
     }
 

@@ -42,8 +42,10 @@
      "charger": null,
      "event": "suspend_kernel_suspend",
      "idle_counters": {
+      "awake": null,
       "clock_blockers": {},
       "collector_cpu_seconds": "<volatile>",
+      "connectivity": null,
       "counter_reset_rule": "decreasing per-core counters are unknown, not negative rates",
       "cpuidle": {
        "0": {
@@ -55,10 +57,12 @@
         }
        }
       },
+      "dormant_playback": null,
       "frequency_khz": null,
       "frequency_ticks": null,
       "idle_rejections": {},
       "online": null,
+      "radios_in_use": null,
       "runtime_pm": {},
       "scheduler": {}
      },
@@ -146,6 +150,14 @@
      "features": {
       "deep_audio_entries": null,
       "deep_idle_audio": "N",
+      "entry_state": {
+       "backlight": {},
+       "connectivity": null,
+       "gpio": null,
+       "pinconf_sha": null,
+       "pinmux_sha": null,
+       "regulators": null
+      },
       "infra": null,
       "lp_sel": null,
       "panel_power_down": "N",
