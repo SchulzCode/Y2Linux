@@ -13,7 +13,7 @@ document links, rather than relocating or deleting proof. See the
 [shared knowledge rules](KNOWLEDGE_BASE.md)
 and the other repository's catalog for product-wide context.
 
-Indexed pages: **377**. Explicit scope notices: **228**.
+Indexed pages: **378**. Explicit scope notices: **228**.
 
 ## Entry
 
@@ -400,6 +400,7 @@ Indexed pages: **377**. Explicit scope notices: **228**.
 | [Y2Linux 1.0 Beta 9.3.53 report](validation/Y2-LINUX-1.0-BETA-9.3.53.md) | Beta 9.3.53 (Baseline 305): the screen no longer comes on by itself during a sleep's battery check; only a real Power press wakes it (Power IRQ without a key down) |
 | [Y2Linux 1.0 Beta 9.3.54 report](validation/Y2-LINUX-1.0-BETA-9.3.54.md) | Beta 9.3.54 (Baseline 307): Fast Scrolling settings, Letters Start, Letters Stay and Letters in Album Views (Y2Reborn #256, #171); no stray rows with Smooth Scrolling off (#248); Wi-Fi and an unused Bluetooth radio rest while dark, sleep-drain reports (power plan 2026-12) |
 | [Y2Linux 1.0 Beta 9.3.55 report](validation/Y2-LINUX-1.0-BETA-9.3.55.md) | Beta 9.3.55 (Baseline 308): hidden folders and files (.Trash-1000 and every dot-plus-letter name) and system folders stay out of the library scan (Y2Reborn #258); album folders that only start with dots stay |
+| [Y2Linux 1.0 Beta 9.3.56 report](validation/Y2-LINUX-1.0-BETA-9.3.56.md) | Beta 9.3.56 (Baseline 309): parked cores keep the clock at the 1.15-V speeds (1040 MHz cap, F83, Y2Reborn #262); AAC Quality High says it uses more battery |
 | [Y2Linux 1.0 Beta 9.3.25 report](validation/Y2-LINUX-1.0-BETA-9.3.25.md) | Beta 9.3.25 (Baseline 248): videos (own hardware decoder driver, H.264 and MPEG-4 on the video chip, Videos in Reborn; early version), genres split at "/" (Y2Reborn #124) |
 | [Y2Linux 1.0 Beta 9.3.24 report](validation/Y2-LINUX-1.0-BETA-9.3.24.md) | Beta 9.3.24 (Baseline 235): SBC XQ removed (Y2Reborn #123), battery level after charging while off (#113), encoder rate log in reports |
 | [Y2Linux 1.0 Beta 9.3.19 report](validation/Y2-LINUX-1.0-BETA-9.3.19.md) | Beta 9.3.19 (Baseline 228): the update message works again and is opt-in: Update Notifications on Software Update, off by default (Y2Reborn #97) |
