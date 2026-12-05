@@ -133,6 +133,7 @@ static int last_error;static bool broken;static struct y2_idle_state state;
 static unsigned now_ms(void){return jiffies;}
 static int cpu_online(unsigned c){return online & BIT(c);}
 static int add_cpu(unsigned c){if(refuse==c)return -EIO;online|=BIT(c);return 0;}
+static void parked_cap_locked(void){}
 ''' + function(s,'restore_locked') + r'''
 int main(void){
  /* Fix02 superseded the per-sample quiet predicate; see test_cpu_fix02. */

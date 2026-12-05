@@ -88,8 +88,9 @@ int main(void){
         self.assertNotIn('y2_workload_active', idle + workload)
         # Clock reclaim stays limited to the no-lease idle (nothing new runs during playback).
         self.assertRegex(sample, r'in\.lease == Y2_LEASE_NONE && in\.online == 1')
-        # DORMANT is not changed: ordinary playback still counts as an idle blocker.
-        self.assertIn('y2_workload_idle_blocker(hint, strcmp(name, "Idle") != 0)', function(workload, 'y2_workload_write'))
+        # DORMANT: ordinary playback still counts as an idle blocker unless dormant_playback (default off).
+        self.assertIn('y2_workload_idle_blocker(hint, y2_lease_blocks_idle(name))', function(workload, 'y2_workload_write'))
+        self.assertRegex(workload, r'static bool dormant_playback;\s*module_param\(dormant_playback, bool, 0644\);')
         self.assertIn('y2_workload_idle_blocked()', spm)
         # The run-time switch exists and defaults to on.
         self.assertRegex(workload, r'static bool soft_playback = true;\s*module_param\(soft_playback, bool, 0644\);')
@@ -98,6 +99,53 @@ int main(void){
         self.assertIn('y2_playback_is_soft(name) && y2_backlight_dark()', write)
         self.assertLess(write.index('renewal'), write.index('y2_system_idle_restore()'))
         self.assertTrue(re.search(r'y2_workload_live\(false\)', workload) and re.search(r'y2_workload_live\(true\)', workload))
+
+    def test_a_parked_system_keeps_its_clock_at_the_1_15_v_opps(self):
+        """F83 (Y2Reborn #262): one parked core sat at 1196/1300 MHz for ~27 % of dark playback."""
+        idle = (PLATFORM / 'system-idle.c').read_text()
+        dts = (ROOT / 'kernel/dts/innioasis-y2.dts').read_text()
+        self.assertRegex(dts, r'opp-1040000000 \{[^}]*opp-microvolt = <1150000>')
+        self.assertRegex(idle, r'static unsigned parked_max_khz = 1040000;\s*module_param\(parked_max_khz, uint, 0644\);')
+        # Both ways out of and into parking set the cap.
+        self.assertIn('parked_cap_locked();', function(idle, 'restore_locked'))
+        park = function(idle, 'sample_work_fn')
+        self.assertLess(park.index('parked_mask |= BIT(cpu);'), park.index('parked_cap_locked();'))
+        run_c(r'''
+#include <assert.h>
+#include <stddef.h>
+#define READ_ONCE(x) (x)
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#define FREQ_QOS_MAX 1
+#define FREQ_QOS_MAX_DEFAULT_VALUE 0x7fffffff
+typedef int s32;
+struct freq_qos_request { s32 value; int added; };
+struct cpufreq_policy { int constraints; int refs; };
+static struct cpufreq_policy cpu0; static int cpufreq_up, add_fails;
+static struct cpufreq_policy *cpufreq_cpu_get(unsigned c) { if (!cpufreq_up) return NULL; cpu0.refs++; return &cpu0; }
+static void cpufreq_cpu_put(struct cpufreq_policy *p) { p->refs--; }
+static int freq_qos_add_request(int *c, struct freq_qos_request *r, int type, s32 v)
+{ if (add_fails) return -22; r->added = 1; r->value = v; return 0; }
+static int freq_qos_update_request(struct freq_qos_request *r, s32 v) { r->value = v; return 1; }
+static unsigned parked_mask, parked_max_khz = 1040000;
+static struct cpufreq_policy *cap_policy;
+static struct freq_qos_request parked_cap;
+''' + function(idle, 'parked_cap_locked') + r'''
+int main(void){
+ /* Nothing parked: no request is made at all. */
+ cpufreq_up = 1; parked_cap_locked(); assert(!cap_policy && !parked_cap.added);
+ /* No cpufreq yet at the first park: the clock stays uncapped, nothing is held. */
+ cpufreq_up = 0; parked_mask = 8; parked_cap_locked(); assert(!cap_policy);
+ /* A refused request releases the policy again. */
+ cpufreq_up = 1; add_fails = 1; parked_cap_locked(); assert(!cap_policy && cpu0.refs == 0);
+ add_fails = 0;
+ /* Parked: capped at 1040 MHz. Restored: back to the policy's own maximum. */
+ parked_cap_locked(); assert(cap_policy && parked_cap.value == 1040000 && cpu0.refs == 1);
+ parked_mask = 0; parked_cap_locked(); assert(parked_cap.value == 0x7fffffff);
+ /* 0 turns the cap off while parked. */
+ parked_mask = 14; parked_max_khz = 0; parked_cap_locked(); assert(parked_cap.value == 0x7fffffff);
+ parked_max_khz = 1040000; parked_cap_locked(); assert(parked_cap.value == 1040000 && cpu0.refs == 1);
+}
+''')
 
 
 if __name__ == '__main__':
