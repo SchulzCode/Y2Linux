@@ -12,6 +12,7 @@ so a reused id is not counted): kworker names change between snapshots (survey 2
 Scenarios S1-S7 are those of docs/planning/POWER-PLAN-2026-12-CPU.md phase 0.
 
   power-ab.py start S1 --tag fifo [--minutes 30] [--settle 120] [--audio-policy other]
+                    [--wait-percent 90] [--after RUN]
   power-ab.py status [RUN]
   power-ab.py fetch RUN [--ledger FILE] [--keep DIR]
   power-ab.py table [--ledger FILE] [--scenario S1]
@@ -331,6 +332,10 @@ def start(args: argparse.Namespace) -> None:
         extra += ['--audio-policy', args.audio_policy]
     if args.no_unplug:
         extra.append('--no-unplug')
+    if args.after:
+        extra += ['--after', f'{DEVICE_ROOT}/{args.after}']
+    if args.wait_percent is not None:
+        extra += ['--wait-percent', str(args.wait_percent)]
     options = {'minutes': args.minutes, 'settle': args.settle, 'extra': extra}
     command = ' '.join(['setsid', 'nohup', 'sh', DEVICE_COLLECTOR, 'run', f'{DEVICE_ROOT}/{run}', args.scenario,
                         str(args.minutes * 60), str(args.settle), *extra])
@@ -405,6 +410,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument('--settle', type=int, default=120)
     p.add_argument('--audio-policy', choices=['other', 'fifo'])
     p.add_argument('--no-unplug', action='store_true', help='tool check on the cable (not a battery row)')
+    p.add_argument('--after', help='start when this run has finished (chained runs on one unplug)')
+    p.add_argument('--wait-percent', type=int, help='after the unplug, wait until the gauge reads at most N %%')
     p.set_defaults(func=start)
     p = sub.add_parser('status')
     p.add_argument('run', nargs='?')

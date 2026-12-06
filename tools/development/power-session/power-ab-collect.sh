@@ -6,6 +6,7 @@
 #
 #   power-ab-collect.sh snapshot FILE
 #   power-ab-collect.sh run DIR SCENARIO SECONDS SETTLE [--hold-awake] [--audio-policy other|fifo] [--no-unplug]
+#                       [--after RUNDIR] [--wait-percent N]
 #
 # `run` is started detached (setsid nohup) because the USB cable carries SSH: it waits for the unplug, waits
 # SETTLE seconds, takes snapshot a, checks every 30 s (cable, screen, lease, audio policy), takes snapshot b
@@ -85,26 +86,41 @@ apply_policy() {
     echo "$n"
 }
 
+battery_percent() { sed -n 's/.*"battery":{"percent":\([0-9]*\).*/\1/p' /run/y2/power.json 2>/dev/null; }
+
 note() { echo "$(date +%s) $*" >>"$dir/log"; }
 
 run() {
     dir=$1 scenario=$2 seconds=$3 settle=$4
     shift 4
-    hold=0 policy="" unplug=1
+    hold=0 policy="" unplug=1 after="" percent=""
     while [ $# -gt 0 ]; do
         case $1 in
             --hold-awake) hold=1 ;;
             --audio-policy) policy=$2; shift ;;
             --no-unplug) unplug=0 ;;
+            --after) after=$2; shift ;;
+            --wait-percent) percent=$2; shift ;;
         esac
         shift
     done
     mkdir -p "$dir"
     echo "$$" >"$dir/pid"
-    note "start scenario=$scenario seconds=$seconds settle=$settle hold=$hold policy=$policy unplug=$unplug"
+    note "start scenario=$scenario seconds=$seconds settle=$settle hold=$hold policy=$policy unplug=$unplug" \
+        "after=$after percent=$percent"
     if [ "$unplug" = 1 ]; then
         while [ "$(cat /sys/class/power_supply/y2-usb-presence/online)" != 0 ]; do sleep 2; done
         note unplugged
+    fi
+    # Chained runs share one unplug (a replug between them would charge and wake the player).
+    if [ -n "$after" ]; then
+        while [ ! -e "$after/done" ] && [ ! -e "$after/aborted" ]; do sleep 10; done
+        note "after $after"
+    fi
+    # The same battery window for every run (plan: 90 -> 60 %).
+    if [ -n "$percent" ]; then
+        while [ "$(battery_percent)" -gt "$percent" ] 2>/dev/null || [ -z "$(battery_percent)" ]; do sleep 30; done
+        note "percent $(battery_percent)"
     fi
     if [ "$hold" = 1 ]; then
         # A shared activity lease, as a platform workload takes it: sleep cannot take the lock.
