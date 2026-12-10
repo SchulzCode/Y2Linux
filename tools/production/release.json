@@ -1,10 +1,10 @@
 {
-  "release_version": "1.0.0-beta.9.3.64",
-  "rootfs_version": "2026.08-platform-v1.340",
-  "build_id": "Y2LINUX-1.0.0-BETA-9.3.64",
+  "release_version": "1.0.0-beta.9.3.65",
+  "rootfs_version": "2026.08-platform-v1.341",
+  "build_id": "Y2LINUX-1.0.0-BETA-9.3.65",
   "platform_api_version": 1,
   "feature_contract_version": 2,
   "battery_profile_schema": 1,
   "low_battery_policy_schema": 2,
-  "update_sequence": 22200
+  "update_sequence": 22300
 }
