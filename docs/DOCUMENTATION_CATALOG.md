@@ -13,7 +13,7 @@ document links, rather than relocating or deleting proof. See the
 [shared knowledge rules](KNOWLEDGE_BASE.md)
 and the other repository's catalog for product-wide context.
 
-Indexed pages: **382**. Explicit scope notices: **228**.
+Indexed pages: **383**. Explicit scope notices: **228**.
 
 ## Entry
 
@@ -405,6 +405,7 @@ Indexed pages: **382**. Explicit scope notices: **228**.
 | [Y2Linux 1.0 Beta 9.3.62 report](validation/Y2-LINUX-1.0-BETA-9.3.62.md) | Beta 9.3.62 (Baseline 315): skin engine spinning covers (`spin`), VU meters (`level`, bands), output and USB conditions, Play All/Shuffle All pictures and row conditions (Y2Linux #170, Y2Reborn #267 #268 #253); round spin edge fix over test builds 312-315; Quick Menu lights only the icon (Y2Reborn #218); search ranks per section (Y2Reborn #236) |
 | [Y2Linux 1.0 Beta 9.3.63 report](validation/Y2-LINUX-1.0-BETA-9.3.63.md) | Beta 9.3.63 (Baseline 316): the first sleep after a boot powers the LK-lit panel down (F86: 28.1 mA GC9503V / ~9 mA ST7701S before, 0.9/1.7 mA after); sleep-run drain from the voltage, clock skew no longer counted as sleep, no false sleep-drain reports (F85, Y2Reborn #262) |
 | [Y2Linux 1.0 Beta 9.3.64 report](validation/Y2-LINUX-1.0-BETA-9.3.64.md) | Beta 9.3.64 (Baseline 317): an underrun within 2 s of a song start no longer holds PlaybackHeavy (four cores, no deep idle) for 5 minutes; fast skipping kept one player on four cores for 5.1 of 9.3 h of dark playback (Reborn 18235bd) |
+| [Y2Linux 1.0 Beta 9.3.65 report](validation/Y2-LINUX-1.0-BETA-9.3.65.md) | Beta 9.3.65 (Baseline 318): click-wheel skins Mono, Colour, Video and Classic (from Monty Anderson's y2k); skin engine: moving text (`scroll`, Y2Reborn #165 #125), panning and following covers (`pan`, `focused`), song lengths, seek and Storage Usage screens; unknown skin names warn instead of refusing |
 | [Y2Linux 1.0 Beta 9.3.25 report](validation/Y2-LINUX-1.0-BETA-9.3.25.md) | Beta 9.3.25 (Baseline 248): videos (own hardware decoder driver, H.264 and MPEG-4 on the video chip, Videos in Reborn; early version), genres split at "/" (Y2Reborn #124) |
 | [Y2Linux 1.0 Beta 9.3.24 report](validation/Y2-LINUX-1.0-BETA-9.3.24.md) | Beta 9.3.24 (Baseline 235): SBC XQ removed (Y2Reborn #123), battery level after charging while off (#113), encoder rate log in reports |
 | [Y2Linux 1.0 Beta 9.3.19 report](validation/Y2-LINUX-1.0-BETA-9.3.19.md) | Beta 9.3.19 (Baseline 228): the update message works again and is opt-in: Update Notifications on Software Update, off by default (Y2Reborn #97) |
