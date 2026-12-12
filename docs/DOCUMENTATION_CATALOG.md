@@ -13,7 +13,7 @@ document links, rather than relocating or deleting proof. See the
 [shared knowledge rules](KNOWLEDGE_BASE.md)
 and the other repository's catalog for product-wide context.
 
-Indexed pages: **385**. Explicit scope notices: **228**.
+Indexed pages: **386**. Explicit scope notices: **228**.
 
 ## Entry
 
@@ -408,6 +408,7 @@ Indexed pages: **385**. Explicit scope notices: **228**.
 | [Y2Linux 1.0 Beta 9.3.65 report](validation/Y2-LINUX-1.0-BETA-9.3.65.md) | Beta 9.3.65 (Baseline 318): click-wheel skins Mono, Colour, Video and Classic (from Monty Anderson's y2k); skin engine: moving text (`scroll`, Y2Reborn #165 #125), panning and following covers (`pan`, `focused`), song lengths, seek and Storage Usage screens; unknown skin names warn instead of refusing |
 | [Y2Linux 1.0 Beta 9.3.66 report](validation/Y2-LINUX-1.0-BETA-9.3.66.md) | Beta 9.3.66 (Baseline 319): F47 fixed: a boot on an Apple or nonstandard charger left the preloader's UART-over-USB switch (PHY 0x6b=0x5e, UART0 + 0x90 = 1) half undone and every sleep of that boot was refused as UART busy (Y2Linux #169 #179); undone at boot, `uart_switch` record |
 | [Y2Linux 1.0 Beta 9.3.67 report](validation/Y2-LINUX-1.0-BETA-9.3.67.md) | Beta 9.3.67 (Baseline 320): a system.img dated ahead of the build-floor clock is taken (Y2Linux #180); a filled, undecoded factory NVRAM backup starts the radios on board defaults, left untouched, layout logged (Y2Reborn #286); the MTP reader waits for memory instead of ending the session on an order-4 allocation failure (Y2Linux #117) |
+| [Y2Linux 1.0 Beta 9.3.69 report](validation/Y2-LINUX-1.0-BETA-9.3.69.md) | Beta 9.3.69 (Baseline 322; 9.3.68 was test build 321 only): F89 fixed: a double-read DSI boot's first screen-off sends no panel commands into video mode and goes to reset low (froze GC9503V players since 9.3.63), soft/hard-lockup reports; Classic's Home cover (Y2Linux #181); no album letter with Letters in Album Views off (Y2Reborn #288); skin no_cover and Play/Shuffle All pictures in Cover Flow and lists (Y2Reborn #289 #290); moving texts move together (Y2Reborn #291) |
 | [Y2Linux 1.0 Beta 9.3.25 report](validation/Y2-LINUX-1.0-BETA-9.3.25.md) | Beta 9.3.25 (Baseline 248): videos (own hardware decoder driver, H.264 and MPEG-4 on the video chip, Videos in Reborn; early version), genres split at "/" (Y2Reborn #124) |
 | [Y2Linux 1.0 Beta 9.3.24 report](validation/Y2-LINUX-1.0-BETA-9.3.24.md) | Beta 9.3.24 (Baseline 235): SBC XQ removed (Y2Reborn #123), battery level after charging while off (#113), encoder rate log in reports |
 | [Y2Linux 1.0 Beta 9.3.19 report](validation/Y2-LINUX-1.0-BETA-9.3.19.md) | Beta 9.3.19 (Baseline 228): the update message works again and is opt-in: Update Notifications on Software Update, off by default (Y2Reborn #97) |
