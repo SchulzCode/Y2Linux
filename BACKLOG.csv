@@ -1,0 +1,22 @@
+ID,Owner,State,Depends on,Work,Acceptance,Evidence or starting point
+A01,Shared,Recorded,,Inventory source and gates,Count first-party Rust and separate evidence from unknowns,docs/CODEBASE_AUDIT.md
+A02,Shared,Recorded,,Classify open issues,Every report has one repository-qualified link and disposition,docs/ISSUE_ANALYSIS.md
+A03,Shared,Ready,A02,Review support cases,Check media folder guide and skipped file diagnostics against #305 and #304,docs/ISSUE_ANALYSIS.md
+B01,Linux,Review,A01 A02,Publish shared plan,Links resolve and phases have acceptance criteria,ROADMAP.md
+B02,Reborn,Review,A01,Publish player handoff,Navigation reaches design and architecture without version duplication,https://github.com/SchulzCode/Y2Reborn
+C01,Linux,Ready,A02,Separate first boot failures,Record last stage and rescue reason for each or identify missing telemetry,docs/ISSUE_ANALYSIS.md
+C02,Linux,Ready,A02,Trace SD mount after upgrade,Separate detection and mount from scan on a known-good spare,https://github.com/SchulzCode/Y2Linux/issues/191
+C03,Linux,Ready,A02,Trace USB interruption and storage check separately,Document sleep control and transfer hashes plus independent check-failure trace,docs/ISSUE_ANALYSIS.md
+C04,Reborn,Ready,A02,Reproduce media failures,Separate chapter read and stream and sync cases with one minimal fixture each,docs/ISSUE_ANALYSIS.md
+C05,Shared,Ready,A02,Investigate battery drain,Compare repeated matched runs and record uncertainty,https://github.com/SchulzCode/Y2Reborn/issues/183
+C06,Reborn,Ready,A02,Test queue return and label rendering,Assert selected ID after adding a song and capture representative title layouts,https://github.com/SchulzCode/Y2Linux/issues/193
+C07,Shared,Blocked,C01 C02 C03 C04 C05 C06,Resolve confirmed regressions,Each confirmed failure has its own fix and regression proof or documented release block,docs/TEST_STRATEGY.md
+D01,Reborn,Ready,A01,Map runtime state,Trace startup and pass ordering and identify a testable seam,docs/TECHNICAL_DEBT.md
+D02,Reborn,Blocked,D01,Assess one extraction,Compare event traces and retain only if order and outputs match,docs/TECHNICAL_DEBT.md
+D03,Shared,Ready,A02,Audit device assumptions,Map device-specific calls and classify ownership without expanding supported hardware,https://github.com/SchulzCode/Y2Reborn/issues/260
+E01,Reborn,Ready,A02,Benchmark long books,Report frame and input distributions with fixture identities,docs/PERFORMANCE_PLAN.md
+E02,Reborn,Blocked,E01,Compare one candidate,Repeat on device and verify selection and chapter invalidation,docs/PERFORMANCE_PLAN.md
+E03,Shared,Ready,A01,Measure playback and reconnect,Record interruptions and screen-off behavior on real hardware,docs/TEST_STRATEGY.md
+F01,Shared,Blocked,B01 B02 C07 E02 E03,Qualify paired candidate,Verify gates and upgrade and rollback with matching revisions,docs/TEST_STRATEGY.md
+F02,Linux,Blocked,F01,Review 1.0 readiness,Record milestone audit and explicit release decision including residual risks,docs/planning/roadmap-gap-audit.md
+G01,Shared,Deferred,F02,Review post-1.0 requests,Record accept defer or decline per request after actual release,docs/ISSUE_ANALYSIS.md

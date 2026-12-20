@@ -1,5 +1,7 @@
 # Bluetooth platform v1 contract
 
+> Legacy source links use [baseline-121](https://github.com/SchulzCode/Y2Linux/tree/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9) for reference. Use the revision named below for exact historical results.
+
 > **Superseded since Beta 9.3:** one radio daemon owns Bluetooth, see [radio-daemon.md](radio-daemon.md).
 > `y2-bt-reconnect`, `bluetooth-power`, the intent file and the operation/PCM locks below no longer exist.
 
@@ -27,8 +29,8 @@ receipt. The UART01 CPU-idle campaign uses a Wi-Fi observer with radios off for
 C3 entry; it does not qualify optional Bluetooth peer/CPU/coexistence/endurance.
 Baseline02's new-image/cold-boot tests are pending. Current source/API references:
 [codec inventory](../../tools/production/codec_manifest.py),
-[quality controls](../../tools/platform/y2_platform/codec_controls.py),
-[Bluetooth observation](../../tools/platform/y2_platform/bluetooth.py),
+[quality controls](https://github.com/SchulzCode/Y2Linux/blob/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9/tools/platform/y2_platform/codec_controls.py),
+[Bluetooth observation](https://github.com/SchulzCode/Y2Linux/blob/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9/tools/platform/y2_platform/bluetooth.py),
 [service arguments](../../buildroot/board/y2/production-overlay/usr/libexec/y2/connectivity),
 [feature inventory](../release/Y2-COMMUNITY-BETA-FEATURE-AUDIT.md) and
 [Baseline02](../validation/Y2-BASELINE-02.md).

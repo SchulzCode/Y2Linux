@@ -1,19 +1,7 @@
-# Y2Linux complete document catalog
+# Y2Linux document catalog
 
-Updated 2026-10-04 for the installed Platform 1.0 baseline. Every project-owned Markdown page in this repository
-is listed once; vendored upstream package documentation is excluded.
-Platform 1.0 Baseline01 is software-sealed and installed; its smoke/CPU campaign
-was interrupted by an owner restart during the USB-off prerequisite wait; USB
-diagnosis is pending. UART01 retains complete bounded CPU-idle proof and the fallback
-reference. Historical Baseline02 RTC wake failure remains open.
-Start with the current-state page; a historical
-report records its own build/session, not the presently installed image.
-Raw hardware and build evidence is preserved unchanged. The catalogs
-document links, rather than relocating or deleting proof. See the
-[shared knowledge rules](KNOWLEDGE_BASE.md)
-and the other repository's catalog for product-wide context.
-
-Indexed pages: **388**. Explicit scope notices: **228**.
+Start with [the maintainer handoff](../STATUS.md) and [contribution rules](../CONTRIBUTING.md).
+The [archive guide](archive/README.md) explains historical scope. Run the joint documentation check to verify catalog coverage.
 
 ## Entry
 
@@ -22,7 +10,7 @@ Indexed pages: **388**. Explicit scope notices: **228**.
 | [Y2Linux working rules](../AGENTS.md) | Repository working rules |
 | [Y2Linux](../readme.md) | Current entry / index |
 | [2026-09-23 platform entry snapshot](CURRENT_PLATFORM_STATE.entry-2026-09-23.md) | Historical entry snapshot |
-| [Current Y2Linux platform state](CURRENT_PLATFORM_STATE.md) | Current entry / index |
+| [Current Y2Linux platform state](CURRENT_PLATFORM_STATE.md) | Historical notes by build |
 | [Y2Linux complete document catalog](DOCUMENTATION_CATALOG.md) | Current entry / index |
 | [Knowledge-base authority and maintenance](KNOWLEDGE_BASE.md) | Current entry / index |
 | [Y2Linux documentation](README.md) | Current entry / index |
@@ -361,7 +349,6 @@ Indexed pages: **388**. Explicit scope notices: **228**.
 | [Error reports](ERROR-REPORTS.md) | User guide: save a report, send it, what is in it and what never is |
 | [Ideas that won't be built, and why](NOT-PLANNED.md) | User guide: requests declined so far with the reason and the issue, linked from the issue forms |
 | [Feature baseline until 1.0](FEATURE-BASELINE.md) | What the player does at Beta 9.3.48, what is frozen (16-bit 44.1 kHz sound path, platform, stored data), what waits until after 1.0; contributions are measured against it |
-| [Contributing](../CONTRIBUTING.md) | How to contribute: approved issue first, one change, at most 400 lines, the automatic pull request gate (`.github/workflows/pr-gate.yml`) |
 | [Y2Linux 1.0 Beta 8.40 report](validation/Y2-LINUX-1.0-BETA-8.40.md) | Beta 8.40 (Baseline 154): power off on a charger opens the charging screen (F46) |
 | [Plugins plan](planning/PLUGINS-PLAN.md) | One unified kind of plugin (WebAssembly only) for everything optional: extension points, the core after the move, security model, store, SDK, phases P0–P6 |
 | [Release notes format](RELEASE-NOTES-TEMPLATE.md) | How the GitHub release text is written for listeners, the `github-only` markers updaters leave out, and the template `release.py publish` checks |
@@ -627,3 +614,20 @@ Platform 1.0 parallel integration observation (2026-10-04):
 
 | Page | Scope |
 | --- | --- |
+
+## Maintenance and additional guides
+
+| Page | Area |
+| --- | --- |
+| [Source audit · 2026-12-20](CODEBASE_AUDIT.md) | Maintenance |
+| [Joint issue review · 2026-12-20](ISSUE_ANALYSIS.md) | Maintenance |
+| [E01 · Long audiobook lists](PERFORMANCE_PLAN.md) | Maintenance |
+| [Research register](RESEARCH_PLAN.md) | Maintenance |
+| [System boundaries](SYSTEM_ARCHITECTURE.md) | Maintenance |
+| [Prioritized maintenance work](TECHNICAL_DEBT.md) | Maintenance |
+| [Verification by change](TEST_STRATEGY.md) | Maintenance |
+| [Historical evidence](archive/README.md) | archive |
+| [Decisions and review triggers](decisions/README.md) | decisions |
+| [Developing for Y2Linux](developer/README.md) | developer |
+| [STP power saving (PSM) for Y2 connectivity: protocol and design](knowledge/stp-psm.md) | knowledge |
+| [Beta 8: FM radio — gap audit evidence and phased plan (2026-10-16)](planning/BETA-8-FM-PLAN.md) | planning |

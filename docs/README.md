@@ -1,16 +1,15 @@
 # Y2Linux documentation
 
-**Y2Linux 1.0 Beta 8.22 (Baseline 121, 2026-10-22)** is the current state (eighth
-public beta: headphone level and profiles, faster updates, error reports, charging fix, Internal Storage setup on battery, crash loop and silent-audio fixes, songs in Strawberry over USB, random shuffle, Japanese text, large libraries, headphones after a pause and SD cards Windows reads, audiobooks and sharper covers, headphone audio that would not start): ready-made images on the [GitHub releases](https://github.com/SchulzCode/Y2Linux/releases),
-installed once with SP Flash Tool, then updated over Wi-Fi by the player itself
-([recovery and updates](RECOVERY-AND-UPDATES.md)). No image carries MediaTek's radio firmware: each
-player takes it from its owner's Innioasis package ([INSTALL](INSTALL.md)). What works, what does not
-and the latest hardware results: [current platform state](CURRENT_PLATFORM_STATE.md); Last.fm
-scrobbling and why it is safe: [Last.fm scrobbling](LASTFM.md); Internal Storage, the SD card and
-USB copying: [Storage](STORAGE.md); audiobooks (chapters, progress, speed, sleep timer):
-[Audiobooks](AUDIOBOOKS.md); headphone level, profiles and DAC filter:
-[Headphone output](HEADPHONE-OUTPUT.md); saving a report for an issue: [Error reports](ERROR-REPORTS.md);
-the beta's evidence and open gaps: [1.0 Beta 8.22 report](validation/Y2-LINUX-1.0-BETA-8.22.md),
+[Published release](https://github.com/SchulzCode/Y2Linux/releases/latest) · [Install](INSTALL.md) · [Recovery](RECOVERY-AND-UPDATES.md) · [Validation reports](validation)
+
+For maintenance, open [STATUS.md](../STATUS.md), [the shared roadmap](../ROADMAP.md) and [system architecture](SYSTEM_ARCHITECTURE.md).
+The [archive guide](archive/README.md) explains the scope of older reports.
+
+Each player takes MediaTek radio firmware from the owner's Innioasis package. See [installation](INSTALL.md) for the required files.
+
+[Last.fm](LASTFM.md) · [Storage and USB](STORAGE.md) · [Audiobooks](AUDIOBOOKS.md) · [Headphone output](HEADPHONE-OUTPUT.md) · [Error reports](ERROR-REPORTS.md)
+
+Earlier validation reports include [1.0 Beta 8.22 report](validation/Y2-LINUX-1.0-BETA-8.22.md),
 [1.0 Beta 8.21 report](validation/Y2-LINUX-1.0-BETA-8.21.md),
 [1.0 Beta 8.20 report](validation/Y2-LINUX-1.0-BETA-8.20.md),
 [1.0 Beta 8.19 report](validation/Y2-LINUX-1.0-BETA-8.19.md),
@@ -61,7 +60,7 @@ the beta's evidence and open gaps: [1.0 Beta 8.22 report](validation/Y2-LINUX-1.
 | Build it yourself | [BUILDING.md](BUILDING.md) |
 | Flash it, connect, update, go back to stock | [INSTALL.md](INSTALL.md) |
 | How updates and the Y2 recovery image work | [RECOVERY-AND-UPDATES.md](RECOVERY-AND-UPDATES.md) |
-| What works, what doesn't, latest hardware results | [Current platform state](CURRENT_PLATFORM_STATE.md) |
+| Release scope and device evidence | [Handoff](../STATUS.md) and [reports](validation) |
 | What the path to the beta changed (35–50) | [1.0 Beta 1](validation/Y2-LINUX-1.0-BETA-1.md), [49 firmware-free images](validation/Y2-PLATFORM-V1-POWER-FINAL-49.md), [48 download screen](validation/Y2-PLATFORM-V1-POWER-FINAL-48.md), [47 DSI clock gating](validation/Y2-PLATFORM-V1-POWER-FINAL-47.md), [46 update space](validation/Y2-PLATFORM-V1-POWER-FINAL-46.md), [43 restart fixed](validation/Y2-PLATFORM-V1-POWER-FINAL-43.md), [35 over-the-air updates](validation/Y2-PLATFORM-V1-POWER-FINAL-35.md) |
 | What 34 back to 13 changed | [34 shipped themes, battery display](validation/Y2-PLATFORM-V1-POWER-FINAL-34.md), [33 themes](validation/Y2-PLATFORM-V1-POWER-FINAL-33.md), [32 deep idle during playback](validation/Y2-PLATFORM-V1-POWER-FINAL-32.md), [31 artwork and formats](validation/Y2-PLATFORM-V1-POWER-FINAL-31.md), [30 storage and decode speed](validation/Y2-PLATFORM-V1-POWER-FINAL-30.md), [29 top-off corrections](validation/Y2-PLATFORM-V1-POWER-FINAL-29.md), [28 stock battery percentage](validation/Y2-PLATFORM-V1-POWER-FINAL-28.md), [27 panel, VGP2, VSYS sleep](validation/Y2-PLATFORM-V1-POWER-FINAL-27.md), [26 Bluetooth codecs](validation/Y2-PLATFORM-V1-POWER-FINAL-26.md), [25 Cover Flow frame gate](validation/Y2-PLATFORM-V1-POWER-FINAL-25.md), [24 frame pacing](validation/Y2-PLATFORM-V1-POWER-FINAL-24.md), [23 Cover Flow and Genres](validation/Y2-PLATFORM-V1-POWER-FINAL-23.md), [22 dark DSI hand-over](validation/Y2-PLATFORM-V1-POWER-FINAL-22.md), [21 quiet display power](validation/Y2-PLATFORM-V1-POWER-FINAL-21.md), [20 UART1 clock](validation/Y2-PLATFORM-V1-POWER-FINAL-20.md), [19 PMIC_WRAP clock](validation/Y2-PLATFORM-V1-POWER-FINAL-19.md), [18 stock PMIC sleep settings](validation/Y2-PLATFORM-V1-POWER-FINAL-18.md), [17 modem gate and faster wake](validation/Y2-PLATFORM-V1-POWER-FINAL-17.md), [16 stock sleep parity](validation/Y2-PLATFORM-V1-POWER-FINAL-16.md), [15 dependency update](validation/Y2-PLATFORM-V1-POWER-FINAL-15.md), [14 diagnostics](validation/Y2-PLATFORM-V1-POWER-FINAL-14.md), [13 stock power parity](validation/Y2-PLATFORM-V1-POWER-FINAL-13.md) |
 | Deep sleep history (01 to 13) | [Deep-sleep report](validation/Y2-PLATFORM-V1-DEEP-SLEEP-FINAL.md), [suspend architecture](architecture/deep-suspend.md) |
@@ -69,8 +68,8 @@ the beta's evidence and open gaps: [1.0 Beta 8.22 report](validation/Y2-LINUX-1.
 | Platform API and ownership | [Platform API](architecture/platform-api-v1.md), [power contract](architecture/platform-power-v1.md) |
 | Partition layout and recovery | [Partitions](architecture/production-partitions.json), [install runbook](architecture/production-install.md), [recovery runbook](architecture/production-recovery.md) |
 | Build inputs and source delivery | [Locked environment](build/environment.md), [reconstruction](build/platform-v1-reconstruction.md), [source delivery](release/Y2-COMMUNITY-SOURCE-DELIVERY.md) |
-| Roadmap and open work | [Roadmap](planning/platform-v1-roadmap.md), [scope audits](planning/roadmap-gap-audit.md), [maintainer handoff](planning/NEXT-SESSION-HANDOFF.md) |
-| The player | [Y2Reborn](https://github.com/SchulzCode/Y2Reborn) ([current state](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/CURRENT_REBORN_STATE.md)) |
+| Roadmap and open work | [Roadmap](../ROADMAP.md), [scope audits](planning/roadmap-gap-audit.md), [backlog](../BACKLOG.csv) |
+| The player | [Y2Reborn](https://github.com/SchulzCode/Y2Reborn) ([player handoff](https://github.com/SchulzCode/Y2Reborn/blob/main/STATUS.md)) |
 | Every page | [Complete catalog](DOCUMENTATION_CATALOG.md), [knowledge rules](KNOWLEDGE_BASE.md) |
 
 Most pages under `build/`, `validation/`, `hardware-evidence/` and `release/` are

@@ -1,5 +1,7 @@
 # Whole-platform evidence ledger — 2026-09-23
 
+> Legacy source links use [baseline-121](https://github.com/SchulzCode/Y2Linux/tree/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9) for reference. Use the revision named below for exact historical results.
+
 <!-- knowledge-base-scope: decision-log-/-historical-roadmap -->
 > **Historical record.** The dates, candidate identity, "current" claims,
 > next steps and permissions below belong to this recorded boundary. See
@@ -220,7 +222,7 @@ scan results. RTC/time bootstrap matters for TLS; curl and CA certificates in a
 rootfs do not complete this contract.
 
 BlueZ plus BlueALSA/SBC is built. The platform
-[preferred-peer helper](../../tools/connectivity/reconnect.c) owns retries;
+[preferred-peer helper](https://github.com/SchulzCode/Y2Linux/blob/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9/tools/connectivity/reconnect.c) owns retries;
 upstream reconnect attempts are disabled to avoid competing owners. The current
 [Reborn adapter](https://github.com/SchulzCode/Y2Reborn/blob/main/crates/reborn-platform/src/bluetooth.rs)
 sets trust after user confirmation and invalidates stale transport epochs [M],

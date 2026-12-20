@@ -1,5 +1,7 @@
 # Platform v1 physical qualification
 
+> Legacy source links use [baseline-121](https://github.com/SchulzCode/Y2Linux/tree/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9) for reference. Use the revision named below for exact historical results.
+
 <!-- knowledge-base-scope: scoped-validation-record -->
 > **Historical record.** The dates, candidate identity, "current" claims,
 > next steps and permissions below belong to this recorded boundary. See
@@ -332,13 +334,13 @@ exist. Those absent queried paths alone do not prove a failed production service
 ### Confirmed telemetry defects
 
 1. **Health CLI dispatch fails.** In
-   [cli.py](../../tools/platform/y2_platform/cli.py), the `network-check` branch
+   [cli.py](https://github.com/SchulzCode/Y2Linux/blob/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9/tools/platform/y2_platform/cli.py), the `network-check` branch
    imports a local `check` inside `main()`. That shadows the module-level health
    function throughout `main()`. The health branch calls this unassigned local
    at line 197, producing the captured `UnboundLocalError`. Owning subsystem:
    platform CLI dispatch. This is independent of physical sensor health.
 2. **Status observation can block indefinitely.**
-   [observe.py](../../tools/platform/y2_platform/observe.py) reads
+   [observe.py](https://github.com/SchulzCode/Y2Linux/blob/ff19dfeaac4df7b762e82b4cc800b2309c65d1a9/tools/platform/y2_platform/observe.py) reads
    `/sys/power/wakeup_count` synchronously in `cpu()`. The actual process was
    sleeping in `pm_get_wakeup_count` with that FD open. Kernel `wakeup_count_show`
    calls `pm_get_wakeup_count(..., true)`, which waits for active wakeup events
