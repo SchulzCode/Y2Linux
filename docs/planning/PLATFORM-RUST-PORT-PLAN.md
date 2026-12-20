@@ -83,7 +83,7 @@ functions through `ctx` (`common.py`: `ctx.path`, `ctx.read`, `ctx.json`, `ctx.c
    semantics (temp + fsync + rename, no randomness at boot: see `test_platform_records_do_not_need_the_random_pool`),
    pmsg/kmsg line texts. Reborn and the report tooling must notice nothing. Contract changes, if ever wanted, are a
    separate step after parity. **This includes known defects** (owner, 2026-10-28: "port 1:1 then fix"): the
-   suspected defects in [CONTRACT.md](../../platform/CONTRACT.md#suspected-defects-found-while-inventorying-not-changed-in-phase-0)
+   suspected defects in [CONTRACT.md](../../platform/CONTRACT.md#defects-found-while-inventorying-and-porting-fixed-2026-10-29)
    are ported as they are, marked with a `// DEFECT (CONTRACT.md): …` comment, and fixed in Rust after Phase 6,
    when no Python is left in the image.
 3. **Python and Rust coexist safely.** During the transition a Python daemon and a Rust CLI may touch the same state:

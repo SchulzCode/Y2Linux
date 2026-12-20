@@ -1,6 +1,8 @@
 # Current Y2Linux platform state
 
-## Y2Linux 1.0 Beta 9.3.24, Baseline 235 — 2026-11-11 (latest, published)
+> **Historical notes by build.** Start with [the maintainer handoff](../STATUS.md) and the [published release](https://github.com/SchulzCode/Y2Linux/releases/latest). Each entry describes its own revision.
+
+## Y2Linux 1.0 Beta 9.3.24, Baseline 235 — 2026-11-11 (published)
 
 Release `1.0.0-beta.9.3.24`, tag `baseline-235`, Linux `e0a57350`, Reborn `0537b06`, sequence 16000, root v1.258.
 SBC XQ and XQ+ are gone (owner decision after Y2Reborn #123: stutter on XQ with Wi-Fi on; saved values read as

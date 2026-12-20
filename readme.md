@@ -124,9 +124,9 @@ Wi-Fi ([how updates work](docs/RECOVERY-AND-UPDATES.md)). More guides: [Storage]
   to format that storage ([Storage](docs/STORAGE.md)).
 
 If something doesn't work, please [open an issue](https://github.com/SchulzCode/Y2Linux/issues) and send an error
-report (Settings → System → Error Reports). The full technical list is in the
-[current platform state](docs/CURRENT_PLATFORM_STATE.md), and every release has a plain-language report in
-[docs/validation](docs/DOCUMENTATION_CATALOG.md).
+report (Settings → System → Error Reports). See the [validation reports](docs/validation) for build-specific evidence.
+
+**Maintainers** · [Start here](STATUS.md) · [Roadmap](ROADMAP.md) · [Backlog](BACKLOG.csv) · [Architecture](docs/SYSTEM_ARCHITECTURE.md)
 
 ## Supported hardware
 
