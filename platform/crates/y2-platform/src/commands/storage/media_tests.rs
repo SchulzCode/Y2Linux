@@ -503,7 +503,7 @@ fn fat_dirty_bit_with_other_boot_differences_is_mounted() {
 fn fat_findings_windows_mounts_over_are_admitted() {
     // Reddit/F12: "needs repair" on a card the PC read; reformatting fixed it.
     let dirty = PULLED_FAT;
-    let cases: [(&str, String, &[&str]); 7] = [
+    let cases: [(&str, String, &[&str]); 9] = [
         ("stale free count", STALE_FREE.into(), &["fsinfo_free"]),
         (
             "dirty + stale free count",
@@ -550,6 +550,25 @@ fn fat_findings_windows_mounts_over_are_admitted() {
                 "Dirty bit",
                 "Volume label 'Music' stored in root directory contains lowercase characters.\n  \
                  Auto-changing lowercase characters to uppercase\nDirty bit",
+            ),
+            &["dirty", "label_mismatch"],
+        ),
+        // macOS names a FAT32 card in the boot sector only (dosfstools check_label).
+        (
+            "label only in boot sector",
+            dirty.replace(
+                "Dirty bit",
+                "Label in boot sector is 'CARDNAME', but there is no volume label in root directory.\n  \
+                 Auto-removing label from boot sector.\nDirty bit",
+            ),
+            &["dirty", "label_mismatch"],
+        ),
+        (
+            "label only in root directory",
+            dirty.replace(
+                "Dirty bit",
+                "There is no label in boot sector, but there is volume label 'CARDNAME' stored in root directory.\n  \
+                 Auto-copying volume label from root directory to boot sector.\nDirty bit",
             ),
             &["dirty", "label_mismatch"],
         ),
