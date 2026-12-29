@@ -241,7 +241,7 @@ pub const COMMANDS: &[Command] = &[
         ]),
         option("--to").choices(&["internal", "sd"]).help("save only: Internal Storage or the SD card"),
         option("--topic").choices(&["sound", "display", "battery", "bluetooth", "wifi", "crash", "other"]),
-    ]).help("opt-in error reports (docs/planning/ERROR-REPORTS-PLAN.md)"),
+    ]).help("opt-in error reports (docs/design/error-reports.md)"),
     command("export-state", &[flag("--include-database"), flag("--include-network")]),
     command("firmware", &[
         positional("action").choices(&["status", "scan", "install"]),
@@ -317,7 +317,7 @@ pub const COMMANDS: &[Command] = &[
         positional("action").choices(&["list", "install", "remove", "open", "close", "home"]),
         option("--id").help("remove, open and home: the program"),
         option("--from").help("install: the folder with the program's manifest.json"),
-    ]).help("programs on the player (docs/planning/PROGRAMS-PLAN.md)"),
+    ]).help("programs on the player (docs/design/programs.md)"),
     command("collect", &[
         int_option("--seconds", 60),
         int_option("--interval", 5),

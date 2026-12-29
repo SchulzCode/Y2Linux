@@ -180,6 +180,4 @@ y2-media repair                          # what Settings > Storage > Repair SD C
 cat /data/system/platform/sd-repair-last.json # the last repair, no names
 ```
 
-Design, safety rules and evidence: [internal storage](knowledge/internal-storage.md), the
-[setup plan](planning/INTERNAL-STORAGE-SETUP-PLAN.md), the [Beta 7.9](validation/Y2-LINUX-1.0-BETA-7.9.md)
-and [Beta 7.10](validation/Y2-LINUX-1.0-BETA-7.10.md) reports.
+Design, safety rules and evidence: [internal storage](knowledge/internal-storage.md), [how the setup works](design/internal-storage-setup.md).

@@ -1,6 +1,5 @@
 # Network, clock and entropy contract v1
 
-<!-- knowledge-base-scope: source-contract -->
 > **Source-contract scope.** This page describes software ownership and
 > interface behavior. See [current state](../CURRENT_PLATFORM_STATE.md) for the exact latest image
 > and physical limits; implemented or enabled does not mean qualified.
@@ -47,7 +46,7 @@ not cryptographic time authentication. Signed update metadata and monotonic rele
 policy must remain independently enforced. No RTC alarm or wake occurs at boot.
 RTC writes require an explicit owner qualification reference in
 /data/system/platform/rtc-policy.json (write_enabled=true). RTC retention and
-alarm/deep-wake operation remain PHYSICAL_GATE. `rtcwake` is included as standard
+alarm use are the owner's decision. `rtcwake` is included as standard
 owner qualification tooling; it must not be run before a scoped wake procedure.
 
 BusyBox seedrng persists unique device seeds under private /data/system/entropy

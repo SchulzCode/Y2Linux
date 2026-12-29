@@ -1,40 +1,21 @@
 # USB device and owner file transfer v1
 
-<!-- knowledge-base-scope: source-contract; baseline02-sync 2026-10-03 -->
+The player is a USB device only: MTP for its owner ([storage](../STORAGE.md)), the SD card as a drive when switched on
+([design](../design/sd-card-usb-drive.md)), and a USB network for developers. SSH listens on the USB network. This page
+describes the verified SFTP transfer for developers.
 
-**Current bounded evidence:** UART01 passes three 1 MiB bidirectional USB checksum
-rounds with an independent Wi-Fi observer after CPU idle qualification, same
-boot and no filesystem errors. The repaired device/transfer path is retained in
-Baseline02. New-image acceptance and large-transfer/cable/host-sleep endurance
-remain pending; USB host/VBUS and full-suspend restoration remain separate.
-Normal Dropbear is USB-bound. The temporary owner-authorized Wi-Fi observer is a
-qualification fallback, not a new persistent listener. See
-[UART01 hardware](../validation/Y2-CPU-C3-UART-PHYSICAL.md) and
-[Baseline02](../validation/Y2-BASELINE-02.md).
-
-Historical SFTP implementation: DONE_SOFTWARE / HOST_VALIDATED. ACM + ECM used the existing peripheral-only
-MUSB/PHY path. The session runtime-PM reference correction already exists; this
-pass does not duplicate it. USB host/OTG and USB Audio host remain PHYSICAL_GATE:
-MT6582 MAC host capability is not board ID/role wiring, VBUS sourcing, current
-limit or connector proof. No host/VBUS path is enabled. Retained evidence is
-M2 passive B-device state and POWER-02's two workaround reconnects; neither
-establishes PC sleep/wake/large-transfer endurance; the newer bounded UART01
-checksum proof is scoped above.
+No USB host mode and no power output on the port: neither the wiring nor a current limit is known.
 
 ## Protocol and access
 
 Use authenticated SFTP over the existing USB ECM link, 10.42.0.1:22, with the
 provisioned owner public key. Linux/macOS OpenSSH and Windows OpenSSH/WinSCP are
-client options; platform-specific ECM enumeration/address setup still needs
-qualification. The candidate retains ECM and does not claim universal Windows
-plug-and-play or add an unqualified RNDIS gadget. The new desktop-transfer candidate supersedes SFTP as the normal product path:
-MTP + ECM by default, ACM + ECM as an advanced disconnected-session choice.
-[USB Platform 1.0 report](../validation/Y2-PLATFORM-V1-USB.md) records architecture,
-file confinement and qualification limits. No writable Linux filesystem is
+client options. The normal way for music is MTP; the USB network (ECM) is always part of the device.
+No writable Linux filesystem is
 exported as USB mass storage, with one owner-approved exception since 2026-11-26: with Settings → Music & Storage →
 Storage → SD Card as a USB Stick on, an SD card (FAT32/exFAT) is unmounted by the platform and lent to the
 computer as a removable LUN, never shared with the player
-([plan](../planning/SD-DISK-MODE-PLAN.md)). The following authenticated SFTP contract remains.
+([plan](../design/sd-card-usb-drive.md)). The following authenticated SFTP contract remains.
 
 Dropbear 2026.94 is restricted to both that address and usb0 using SO_BINDTODEVICE.
 Its existing warning-and-continue failure is patched to close the socket instead.
@@ -93,14 +74,3 @@ route to 10.42.0.1). Use externally verified host keys; never disable host-key
 checking. Record client OS/driver, negotiated USB speed, elapsed bytes/time,
 boot ID, kernel warnings, data-space state and Reborn XRUNs. Owner controls cable
 and power actions. No throughput figure or electrical durability is claimed.
-
-## Historical physical note — 2026-09-28
-
-**2026-09-28 physical update:** The [Fix01 run](../validation/Y2-CPU-FINAL-FIX01-PHYSICAL-QUALIFICATION.md)
-passed one 256-KiB bidirectional SHA roundtrip, then lost USB connection during
-the next transfer while the Y2 UI stayed usable. The owner restarted. The
-failed-interval observer did not survive, so controller/IRQ/DMA cause is
-unknown. The protocol and access contract below remains implemented, but loaded
-transfer reliability, independent recovery and full-suspend restoration are
-not qualified. Normal Dropbear remains USB-bound; the run's temporary key-only
-Wi-Fi SSH recovery listener was removed afterward.

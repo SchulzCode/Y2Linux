@@ -354,7 +354,7 @@ fn help_texts() {
     assert!(top.starts_with("usage: y2-platform [-h]\n                   {status,health,"));
     assert!(top.contains("\nCommand line entry point for the versioned platform contract.\n\n"));
     assert!(top.contains(
-        "\n    report              opt-in error reports (docs/planning/ERROR-REPORTS-\n                        PLAN.md)\n"
+        "\n    report              opt-in error reports (docs/design/error-reports.md)\n"
     ));
     // Every subcommand's help starts with the usage its errors print.
     for c in COMMANDS {

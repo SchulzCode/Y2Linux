@@ -50,5 +50,5 @@ back to the version you had.
 - #319: Reborn keeps which entry the queue ran out on; Play goes on behind it or starts at the first entry.
 - #301: a glide's first frame after a pause counts as one frame of motion, not as the whole pause.
 - #266: the one-texel gutter of a cover keeps the edge colour at zero alpha and the quad reaches into it; no multisampling.
-- Programs: [Programs plan](../planning/PROGRAMS-PLAN.md).
+- Programs: [Programs plan](../design/programs.md).
 - Images built from Linux `0877f7e4`, Reborn `a37f3209`.

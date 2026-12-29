@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Y2Linux error report receiver (docs/planning/ERROR-REPORTS-PLAN.md, R3).
+// Y2Linux error report receiver (docs/design/error-reports.md, R3).
 //
 // One route: POST /v1/report. It accepts a player's scrubbed report (a gzip
 // tar, at most 2 MiB), checks it and stores it in the private R2 bucket. It has

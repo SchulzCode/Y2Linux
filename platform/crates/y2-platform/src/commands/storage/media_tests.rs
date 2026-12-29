@@ -1451,7 +1451,7 @@ fn storage_reports_an_undersized_filesystem_without_changing_it() {
     assert_eq!(card.sd()["capacity_state"], "Full");
 }
 
-// ---- the card lent to a computer (docs/planning/SD-DISK-MODE-PLAN.md) ---------------------------
+// ---- the card lent to a computer (docs/design/sd-card-usb-drive.md) ---------------------------
 
 #[test]
 fn a_lent_card_is_left_alone_by_reconcile_repair_and_format() {

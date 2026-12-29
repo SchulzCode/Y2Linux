@@ -29,7 +29,7 @@ pub fn number(value: Option<&Value>) -> Option<f64> {
     value.and_then(Value::as_f64)
 }
 
-/// **Critical code only** (PLATFORM-RUST-IDIOMATIC-PLAN.md §1: it keeps its logic): Python's
+/// **Critical code only** (docs/design/platform-rust.md: it keeps its logic): Python's
 /// `isinstance(value, (int, float))` as a number, True as 1.
 pub fn python_number(value: Option<&Value>) -> Option<f64> {
     match value? {

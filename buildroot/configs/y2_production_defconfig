@@ -108,7 +108,7 @@ BR2_PACKAGE_MESA3D_GBM=y
 BR2_PACKAGE_Y2_GPU_CHECK=y
 
 # Reborn media stack; local music, artwork and video only, no FFmpeg CLI/encoders/network.
-# Video (plan VIDEO-PLAYBACK-PLAN.md): H.264, MPEG-4 Part 2 family, VP8, VP9 in software, H.264 also on
+# Video (docs/design/video-playback.md): H.264, MPEG-4 Part 2 family, VP8, VP9 in software, H.264 also on
 # the hardware decoder through our own path (buildroot/patches/ffmpeg); subtitles as text.
 BR2_PACKAGE_REBORN=y
 BR2_PACKAGE_Y2_PLATFORM=y

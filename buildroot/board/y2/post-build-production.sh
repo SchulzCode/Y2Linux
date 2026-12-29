@@ -40,7 +40,7 @@ mv "$target/etc/init.d/S01seedrng" "$target/etc/init.d/S03seedrng" 2>/dev/null |
 install -m 644 "$project/initramfs/production/storage.sh" "$target/usr/lib/y2-storage.sh"
 # Never package host private keys, device calibration, or a universal login key.
 install -m 755 "$Y2_ARTIFACT_DIR/y2-platform-start" "$target/usr/sbin/y2-platform-start"
-# The platform is the Rust y2-platform (package y2-platform, docs/planning/PLATFORM-RUST-PORT-PLAN.md);
+# The platform is the Rust y2-platform (package y2-platform, docs/design/platform-rust.md);
 # there is no Python on the player. Its other names are links it answers to by argv[0].
 [ "$(head -c 4 "$target/usr/sbin/y2-platform" 2>/dev/null)" = "$(printf '\177ELF')" ] ||
     { echo 'post-build: /usr/sbin/y2-platform is not the Rust y2-platform binary' >&2; exit 1; }

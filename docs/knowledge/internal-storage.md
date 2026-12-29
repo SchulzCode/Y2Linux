@@ -1,8 +1,7 @@
 # Internal storage and removable media (POWER-FINAL-08)
 
-<!-- knowledge-base-scope: current-production-policy -->
 2026-10-10 (provisioning run on the owner's player that day). **Since Beta 7.9 (2026-10-17) every player sets
-Internal Storage up by itself at start** (STORAGE-SETUP, [plan](../planning/INTERNAL-STORAGE-SETUP-PLAN.md)); the
+Internal Storage up by itself at start** (STORAGE-SETUP, [plan](../design/internal-storage-setup.md)); the
 command below stays for developers.
 
 ## Layout
@@ -80,4 +79,4 @@ Nothing formats or deletes automatically. The file-level backup of the stock par
   tracked by the group descriptors), but log noise to clean up (allow zeroing inside p8, or format without lazy init).
 * Going back to stock leaves p8 as ext4, which stock Android cannot read; it has to format it (untested).
 * MTP keeps 96 MiB and 128 inodes free per storage (`tools/usb/mtp-safe.c`); uploads are PIO-bound at ≈9–10 MB/s
-  ([receive DMA plan](../planning/USB-RX-DMA-MODE1-PLAN.md)).
+  ([receive DMA plan](usb-receive-dma.md)).

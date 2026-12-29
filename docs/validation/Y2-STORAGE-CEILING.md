@@ -1,9 +1,8 @@
 # Y2 storage hardware ceiling — eMMC and SD bus modes
 
-<!-- knowledge-base-scope: scoped-validation-record -->
 > **Superseding physical evidence, 2026-10-04:** the installed Baseline02 now
 > passes bounded HS200 and SDR104 read/write/hash, fsync and runtime-PM checks.
-> See [the Platform 1.0 storage pass](Y2-PLATFORM-V1-STORAGE.md) for exact modes,
+> See [the Platform 1.0 storage pass](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/validation/Y2-PLATFORM-V1-STORAGE.md) for exact modes,
 > measurements and remaining qualification gaps. The record below preserves
 > the source-only state at its original date.
 

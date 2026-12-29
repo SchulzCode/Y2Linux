@@ -1,6 +1,5 @@
 # Charging current policy (POWER-FINAL-07)
 
-<!-- knowledge-base-scope: current-production-policy -->
 2026-10-10. Source-complete and offline-tested; **not physically qualified above the 450/650 mA selectors**.
 Supersedes the 70/450/650 mA statements in [the M4 charging record](m4-charging.md), which stays as history.
 

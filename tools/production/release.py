@@ -49,7 +49,7 @@ KEY = Path.home() / '.local/share/y2linux/signing/platform-v1-release-20261015.k
 KEY_ID = 'platform-v1-release-20261015'
 STOCK = Path(os.environ.get('Y2_STOCK_PACKAGE', '/home/luca/Dokumente/Code/Y2Player/y2_v3.2.0_FM-20260813'))
 WORKSPACE = OUT / 'build'
-# The platform/Reborn contract types (docs/planning/PLATFORM-RUST-PORT-PLAN.md §4): Y2Linux holds the crate,
+# The platform/Reborn contract types (docs/design/platform-rust.md): Y2Linux holds the crate,
 # Y2Reborn a copy with a stamp naming the Y2Linux commit and the tree hash it was made from.
 CONTRACT = Path('platform/crates/y2p-contract')
 CONTRACT_COPY = Path('crates/y2p-contract')

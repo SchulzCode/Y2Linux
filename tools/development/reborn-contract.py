@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export the golden cases Reborn depends on into Y2Reborn's test data, where reborn-platform's contract test
 parses each with Reborn's own parsers and compares the typed result with the one recorded before
-(PLATFORM-RUST-IDIOMATIC-PLAN.md §2.3): a platform change that keeps Reborn's view passes, one that changes what
+(docs/design/platform-rust.md): a platform change that keeps Reborn's view passes, one that changes what
 Reborn reads fails there.
 
 Picked: every case whose command line is one Reborn runs (crates/reborn-platform/src/client.rs `call`) and every

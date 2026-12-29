@@ -2,7 +2,7 @@
 
 Release `1.0.0-beta.9.3.72`, Y2Reborn `1.0.0-beta.9.3.72`, kernel `6.18.56-y2linux-1.0.0-beta.9.3.72`, update
 sequence 23000, root `2026.08-platform-v1.348`. GitHub release `baseline-325` (build 325). Previous release:
-[Beta 9.3.71](Y2-LINUX-1.0-BETA-9.3.71.md).
+[Beta 9.3.71](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/validation/Y2-LINUX-1.0-BETA-9.3.71.md).
 
 This report is written for people who use the player. A short technical appendix is at the end.
 
@@ -39,7 +39,7 @@ four rows.
 
 ## Known issues
 
-- Everything listed for [Beta 9.3.71](Y2-LINUX-1.0-BETA-9.3.71.md#known-issues) still applies.
+- Everything listed for [Beta 9.3.71](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/validation/Y2-LINUX-1.0-BETA-9.3.71.md#known-issues) still applies.
 - Some players still use much more battery than others while asleep (Y2Linux #198). The cause is not known yet.
 - Without the radio firmware, sleep probably uses somewhat more battery than with it.
 - After another firmware the player can start without Internal Storage, because it never formats storage it doesn't know.

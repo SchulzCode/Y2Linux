@@ -1,5 +1,5 @@
 //! The session group: `session-daemon` (starts the program in front, watches it and owns Power for
-//! it) and `app` (list, install, remove, open and choose programs). docs/planning/PROGRAMS-PLAN.md.
+//! it) and `app` (list, install, remove, open and choose programs). docs/design/programs.md.
 // SPDX-License-Identifier: GPL-2.0-only
 pub mod catalog;
 pub mod client;

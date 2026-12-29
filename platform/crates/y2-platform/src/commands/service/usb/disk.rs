@@ -1,4 +1,4 @@
-//! The SD card as a USB drive (docs/planning/SD-DISK-MODE-PLAN.md): the mass-storage function's one
+//! The SD card as a USB drive (docs/design/sd-card-usb-drive.md): the mass-storage function's one
 //! removable LUN, and the pass that lends the card to a computer and takes it back
 //! (`storage::media::lend` owns the record and the mount).
 // SPDX-License-Identifier: GPL-2.0-only

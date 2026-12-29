@@ -54,7 +54,7 @@ times, then Diagnostics) goes back to the version you had.
 
 - Program interface 2: users 20000 to 20999, no capabilities, `no_new_privs`, a seccomp filter, memory and process limits;
   files through the session with `openat2`; the volume set by the session. Kernel: `CONFIG_SECCOMP`,
-  `CONFIG_SECCOMP_FILTER`. [PROGRAMS.md](../developer/PROGRAMS.md), [plan](../planning/APP-PLATFORM-PLAN.md).
+  `CONFIG_SECCOMP_FILTER`. [PROGRAMS.md](../developer/PROGRAMS.md), [plan](../design/app-isolation.md).
 - `y2-curtain` keeps the display between two programs; `Y2_SESSION_APPS` tells the home to open its apps.
 - Store: `catalog.signed`, Ed25519, keys of its own; apps are built from reviewed source on the maintainer's computer
   ([APP-STORE.md](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/APP-STORE.md)).

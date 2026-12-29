@@ -1,4 +1,4 @@
-# The on-device platform service in Rust (docs/planning/PLATFORM-RUST-PORT-PLAN.md). The `y2-platform`
+# The on-device platform service in Rust (docs/design/platform-rust.md). The `y2-platform`
 # binary is installed as /usr/sbin/y2-platform; subcommands not ported yet run the Python platform.
 [workspace]
 resolver = "2"

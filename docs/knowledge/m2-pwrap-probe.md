@@ -1,13 +1,12 @@
 # M2 PWRAP/VUSB prerequisite — bounded read-only PMIC probe
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
 > **Historical record.** The dates, candidate identity, "current" claims,
 > next steps and permissions below belong to this recorded boundary. See
 > [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
 
 ## USBACM-03 pre-command sync wait — 2026-09-09
 
-The [USBACM-02 photo](m2-usbacm-hardware-result.md#usbacm-02-result) establishes
+The [USBACM-02 photo](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/m2-usbacm-hardware-result.md#usbacm-02-result) establishes
 `00200001` at poll-5 entry: initialized, no request, idle FSM, sync not idle.
 The owner confirms this happened before attachment. The original single-sample
 idle check incorrectly made this synchronization condition an immediate fatal
@@ -16,7 +15,7 @@ refusal. It does not establish that sync will become idle within a given time.
 The retained, pinned MT6582 `pwrap_hal.h` separates INIT_DONE bit21, SYNC_IDLE
 bit20, REQ bit19 and FSM18:16. In `pwrap_hal.c`, `wait_for_sync` and
 `wait_for_idle_and_sync` poll that distinct condition; ordinary vendor reads
-wait on FSM idle. See [retained source identities](m2-pwrap-sources.json).
+wait on FSM idle. See [retained source identities](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/m2-pwrap-sources.json).
 USBACM-03 retains the stricter complete predicate before commands but allows
 sync-only activity to settle. This does not copy the vendor stale-VLDCLR
 recovery path.
@@ -42,7 +41,7 @@ sync recovery and enumeration still await the USBACM-03 owner test.
 The original one-shot handoff below is historical. CHRDET subsequently added
 the third allowed read; USBACM added bounded repeated worker polls.
 
-> Subsequent [physical photographs](m2-pwrap-hardware-result.md) confirm PWRAP RC=0, CID=0x2023, VUSB=0xc000 and BEAT 50.
+> Subsequent [physical photographs](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/m2-pwrap-hardware-result.md) confirm PWRAP RC=0, CID=0x2023, VUSB=0xc000 and BEAT 50.
 > Timer IRQ reporting returns -61; source-backed parser diagnosis is recorded.
 > Exact flashed hash and restoration outcome remain unreported. Original handoff below is historical.
 
@@ -63,8 +62,8 @@ observed. This is narrower than bringing up the entire controller on assumptions
 ## Evidence contract
 
 Existing immutable FM kernel/symbol/LK identities are in
-[initial-ram-map.md](initial-ram-map.md) and [D13](risk-accepted-diagnostic.md).
-New focused source/disassembly hashes: [m2-pwrap-sources.json](m2-pwrap-sources.json);
+[initial-ram-map.md](initial-ram-map.md) and [D13](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/risk-accepted-diagnostic.md).
+New focused source/disassembly hashes: [m2-pwrap-sources.json](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/m2-pwrap-sources.json);
 private files under `evidence-private/20260909-m2-usb/`. No full ROM re-audit.
 
 | Item | Evidence and limit |
