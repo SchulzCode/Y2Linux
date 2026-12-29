@@ -20,14 +20,15 @@ Last.fm and twenty-two skins. Once it's installed, the player updates itself ove
 - Artists, albums, songs, genres and folders, from the player's 5.4 GB Internal Storage and a microSD card
   (FAT32, exFAT or ext4). Libraries of 120 000 songs stay quick.
 - Albums in **Cover Flow** or as a grid, covers from the album folder or from the file.
-- **Search** that shows results while you type, across artists, albums, songs and playlists.
+- **Search** that shows results while you type, across artists, albums, songs, playlists, podcasts and videos.
+- **Videos** and **podcasts** browse like music, with folders, Continue and how much is left on every row.
 - **Up Next**: a play queue you can edit (Play Next, Add to Queue, move, remove) with the songs you heard before.
 - **Playlists** made on the player or copied from a computer (`.m3u`/`.m3u8`), and a Favorites list with a heart.
 - Japanese, Chinese and Korean titles shown properly.
 
 **Sound**
 - FLAC, ALAC, MP3, AAC/M4A, Opus, Ogg Vorbis, WAV, AIFF, APE and WavPack; gapless playback and crossfade. Files in
-  other formats (WMA, DSD, …) are not added; Settings → Library says how many were left out.
+  other formats (WMA, DSD, …) are not added; Settings → Music & Storage says how many were left out.
 - A five-band equalizer with presets, **profiles for 48 popular headphones and IEMs** (AutoEq) and your own
   AutoEq files, Normalize Volume (ReplayGain), left/right balance, three headphone levels and the DAC's filters.
 - The internal speaker plays when no headphones are plugged in; plugging them in moves the music to them.
@@ -47,14 +48,14 @@ Last.fm and twenty-two skins. Once it's installed, the player updates itself ove
   its own speed (0.75–2×) and has a sleep timer. Books stay out of your music shuffle.
 
 **Make it yours**
-- **Twenty-two skins**, from Classic, Mono and Video to Walkman, Winamp, Bunny Bow and Luna XP, and more you can copy onto the player.
+- **Twenty-two skins**, from Classic, Mono and Video to Walkman, Winamp, Bunny Bow and Luna XP, in a gallery with pictures (Settings → Skins), and more from the community in **Get Skins**.
 - Choose what Home shows and in which order, Cover Flow on or off, lists that wrap around, what the wheel does on
   Now Playing, a wheel click, haptic ticks and what the buttons do while the screen is off.
 
 **Apps**
-- Reborn is one program on Y2Linux, and you can add others. Hold **Back** on Home or in an app for all of them in two rows.
-- **Get Apps** on the player is the [app store](https://schulzcode.github.io/Y2Reborn/apps/). It has just opened and is
-  still empty. An app gets only what it asked for (sound, internet, reading files, vibration), and you see that before
+- Reborn is one program on Y2Linux, and you can add others. Hold **Back** on Home or in an app for the drawer with all of them.
+- **Get Apps** on the player is the [app store](https://schulzcode.github.io/Y2Reborn/apps/), with **Pinwork**, a game, and
+  **Cartridge**, a Game Boy emulator, as its first two. An app gets only what it asked for (sound, internet, reading files, vibration), and you see that before
   you install it ([guide](docs/APPS.md)).
 - **Make your own** in C or C++ and try it in a window on your computer: [the guide](docs/developer/APP-GUIDE.md), and
   [how to submit it](https://schulzcode.github.io/Y2Reborn/apps/submit.html).
@@ -86,8 +87,13 @@ Last.fm and twenty-two skins. Once it's installed, the player updates itself ove
 </p>
 
 <p align="center">
-  <img src="docs/images/reborn-settings.png" alt="Settings, the sound output page and a software update downloading" width="100%">
-  <br><em>Settings, where the sound goes, and an update over Wi-Fi</em>
+  <img src="docs/images/reborn-settings.png" alt="Settings with its panel, the Sound page and the Skins gallery" width="100%">
+  <br><em>Settings, Sound and the Skins gallery</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/reborn-apps.png" alt="The app drawer, Get Apps and the game Pinwork" width="100%">
+  <br><em>The app drawer, Get Apps and Pinwork</em>
 </p>
 
 <p align="center">
@@ -95,7 +101,7 @@ Last.fm and twenty-two skins. Once it's installed, the player updates itself ove
   <br><em>Now Playing in eight of the twenty-two skins</em>
 </p>
 
-*The pictures are drawn by Reborn's own drawing code with sample music (Beta 9.2.13).*
+*The pictures are drawn by Reborn's own drawing code with sample music ; the apps are from the player (Beta 10).*
 
 ## Install
 
