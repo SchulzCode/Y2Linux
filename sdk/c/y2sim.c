@@ -43,11 +43,6 @@ const char *const y2i_sound_device =
 #endif
 static void end(int signal) { (void)signal; y2i_ended = 1; }
 
-static int64_t now_ms(void) {
-    struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 /* What the manifest asks for, as the player would grant it. */
 static bool may(const char *permission) {
     const char *all = getenv("Y2_SIM_PERMISSIONS");
@@ -97,7 +92,7 @@ y2_program *y2_open(void) {
     if (!s->p.picture) { free(s); return NULL; }
     signal(SIGTERM, end);
     s->script = getenv("Y2_SIM_SCRIPT");
-    s->due = now_ms() + 100;
+    s->due = y2_ms() + 100;
 #ifdef Y2_SIM_SDL
     if (!s->script) {
         if (SDL_Init(SDL_INIT_VIDEO)
@@ -187,7 +182,7 @@ static bool step(simulator *s, y2_event *event) {
     const char *with = at + word + strspn(at + word, " ");
     size_t length = strcspn(with, " ;\n");
     s->script = at + strcspn(at, ";\n");
-    s->due = now_ms() + 30;
+    s->due = y2_ms() + 30;
     int which = button(at, word);
     if (which) {
         s->release = which;
@@ -195,7 +190,7 @@ static bool step(simulator *s, y2_event *event) {
         return true;
     }
     if (word == 5 && !strncmp(at, "wheel", 5)) s->repeat = length ? atoi(with) : 1;
-    else if (word == 4 && !strncmp(at, "wait", 4)) s->due = now_ms() + atoi(with);
+    else if (word == 4 && !strncmp(at, "wait", 4)) s->due = y2_ms() + atoi(with);
     else if (word == 4 && !strncmp(at, "shot", 4)) shot(&s->p, with, length);
     else if (word == 4 && !strncmp(at, "dark", 4)) s->p.lit = false;
     else if (word == 5 && !strncmp(at, "light", 5)) {
@@ -210,7 +205,7 @@ static bool step(simulator *s, y2_event *event) {
 #ifdef Y2_SIM_SDL
 static bool window_event(simulator *s, int wait, y2_event *event) {
     SDL_Event e;
-    if (s->back_since && now_ms() - s->back_since > 1000) { y2i_ended = 1; return false; }
+    if (s->back_since && y2_ms() - s->back_since > 1000) { y2i_ended = 1; return false; }
     if (!SDL_WaitEventTimeout(&e, wait)) return false;
     if (e.type == SDL_QUIT) { y2i_ended = 1; return false; }
     if (e.type == SDL_WINDOWEVENT) { y2_present(&s->p); return false; }
@@ -239,7 +234,7 @@ static bool window_event(simulator *s, int wait, y2_event *event) {
     }
     bool wheel = which == Y2_WHEEL_ON || which == Y2_WHEEL_BACK;
     if (!s->p.lit || (e.key.repeat && !wheel)) return false;
-    if (which == Y2_BACK) s->back_since = down ? now_ms() : 0;
+    if (which == Y2_BACK) s->back_since = down ? y2_ms() : 0;
     *event = (y2_event){.kind = down ? Y2_PRESSED : Y2_RELEASED, .button = which};
     return true;
 }
@@ -247,11 +242,11 @@ static bool window_event(simulator *s, int wait, y2_event *event) {
 
 y2_event y2_wait(y2_program *p, int ms) {
     simulator *s = (simulator *)p;
-    int64_t until = now_ms() + ms;
+    int64_t until = y2_ms() + ms;
     for (;;) {
         y2_event event;
         if (y2i_ended) return (y2_event){.kind = Y2_END};
-        int64_t now = now_ms(), left = ms < 0 ? 50 : until - now;
+        int64_t now = y2_ms(), left = ms < 0 ? 50 : until - now;
         if (s->script) {
             if (now >= s->due) {
                 if (step(s, &event)) return event;

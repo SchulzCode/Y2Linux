@@ -20,4 +20,16 @@ int y2i_output(y2_program *);                          /* output on: 1 headphone
 void y2i_output_off(y2_program *);
 bool y2i_online(y2_program *);                         /* may use the web at all */
 void y2i_awake(y2_program *, bool on);
+
+/* What y2draw.c and y2font.c share. */
+unsigned y2i_next(const char **text);                  /* the next character of UTF-8 text */
+/* How many bytes of `text` fit into `width`, when `wide` tells how wide a character is. */
+size_t y2i_fit(const char *text, int width, int (*wide)(const void *with, unsigned code), const void *with);
+/* `over` on `under`; `level` from 0 (nothing) to 255 (solid). */
+static inline uint32_t y2i_mix(uint32_t under, uint32_t over, unsigned level) {
+    uint32_t out = 0;
+    for (int shift = 0; shift <= 16; shift += 8)
+        out |= (((under >> shift & 255) * (255 - level) + (over >> shift & 255) * level) / 255) << shift;
+    return out;
+}
 #endif

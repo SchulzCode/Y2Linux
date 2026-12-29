@@ -68,6 +68,28 @@ Two rules matter:
 
 Every function is explained in [`y2program.h`](../../sdk/c/y2program.h).
 
+**Shapes and pictures.** `y2_line`, `y2_disc` and `y2_ring` have smooth edges, and `y2_shade` lets the picture below shine
+through. Put PNG or JPEG files into the folder `assets`:
+
+```c
+size_t size;
+int w, h;
+char *file = y2_asset("ship.png", &size);
+uint32_t *ship = file ? y2_picture(file, size, &w, &h) : NULL;
+free(file);
+if (ship) y2_image(p, 100, 80, w, h, ship);     /* y2_image_part: one of many in a larger picture */
+```
+
+Read a picture once and keep it, not for every frame. `y2_resize` makes a photo fit the screen.
+
+**Text.** `y2_text_sized` has three sizes. For any other size, or for Chinese, Japanese or Korean, put a font that may be
+passed on into `assets` and use `y2_font_open` and `y2_font_text`. Arabic, Hebrew and Indic scripts need more than a font
+and don't come out right.
+
+**Games.** Draw a frame, `y2_present`, then `y2_wait(p, 1)` until it says `Y2_NOTHING`, and measure the time between frames
+with `y2_ms`. `y2_present` waits for the screen, so there is no need for a timer. The wheel sends at most about 33 steps
+a second, and a fast turn has short gaps: ask for careful turning, not for speed.
+
 ## 4. Pages you don't have to draw
 
 `#include "y2ui.h"` for the usual ones. Each draws, waits and comes back with the answer:
@@ -89,8 +111,8 @@ installing, so ask for what you use and nothing else.
 
 | Permission | What it gives | Functions |
 |---|---|---|
-| `sound` | Playing sound, and its volume | `y2_sound_open`, `y2_sound_write`, `y2_volume` |
-| `network` | The internet, while Wi-Fi is on | `y2_fetch`, or sockets of your own |
+| `sound` | Playing sound, and its volume | `y2_sound_open`, `y2_sound_write`, `y2_play`, `y2_volume` |
+| `network` | The internet, while Wi-Fi is on | `y2_fetch`, `y2_request`, or sockets of your own |
 | `files` | **Reading** Internal Storage and the SD card | `y2_open_file`, `y2_list` |
 | `vibration` | The motor | `y2_vibrate` |
 
@@ -102,10 +124,19 @@ fails with `EACCES` or `EPERM`, and very few end the app.
 
 **Sound.** `y2_sound_write` takes what fits, about 0.2 seconds, and returns how much that was. Fill it, then
 `y2_wait(p, 40)`, and so on. It returns -1 when the headphones were pulled out: stop then. The player sets the
-output and has a ceiling on the volume. Playing with the screen off works; the player stays awake while sound is open.
+output and has a ceiling on the volume. Playing with the screen off works; the player stays awake while sound is open, so
+close it when the app is paused.
+
+For a game use `y2_play` instead: up to 16 sounds over one another, each once or in a loop, more to the left or the right.
+Call `y2_play_on` at least every 20 ms. A sound is heard about 0.1 s after `y2_play`. Bluetooth headphones play nothing
+from an app, so show or vibrate what matters as well.
 
 **The internet.** `y2_fetch` waits for the answer, so show `y2_working` before it. Wi-Fi is often off: say so and offer to
 try again. Never put a secret key in an app; everyone can read it there.
+
+`y2_request` sends something, with headers of your own: `y2_request(p, url, &(y2_ask){.data = text, .size = strlen(text)},
+&body, &size)`. It never goes on to another address by itself, so what the owner wrote stays with the server you named.
+`y2_url_text` makes a search word fit into an address.
 
 ## 6. manifest.json
 
@@ -180,8 +211,8 @@ Before you submit, `y2app check` finds most of what the store would send back.
 
 ## What doesn't work
 
-- **Text** in Chinese, Japanese, Korean, Arabic, Hebrew or Indic scripts, and emoji: the built-in letters are Latin, Greek
-  and Cyrillic. Draw your own with `y2_image` if you need them.
+- **Text** in Arabic, Hebrew or Indic scripts, and emoji. The built-in letters are Latin, Greek and Cyrillic; Chinese,
+  Japanese and Korean need a font in the app.
 - **In the background:** an app ends when you leave it, and Reborn's music stops while it is open.
 - **Bluetooth headphones, FM and writing to the storages.**
 - **Python, JavaScript, .NET and Java:** the player has none of them. Rust, Go or Zig can speak the

@@ -38,11 +38,6 @@ volatile int y2i_ended;
 const char *const y2i_sound_device = "plughw:0,0";
 static void end(int signal) { (void)signal; y2i_ended = 1; }
 
-static int64_t now_ms(void) {
-    struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 
 /* ---- The session ---- */
 
@@ -355,7 +350,7 @@ static bool hear(player *y) {
 }
 y2_event y2_wait(y2_program *p, int ms) {
     player *y = (player *)p;
-    int64_t until = now_ms() + ms;
+    int64_t until = y2_ms() + ms;
     for (;;) {
         if (y2i_ended) return (y2_event){.kind = Y2_END};
         for (int i = 0; i < y->button_count; i++) {
@@ -364,7 +359,7 @@ y2_event y2_wait(y2_program *p, int ms) {
                 if (p->lit && e.type == EV_KEY && e.value <= 1 && e.code != KEY_POWER)
                     return (y2_event){.kind = e.value ? Y2_PRESSED : Y2_RELEASED, .button = e.code};
         }
-        int64_t left = until - now_ms();
+        int64_t left = until - y2_ms();
         if (ms >= 0 && left <= 0) return (y2_event){.kind = Y2_NOTHING};
         struct pollfd fds[DEVICES + 1];
         for (int i = 0; i < y->button_count; i++) fds[i] = (struct pollfd){.fd = y->buttons[i], .events = POLLIN};

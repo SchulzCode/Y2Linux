@@ -26,6 +26,9 @@ void y2_close(y2_program *);
 
 /* ---- Buttons ------------------------------------------------------------------------------- */
 
+/* Milliseconds from a clock that only goes forward: for animations and to measure time. */
+int64_t y2_ms(void);
+
 enum y2_button { Y2_SELECT = 28, Y2_WHEEL_BACK = 103, Y2_PREVIOUS = 105, Y2_NEXT = 106,
                  Y2_WHEEL_ON = 108, Y2_BACK = 158, Y2_PLAY = 164 };
 
@@ -51,6 +54,14 @@ uint32_t *y2_pixels(y2_program *);
 void y2_fill(y2_program *, int x, int y, int w, int h, uint32_t colour);
 /* A picture of w x h pixels, 0xAARRGGBB (AA 255: solid, 0: nothing). */
 void y2_image(y2_program *, int x, int y, int w, int h, const uint32_t *pixels);
+/* A part of a larger picture that is `across` pixels wide: w x h pixels from px, py. For sprites in one file. */
+void y2_image_part(y2_program *, int x, int y, const uint32_t *pixels, int across, int px, int py, int w, int h);
+/* Like y2_fill with 0xAARRGGBB: what is below shines through. */
+void y2_shade(y2_program *, int x, int y, int w, int h, uint32_t colour);
+/* Shapes with smooth edges, 0xRRGGBB. A line has round ends; `radius` of a ring is to the middle of its `width`. */
+void y2_line(y2_program *, float x0, float y0, float x1, float y1, float width, uint32_t colour);
+void y2_disc(y2_program *, float cx, float cy, float radius, uint32_t colour);
+void y2_ring(y2_program *, float cx, float cy, float radius, float width, uint32_t colour);
 /* Show the picture. The first one ends the start: the light goes on. Nothing while dark. */
 int y2_present(y2_program *);
 
@@ -64,6 +75,30 @@ int y2_text_width(const char *text, y2_size size);
 int y2_line_height(y2_size size);
 /* How many bytes of `text` fit into `width`, ending at a space where there is one. */
 size_t y2_text_fit(const char *text, int width, y2_size size);
+
+/* ---- Pictures and fonts from files --------------------------------------------------------- */
+
+/* A file of the app's folder `assets`, whole, with a 0 after it, to free(); NULL with errno set. At most 32 MB. */
+char *y2_asset(const char *name, size_t *size);
+/* The same for a descriptor, such as one of y2_open_file(); it is closed. */
+char *y2_read(int fd, size_t *size);
+
+/* A PNG or JPEG picture as pixels for y2_image(), to free(); NULL when it is none, damaged, or has over 16 million pixels. */
+uint32_t *y2_picture(const void *data, size_t size, int *w, int *h);
+/* The same picture in another size, to free(). Smaller is smooth, larger keeps its hard pixels. */
+uint32_t *y2_resize(const uint32_t *pixels, int w, int h, int to_w, int to_h);
+
+/* A TrueType or OpenType font of the app's own, for other letters and sizes; Chinese, Japanese and Korean work with a
+ * font that has them. `height` is a line's, 4 to 400 pixels. Keep `data` until it is closed, and use fonts you trust:
+ * the app's own, never one from the internet or a card. NULL with errno set. */
+typedef struct y2_font y2_font;
+y2_font *y2_font_open(const void *data, size_t size, int height);
+void y2_font_close(y2_font *);
+/* As y2_text, y2_text_width, y2_line_height and y2_text_fit. */
+int y2_font_text(y2_program *, y2_font *, int x, int y, const char *text, uint32_t colour);
+int y2_font_width(const y2_font *, const char *text);
+int y2_font_height(const y2_font *);
+size_t y2_font_fit(const y2_font *, const char *text, int width);
 
 /* ---- Dark screen and sleep ----------------------------------------------------------------- */
 
@@ -96,6 +131,19 @@ y2_sound *y2_sound_open(y2_program *, int rate, int channels);
 /* Give it frames; how many it took (it holds about 0.2 s: 0 means full, wait a little), or -1. */
 int y2_sound_write(y2_sound *, const int16_t *samples, int frames);
 void y2_sound_close(y2_sound *);
+
+/* Sounds over one another, for games: start them with y2_play() and call y2_play_on() at least every 20 ms while the
+ * sound is open. Not together with y2_sound_write(). A sound is heard about 0.1 s after y2_play().
+ *
+ * Play mono samples of the output's rate, once or in a loop, `left` and `right` from 0 to 100. Keep the samples until
+ * they were played. A number for the calls below, or 0 when 16 sounds play already. */
+int y2_play(y2_sound *, const int16_t *samples, int frames, bool loop, int left, int right);
+/* Change how loud it is; false when it is over. */
+bool y2_play_level(y2_sound *, int which, int left, int right);
+void y2_play_stop(y2_sound *, int which);
+/* Mix and hand over what the output needs now: how many sounds go on, or -1 as y2_sound_write(). */
+int y2_play_on(y2_sound *);
+
 /* Change the volume by `steps` (0: only ask); the volume from 0 to 100, or -1. */
 int y2_volume(y2_program *, int steps);
 
@@ -104,6 +152,18 @@ int y2_volume(y2_program *, int steps);
 /* GET an http or https address (at most 8 MB, 20 s without an answer): the status (200), or -1 without an answer. `body` is to free()
  * and has a 0 after it. Waits: show something first. */
 int y2_fetch(y2_program *, const char *url, char **body, size_t *size);
+
+/* The same with more to say. Unlike y2_fetch() it goes to this address alone: when the answer is another address, the
+ * status is 301 to 308. */
+typedef struct {
+    const char *method;              /* "GET", "POST", "PUT", ...; NULL: POST with data, else GET */
+    const char *const *headers;      /* "Name: value", the last one NULL; or NULL */
+    const void *data;                /* what to send, or NULL; at most 8 MB */
+    size_t size;
+} y2_ask;
+int y2_request(y2_program *, const char *url, const y2_ask *, char **body, size_t *size);
+/* Text for a part of an address ("a b" becomes "a%20b"), to free(). */
+char *y2_url_text(const char *text);
 
 /* ---- The motor: permission "vibration" ----------------------------------------------------- */
 

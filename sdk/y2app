@@ -33,7 +33,7 @@ PERMISSIONS = {"sound": "play sound", "network": "use the internet", "files": "r
                "vibration": "vibrate", "full_access": "change everything on the player"}
 FIELDS = {"schema": int, "id": str, "name": str, "version": str, "api": int, "role": str, "exec": str, "args": list,
           "description": str, "permissions": list}
-LIBRARY = ("y2draw.c", "y2system.c", "y2ui.c")
+LIBRARY = ("y2draw.c", "y2font.c", "y2picture.c", "y2system.c", "y2ui.c")
 WARN = ["-Wall", "-Wextra"]
 ARM = ["-mcpu=cortex-a7", "-mfpu=neon-vfpv4", "-mfloat-abi=hard", "-mthumb"]
 COMPILERS = ("arm-linux-gnueabihf-gcc", "arm-none-linux-gnueabihf-gcc", "armv7l-linux-gnueabihf-gcc",

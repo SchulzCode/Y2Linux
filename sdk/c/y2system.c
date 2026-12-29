@@ -14,6 +14,42 @@
 #include <time.h>
 #include <unistd.h>
 
+int64_t y2_ms(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+/* ---- Reading a file whole ---- */
+
+#define FILE_MAX (32u << 20)
+char *y2_read(int fd, size_t *size) {
+    size_t used = 0, room = 65536;
+    char *data = fd < 0 ? NULL : malloc(room);
+    if (fd < 0) return NULL;
+    while (data) {
+        ssize_t n = read(fd, data + used, room - used - 1);
+        if (n < 0 && errno == EINTR) continue;
+        if (n == 0) { data[used] = 0; break; }
+        if (n > 0) used += (size_t)n;
+        if (n > 0 && used + 1 < room) continue;
+        if (n > 0 && room > FILE_MAX) errno = EFBIG;
+        char *more = n > 0 && room <= FILE_MAX ? realloc(data, room *= 2) : NULL;
+        if (!more) free(data);
+        data = more;
+    }
+    int error = errno;
+    close(fd);
+    errno = error;
+    if (data && size) *size = used;
+    return data;
+}
+char *y2_asset(const char *name, size_t *size) {
+    char path[512];
+    if ((size_t)snprintf(path, sizeof(path), "assets/%s", name) >= sizeof(path)) { errno = ENAMETOOLONG; return NULL; }
+    return y2_read(open(path, O_RDONLY | O_CLOEXEC), size);
+}
+
 /* ---- The app's own files ---- */
 
 static int own_path(const char *name, const char *ending, char *path, size_t size) {
@@ -125,41 +161,48 @@ static bool find(void *from, const char *name, void *function) {
     memcpy(function, &symbol, sizeof(symbol));
     return symbol != NULL;
 }
+#define VOICES 16
+typedef struct { const int16_t *samples; int id, frames, at, left, right; bool loop; } voice;   /* id 0: free */
 struct y2_sound {
     y2_program *p;
     void *pcm, *alsa;
     int channels, rate, output, until_asked;
     bool silent;                     /* no real output: the clock takes the frames */
     int64_t since, written;
+    voice voices[VOICES];
+    int last_id, size;               /* frames the output holds */
+    long (*avail)(void *);
+    int (*state)(void *), (*begin)(void *);
     long (*writei)(void *, const void *, unsigned long);
     int (*recover)(void *, int, int), (*drop)(void *), (*shut)(void *);
 };
-static int64_t now_ms(void) {
-    struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 y2_sound *y2_sound_open(y2_program *p, int rate, int channels) {
     if (rate < 8000 || rate > 192000 || channels < 1 || channels > 2) { errno = EINVAL; return NULL; }
     y2_sound *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
     int (*start)(void **, const char *, int, int);
     int (*set)(void *, int, int, unsigned, unsigned, int, unsigned);
+    int (*sizes)(void *, unsigned long *, unsigned long *);
+    unsigned long holds = 0, step = 0;
     s->p = p; s->channels = channels; s->rate = rate; s->until_asked = rate * 2;
     s->output = y2i_output(p);
     s->silent = !strcmp(y2i_sound_device, "null");
-    s->since = now_ms();
+    s->since = y2_ms();
     if (s->output < 0) goto fail;
     if (s->silent) return s;
     s->alsa = library("libasound.so.2");
     if (!s->alsa || !find(s->alsa, "snd_pcm_open", &start) || !find(s->alsa, "snd_pcm_set_params", &set)
         || !find(s->alsa, "snd_pcm_writei", &s->writei) || !find(s->alsa, "snd_pcm_recover", &s->recover)
+        || !find(s->alsa, "snd_pcm_avail", &s->avail) || !find(s->alsa, "snd_pcm_state", &s->state)
+        || !find(s->alsa, "snd_pcm_start", &s->begin) || !find(s->alsa, "snd_pcm_get_params", &sizes)
         || !find(s->alsa, "snd_pcm_drop", &s->drop) || !find(s->alsa, "snd_pcm_close", &s->shut)) goto fail;
     int error = start(&s->pcm, y2i_sound_device, 0 /* playback */, 1 /* not blocking */);
     if (error < 0) { s->pcm = NULL; errno = -error; goto fail; }
     /* S16_LE, interleaved, converted if the DAC has another rate, 0.2 s. */
     error = set(s->pcm, 2, 3, 2, (unsigned)rate, 1, 200000);
+    if (error >= 0) error = sizes(s->pcm, &holds, &step);
     if (error < 0) { errno = -error; goto fail; }
+    s->size = (int)holds;
     awake(p, &p->awake_sound, true);
     return s;
 fail:;
@@ -182,7 +225,7 @@ int y2_sound_write(y2_sound *s, const int16_t *samples, int frames) {
         s->output = now;
     }
     if (s->silent) {
-        int64_t room = (now_ms() - s->since + 200) * s->rate / 1000 - s->written;
+        int64_t room = (y2_ms() - s->since + 200) * s->rate / 1000 - s->written;
         done = room < 0 ? 0 : room < frames ? (int)room : frames;
         s->written += done;
         return done;
@@ -215,6 +258,82 @@ void y2_sound_close(y2_sound *s) {
 }
 int y2_volume(y2_program *p, int steps) { return y2i_volume(p, steps); }
 
+/* ---- Sounds over one another ---- */
+
+static int loudness(int level) { return level < 0 ? 0 : level > 100 ? 100 : level; }
+int y2_play(y2_sound *s, const int16_t *samples, int frames, bool loop, int left, int right) {
+    for (int i = 0; i < VOICES && frames > 0; i++) {
+        if (s->voices[i].id) continue;
+        s->last_id = s->last_id % 1000000 + 1;
+        s->voices[i] = (voice){.samples = samples, .id = s->last_id, .frames = frames, .loop = loop,
+                               .left = loudness(left), .right = loudness(right)};
+        return s->last_id;
+    }
+    return 0;
+}
+static voice *playing(y2_sound *s, int id) {
+    for (int i = 0; i < VOICES; i++)
+        if (id && s->voices[i].id == id) return &s->voices[i];
+    return NULL;
+}
+bool y2_play_level(y2_sound *s, int id, int left, int right) {
+    voice *v = playing(s, id);
+    if (v) { v->left = loudness(left); v->right = loudness(right); }
+    return v != NULL;
+}
+void y2_play_stop(y2_sound *s, int id) {
+    voice *v = playing(s, id);
+    if (v) v->id = 0;
+}
+static int16_t limited(int value) { return (int16_t)(value < -32768 ? -32768 : value > 32767 ? 32767 : value); }
+/* The next `frames` of all voices together, as the output's channels. */
+static void mixed(y2_sound *s, int16_t *out, int frames) {
+    for (int i = 0; i < frames; i++) {
+        int left = 0, right = 0;
+        for (voice *v = s->voices; v < s->voices + VOICES; v++) {
+            if (!v->id) continue;
+            left += v->samples[v->at] * v->left / 100;
+            right += v->samples[v->at] * v->right / 100;
+            if (++v->at < v->frames) continue;
+            v->at = 0;
+            if (!v->loop) v->id = 0;
+        }
+        if (s->channels == 1) out[i] = limited((left + right) / 2);
+        else { out[2 * i] = limited(left); out[2 * i + 1] = limited(right); }
+    }
+}
+/* Frames given and not heard yet; after a gap the output is made ready again. */
+static int waiting(y2_sound *s) {
+    if (s->silent) {
+        int64_t heard = (y2_ms() - s->since) * s->rate / 1000;
+        if (s->written < heard) s->written = heard;
+        return (int)(s->written - heard);
+    }
+    long room = s->avail(s->pcm);
+    if (room < 0) {
+        if (s->recover(s->pcm, (int)room, 1) < 0) { errno = (int)-room; return -1; }
+        return 0;
+    }
+    return room > s->size ? 0 : s->size - (int)room;
+}
+int y2_play_on(y2_sound *s) {
+    enum { PART = 256, PREPARED = 2, AHEAD_MS = 80 };
+    int16_t part[2 * PART];
+    int left = waiting(s);
+    if (left < 0) return -1;
+    for (left = s->rate * AHEAD_MS / 1000 - left; left > 0; left -= PART) {
+        mixed(s, part, PART);
+        int took = y2_sound_write(s, part, PART);
+        if (took < 0) return -1;
+        if (took < PART) break;
+    }
+    /* It would begin by itself only when it is full. */
+    if (!s->silent && s->state(s->pcm) == PREPARED) s->begin(s->pcm);
+    int count = 0;
+    for (int i = 0; i < VOICES; i++) count += s->voices[i].id != 0;
+    return count;
+}
+
 /* ---- The web ---- */
 
 #define BODY_MAX (8u << 20)
@@ -237,23 +356,42 @@ static int go_on(void *p, int64_t a, int64_t b, int64_t c, int64_t d) {
     (void)p; (void)a; (void)b; (void)c; (void)d;
     return y2i_ended;
 }
-int y2_fetch(y2_program *p, const char *url, char **body, size_t *size) {
+char *y2_url_text(const char *text) {
+    char *out = malloc(3 * strlen(text) + 1), *to = out;
+    if (!out) return NULL;
+    for (const unsigned char *s = (const unsigned char *)text; *s; s++) {
+        bool plain = (*s >= '0' && *s <= '9') || ((*s | 32) >= 'a' && (*s | 32) <= 'z') || strchr("-._~", *s);
+        to += sprintf(to, plain ? "%c" : "%%%02X", *s);
+    }
+    *to = 0;
+    return out;
+}
+/* Nothing in a header or method may begin another line. */
+static bool one_line(const char *text) { return !strpbrk(text, "\r\n"); }
+
+int y2_fetch(y2_program *p, const char *url, char **body, size_t *size) { return y2_request(p, url, NULL, body, size); }
+int y2_request(y2_program *p, const char *url, const y2_ask *with, char **body, size_t *size) {
     /* <curl/curl.h> */
     enum { WRITEDATA = 10001, URL = 10002, USERAGENT = 10018, ACCEPT_ENCODING = 10102, WRITEFUNCTION = 20011,
-           LOW_SPEED_LIMIT = 19, LOW_SPEED_TIME = 20, NOPROGRESS = 43, FOLLOWLOCATION = 52, MAXREDIRS = 68,
+           POSTFIELDS = 10015, HTTPHEADER = 10023, CUSTOMREQUEST = 10036, NOBODY = 44, POST = 47, POSTFIELDSIZE = 60, LOW_SPEED_LIMIT = 19, LOW_SPEED_TIME = 20, NOPROGRESS = 43, FOLLOWLOCATION = 52, MAXREDIRS = 68,
            CONNECTTIMEOUT = 78, NOSIGNAL = 99, XFERINFOFUNCTION = 20219, PROTOCOLS_STR = 10318,
            REDIR_PROTOCOLS_STR = 10319, RESPONSE_CODE = 0x200002 };
     static void *curl;
     void *(*init)(void);
     int (*set)(void *, int, ...), (*perform)(void *), (*info)(void *, int, ...);
-    void (*cleanup)(void *);
+    void (*cleanup)(void *), (*forget)(void *);
+    void *(*add)(void *, const char *), *headers = NULL;
     const char *(*words)(int);
     *body = NULL;
     if (size) *size = 0;
+    for (const char *const *h = with ? with->headers : NULL; h && *h; h++)
+        if (!one_line(*h)) { errno = EINVAL; return -1; }
+    if (with && ((with->method && !one_line(with->method)) || with->size > BODY_MAX)) { errno = EINVAL; return -1; }
     if (!y2i_online(p)) { errno = EACCES; return -1; }
     if (!curl) curl = library("libcurl.so.4");
     if (!curl || !find(curl, "curl_easy_init", &init) || !find(curl, "curl_easy_setopt", &set)
         || !find(curl, "curl_easy_perform", &perform) || !find(curl, "curl_easy_getinfo", &info)
+        || !find(curl, "curl_slist_append", &add) || !find(curl, "curl_slist_free_all", &forget)
         || !find(curl, "curl_easy_cleanup", &cleanup) || !find(curl, "curl_easy_strerror", &words)) return -1;
     void *ask = init();
     if (!ask) { errno = ENOMEM; return -1; }
@@ -261,7 +399,19 @@ int y2_fetch(y2_program *p, const char *url, char **body, size_t *size) {
     long status = -1;
     set(ask, URL, url); set(ask, USERAGENT, "Y2Linux-app"); set(ask, ACCEPT_ENCODING, "");
     set(ask, PROTOCOLS_STR, "http,https"); set(ask, REDIR_PROTOCOLS_STR, "http,https");
-    set(ask, FOLLOWLOCATION, 1L); set(ask, MAXREDIRS, 5L); set(ask, NOSIGNAL, 1L);
+    if (with) {
+        for (const char *const *h = with->headers; h && *h; h++) {
+            void *more = add(headers, *h);
+            if (!more) { forget(headers); cleanup(ask); errno = ENOMEM; return -1; }
+            headers = more;
+        }
+        if (headers) set(ask, HTTPHEADER, headers);
+        if (with->data) { set(ask, POST, 1L); set(ask, POSTFIELDS, with->data); set(ask, POSTFIELDSIZE, (long)with->size); }
+        if (with->method && !strcmp(with->method, "HEAD")) set(ask, NOBODY, 1L);
+        else if (with->method) set(ask, CUSTOMREQUEST, with->method);
+    }
+    /* What an app sends goes to the address it named and to no other. */
+    set(ask, FOLLOWLOCATION, with ? 0L : 1L); set(ask, MAXREDIRS, 5L); set(ask, NOSIGNAL, 1L);
     set(ask, CONNECTTIMEOUT, 20L); set(ask, LOW_SPEED_LIMIT, 1L); set(ask, LOW_SPEED_TIME, 20L);
     set(ask, WRITEFUNCTION, take); set(ask, WRITEDATA, &answer);
     set(ask, NOPROGRESS, 0L); set(ask, XFERINFOFUNCTION, go_on);
@@ -269,6 +419,7 @@ int y2_fetch(y2_program *p, const char *url, char **body, size_t *size) {
     if (failed) fprintf(stderr, "y2_fetch: %s\n", words(failed));
     else info(ask, RESPONSE_CODE, &status);
     cleanup(ask);
+    if (headers) forget(headers);
     if (failed) { free(answer.data); errno = EIO; return -1; }
     *body = answer.data ? answer.data : calloc(1, 1);
     if (size) *size = answer.used;
