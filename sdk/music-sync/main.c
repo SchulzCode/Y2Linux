@@ -159,7 +159,8 @@ static bool show(void *with, const char *title, int done, int missing, int part)
     a->drawn = y2_ms();
     char text[300];
     snprintf(text, sizeof(text), "%d of %d  %s", done < missing ? done + 1 : missing, missing, title);
-    y2_working(a->p, text, part < 0 ? 0 : part);
+    /* The bar is the whole sync: a song that the server converts has no known size. */
+    y2_working(a->p, text, missing ? (done * 100 + (part > 0 ? part : 0)) / missing : -1);
     return true;
 }
 /* What is there and nobody wants: ask, then remove. False to stop here. */
@@ -167,8 +168,8 @@ static bool clear_old(app *a, sync_job *job) {
     char text[80], size[24];
     if (!job->old_count) return true;
     y2_size_text(job->old_size, size, sizeof(size));
-    snprintf(text, sizeof(text), "Not chosen any more: %d files, %s", job->old_count, size);
-    int answer = y2_menu(a->p, text, (const y2_item[]){{"Keep them", NULL}, {"Remove them", NULL}}, 2, 0);
+    snprintf(text, sizeof(text), "Remove %d old %s (%s)?", job->old_count, job->old_count == 1 ? "file" : "files", size);
+    int answer = y2_menu(a->p, text, (const y2_item[]){{"Keep", NULL}, {"Remove", "Not chosen any more"}}, 2, 0);
     if (!answered(a, answer)) return false;
     if (!answer) return true;
     y2_working(a->p, "Removing …", -1);
@@ -203,10 +204,10 @@ static void sync_now(app *a) {
         y2_keep_awake(a->p, false);
         int length = snprintf(text, sizeof(text), "%s%s%d %s new, %d in all.", problem ? problem : "",
                               problem && *problem ? "\n\n" : "", loaded, loaded == 1 ? "song is" : "songs are", job.songs);
-        if (failed) length += snprintf(text + length, sizeof(text) - (size_t)length, " The server did not give %d.", failed);
-        snprintf(text + length, sizeof(text) - (size_t)length, "\n\n%s", problem ? "The next sync goes on from here."
+        if (failed) length += snprintf(text + length, sizeof(text) - (size_t)length, " %d did not come from the server.", failed);
+        snprintf(text + length, sizeof(text) - (size_t)length, "\n\n%s", problem || failed ? "The next sync goes on from here."
                  : "Leave the app, and they appear in your library.");
-        if (!a->end) say(a, problem ? "Not finished" : "Synced", text);
+        if (!a->end) say(a, problem || failed ? "Not finished" : "Synced", text);
     }
     sync_free(&job);
 }

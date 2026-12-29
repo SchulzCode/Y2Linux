@@ -33,7 +33,13 @@ Not tested on a player: holding the real Back button on Home, Update All and Upd
 page of apps.
 
 **Gate decision.** Source work, a test build and its installation on the owner's player are admitted once the player is
-free. Milestones stay as they are. Pushing, publishing and the name Beta 10 wait for the owner.
+free. Milestones stay as they are.
+
+**Release, 2026-12-29.** The owner approved the name Beta 10, pushing and publishing. 9.3.87 (build 350) added Settings in
+two halves on every page; the release build 351 (Linux `6c2bb993`, Reborn `2bf05d47`) was installed over the air and looked
+through on the owner's player: state files unchanged, 31 ms a frame in Settings and the gallery, no missed frame, an app
+opened as a user of its own and left. Still open, and named in the release notes: Update and Update All with a real update,
+more than one page of apps.
 
 ## One way to browse every kind of media — admission, 2026-12-29
 
@@ -10203,6 +10209,13 @@ windows are in use by USB, Reborn, reports and the radio firmware.
 **Device checks owed before publishing:** large files on both storages with their speed; Wi-Fi lost, app left and app killed
 during a load; card pulled during a load (needs the owner); full card; screen off; new, replaced and deleted songs and a
 playlist in the library afterwards; the card protected again after the app.
+
+**Results on the owner's player, 2026-12-29 (test build 352, Music Sync):** 300 MB onto the card in about 12 s and onto
+Internal Storage in about 10 s, from a server on the player; 10 songs (45 MB) from a public Navidrome over Wi-Fi at about
+3 MB/s, most of it with the screen off. App left, app killed and connection cut during a load: no part of a file stayed and
+the card's window closed. Internal Storage full, with the size told and not told: said so, nothing stayed. New, replaced and
+removed songs and a playlist with its cover were right in the library after leaving the app (removed: seen on the card).
+**Still owed:** the card pulled during a load; Wi-Fi switched off during a load; a full SD card; battery use of a long sync.
 
 **Gate decision:** source work on the branch `sync-apps` in both repositories, and a test build on the owner's player.
 Publishing is the owner's decision.
