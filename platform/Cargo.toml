@@ -12,22 +12,22 @@ license = "GPL-2.0-only"
 
 [workspace.dependencies]
 # The same pins as Y2Reborn (its vendor/ holds the same sources).
-serde = { version = "=1.0.228", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 # float_roundtrip: a number read back from /data is the f64 that was written; without it about 1 in 450
 # reads was one ULP off, and a reset plan (signed as read) refused as reset_plan_changed.
-serde_json = { version = "=1.0.145", features = ["preserve_order", "float_roundtrip"] }
-libc = "=0.2.177"
+serde_json = { version = "=1.0.157", features = ["preserve_order", "float_roundtrip"] }
+libc = "=0.2.192"
 ryu = "=1.0.23"
 # The error-report scrubber (report.py) is regular expressions; Rust regex has no lookbehind, which the
 # port spells out by hand.
-regex = { version = "=1.13.1", default-features = false, features = ["std", "unicode", "perf"] }
+regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode", "perf"] }
 # Report archives, retained boot evidence (gzip/tar as Reborn's pins) and the hashes the records carry.
-flate2 = { version = "=1.1.5", default-features = false, features = ["rust_backend"] }
-tar = { version = "=0.4.44", default-features = false }
+flate2 = { version = "=1.2.0", default-features = false, features = ["rust_backend"] }
+tar = { version = "=0.4.47", default-features = false }
 sha2 = { version = "=0.10.9", default-features = false }
 hmac = "=0.12.1"
 # y2-radiod talks to BlueZ and BlueALSA over the system D-Bus (libdbus), as Reborn did.
-dbus = "=0.9.9"
+dbus = "=0.9.12"
 
 [profile.release]
 opt-level = "s"
