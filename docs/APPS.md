@@ -16,7 +16,7 @@ settings and passwords, or look into other apps.
 **Apps that add music**, such as one that syncs with your own server, put it into a folder of their own: `App Music` on
 Internal Storage or on the SD card, where you choose. They can replace and delete songs there and nowhere else. Leave the
 app, and the songs are in your library. Syncing goes on while the app is open, also with the screen off; your music stops
-meanwhile. (Needs a version after Beta 10.)
+meanwhile. (Since Beta 10.1.)
 
 A few programs need **full access**, mostly start screens. They are never in the store, and the player asks you first.
 Those can change everything: install them only from people you trust.

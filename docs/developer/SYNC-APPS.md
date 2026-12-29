@@ -1,6 +1,6 @@
 # Sync apps: music from a server onto the player
 
-Status: **in the source; needs a version after Beta 10** (`"api": 3`).
+Status: **since Beta 10.1** (`"api": 3`). Tried on one player so far.
 
 An app can bring music from a server or service onto the player. Reborn needs no change for it: the app loads the files,
 and when it is left they are in the library like any others. This page is for people who want to make such an app. Read
