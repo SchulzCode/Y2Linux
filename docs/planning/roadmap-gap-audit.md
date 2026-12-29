@@ -10215,7 +10215,8 @@ Internal Storage in about 10 s, from a server on the player; 10 songs (45 MB) fr
 3 MB/s, most of it with the screen off. App left, app killed and connection cut during a load: no part of a file stayed and
 the card's window closed. Internal Storage full, with the size told and not told: said so, nothing stayed. New, replaced and
 removed songs and a playlist with its cover were right in the library after leaving the app (removed: seen on the card).
-**Still owed:** the card pulled during a load; Wi-Fi switched off during a load; a full SD card; battery use of a long sync.
+Release build 353: Wi-Fi off for about 12 s during a load, the sync went on by itself.
+**Still owed:** the card pulled during a load; a full SD card; battery use of a long sync.
 
 **Gate decision:** source work on the branch `sync-apps` in both repositories, and a test build on the owner's player.
 Publishing is the owner's decision.

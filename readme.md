@@ -10,8 +10,9 @@ you can make your own.
   <img src="docs/images/reborn-hero.png" alt="Reborn on the Y2: the Home screen, Now Playing with its progress wave, and Cover Flow" width="100%">
 </p>
 
-> **Current version: Y2Linux 1.0 Beta 10** (29 December 2026), a public beta. New: the app drawer and the first two apps
-> in the store, a gallery of skins, Settings in two halves, and videos, audiobooks and podcasts that browse like music.
+> **Current version: Y2Linux 1.0 Beta 10.1** (29 December 2026), a public beta. New: apps may add music, the way to sync
+> apps. New since Beta 10: the app drawer and the first two apps in the store, a gallery of skins, Settings in two halves,
+> and videos, audiobooks and podcasts that browse like music.
 > **[Download it from the releases page](https://github.com/SchulzCode/Y2Linux/releases/latest)** and follow the
 > [install guide](docs/INSTALL.md). It is still a beta: read [Known issues](#known-issues) first.
 
@@ -184,17 +185,17 @@ calibration and factory partitions untouched. A Y2 with a different board, stora
 
 ## Build and develop
 
-| | 1.0 Beta 10 (Baseline 351) |
+| | 1.0 Beta 10.1 (Baseline 353) |
 | --- | --- |
-| Git tag (both repositories) | `baseline-351` (previous: `baseline-344`); the GitHub release carries the first-install images, the signed over-the-air update and the GPL sources |
-| Release / kernel | `1.0.0-beta.10` / `6.18.56-y2linux-1.0.0-beta.10` (Linux 6.18 long-term line) |
+| Git tag (both repositories) | `baseline-353` (previous: `baseline-351`); the GitHub release carries the first-install images, the signed over-the-air update and the GPL sources |
+| Release / kernel | `1.0.0-beta.10.1` / `6.18.56-y2linux-1.0.0-beta.10.1` (Linux 6.18 long-term line) |
 | Root filesystem | `2026.08-platform-v1.374` (Buildroot 2026.08) |
 | Platform | `y2-platform` (Rust 1.99): the battery, sleep, Wi-Fi, Bluetooth, storage, update, USB, program and report services; no Python on the player |
-| Program interface | 2 |
-| Player | Y2Reborn 1.0.0-beta.10 (Rust 1.99, OpenGL ES on the Mali-400 GPU through DRM + Lima, FFmpeg, SQLite) |
+| Program interface | 3 (2 still works) |
+| Player | Y2Reborn 1.0.0-beta.10.1 (Rust 1.99, OpenGL ES on the Mali-400 GPU through DRM + Lima, FFmpeg, SQLite) |
 | Bluetooth codecs | SBC, AAC (fdk-aac-free) and LDAC |
 | Main components | GCC 15.3 / glibc 2.44, Mesa 26.2.4, FFmpeg 9.0.2, BlueZ 5.87, OpenSSL 4.0.3 |
-| Images built from | Y2Linux `6c2bb993`, Y2Reborn `2bf05d47` ([Beta 10 report](docs/validation/Y2-LINUX-1.0-BETA-10.md); every earlier release report is listed in the [documentation catalog](docs/DOCUMENTATION_CATALOG.md)) |
+| Images built from | Y2Linux `136305ea`, Y2Reborn `ede93e0b` ([Beta 10.1 report](docs/validation/Y2-LINUX-1.0-BETA-10.1.md); every earlier release report is listed in the [documentation catalog](docs/DOCUMENTATION_CATALOG.md)) |
 
 - **[Build from source](docs/BUILDING.md)**: host setup, the build, the first-install package and releases.
 - **[Developing for Y2Linux](docs/developer/README.md)**: the platform's own interfaces, for more than an app.

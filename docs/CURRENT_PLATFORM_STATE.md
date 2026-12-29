@@ -1,6 +1,13 @@
 # Current Y2Linux platform state
 
-## Y2Linux 1.0 Beta 10, Baseline 351 — 2026-12-29 (latest, published)
+## Y2Linux 1.0 Beta 10.1, Baseline 353 — 2026-12-29 (latest, published)
+
+Release `1.0.0-beta.10.1`, tag `baseline-353`, Linux `136305ea`, Reborn `ede93e0b`, sequence 25800, root v1.374. Program
+interface 3: apps may add music in a folder of their own; SDK, guide and example for sync apps. No kernel, partition or
+`/data` schema change. Not tried on a player: the SD card pulled during a sync, a full SD card. Details:
+[Beta 10.1 report](validation/Y2-LINUX-1.0-BETA-10.1.md).
+
+## Y2Linux 1.0 Beta 10, Baseline 351 — 2026-12-29 (published)
 
 Release `1.0.0-beta.10`, tag `baseline-351`, Linux `6c2bb993`, Reborn `2bf05d47`, sequence 25600, root v1.374. The app drawer
 (Apps is off Home), Skins as a gallery, Settings in two halves, videos, audiobooks and podcasts browsed like music, and more
