@@ -426,6 +426,127 @@ fn full_stays_100_on_the_charger_then_counts_down_one_by_one() {
 }
 
 #[test]
+fn not_charging_with_the_cable_in_follows_the_drain() {
+    // Charging stopped with the cable in: the pack drained to 3.53 V and 96 % stayed on screen.
+    let fixture = fixture();
+    let mut soc = Soc::new(
+        Some(stock(&fixture)),
+        saved(r#"{"schema": 1, "ui_percent": 96, "anchor_percent": 98.16}"#),
+    );
+    let first = Reading {
+        boot: Some("warm"),
+        ..at(4070000, 1, "Not charging")
+    };
+    assert_eq!(shown(&soc.observe(0., &first)), 96);
+    let mut value = BatteryStatus::default();
+    for tick in 1..=1080 {
+        let uv = 4070000 - tick * 500;
+        value = soc.observe((tick * 10) as f64, &at(uv, 1, "Not charging"));
+    }
+    // 24 %, not the curve's 12: the drain model allows for the load, as on battery.
+    assert!(shown(&value) < 30, "{value:?}");
+    assert!(shown(&value) <= int(&value, "estimate_percent").unwrap() + 2);
+}
+
+#[test]
+fn not_charging_steps_down_at_most_a_point_per_70_seconds() {
+    let fixture = fixture();
+    let mut soc = Soc::new(Some(stock(&fixture)), None);
+    let first = shown(&soc.observe(0., &at(3950000, 1, "Discharging")));
+    let mut previous = first;
+    let mut fell_at = Vec::new();
+    for now in 1..=1400 {
+        let value = shown(&soc.observe(now as f64, &at(3600000, 1, "Not charging")));
+        assert!(
+            value == previous || value == previous - 1,
+            "{previous} {value}"
+        );
+        if value < previous {
+            fell_at.push(now);
+        }
+        previous = value;
+    }
+    assert!(
+        (15..=20).contains(&(first - previous)),
+        "{first} {previous}"
+    );
+    assert!(fell_at.windows(2).all(|w| w[1] - w[0] >= 70), "{fell_at:?}");
+    // Time asleep counts towards the rate.
+    let after = soc.observe(10000., &at(3600000, 1, "Not charging"));
+    assert_eq!(shown(&after), int(&after, "estimate_percent").unwrap());
+}
+
+#[test]
+fn the_completion_hold_before_full_does_not_dip() {
+    // The kernel says "Not charging" for about a minute between Charging and Full.
+    let fixture = fixture();
+    let mut soc = Soc::new(Some(stock(&fixture)), None);
+    for now in (0..600).step_by(10) {
+        soc.observe(now as f64, &at(4170000, 1, "Charging"));
+    }
+    let mut before = 0;
+    for now in 600..700 {
+        before = shown(&soc.observe(now as f64, &at(4050000, 1, "Charging")));
+    }
+    for now in 700..760 {
+        let value = shown(&soc.observe(now as f64, &at(4175000, 1, "Not charging")));
+        assert!(value >= before - 1, "{before} {value}");
+    }
+    let mut now = 760.;
+    while shown(&soc.observe(now, &at(4150000, 1, "Full"))) < 100 {
+        now += 10.;
+        assert!(now < 1200.);
+    }
+}
+
+#[test]
+fn the_finish_stage_dip_does_not_count_the_display_down() {
+    // The charger steps down to 70 mA at the target and the pack relaxes to about 4.09 V,
+    // still "Charging", for up to hours before Full.
+    let fixture = fixture();
+    let mut soc = Soc::new(Some(stock(&fixture)), None);
+    let current = |uv, current| Reading {
+        charge_current: Some(current),
+        ..at(uv, 1, "Charging")
+    };
+    for now in (0..3600).step_by(10) {
+        soc.observe(now as f64, &current(4175000, 10000));
+    }
+    let top = shown(&soc.observe(3600., &current(4175000, 10000)));
+    for now in 3601..7200 {
+        let value = shown(&soc.observe(now as f64, &current(4090000, 70000)));
+        assert!(value >= top - 1, "{top} {value} at {now}");
+    }
+}
+
+#[test]
+fn the_rebound_after_charging_stops_is_not_charge() {
+    let fixture = fixture();
+    let mut soc = Soc::new(Some(stock(&fixture)), None);
+    let before = shown(&soc.observe(0., &at(3800000, 1, "Discharging")));
+    for now in 1..1800 {
+        let value = soc.observe(now as f64, &at(3900000, 1, "Not charging"));
+        assert!(shown(&value) <= before, "{before} {value:?}");
+    }
+}
+
+#[test]
+fn full_is_released_when_charging_stays_off() {
+    // Full on a computer that then sleeps: the port gives nothing and the pack drains.
+    let fixture = fixture();
+    let (mut soc, now) = full_soc(&fixture, 4150000);
+    for t in 1..=120 {
+        let value = soc.observe(now + t as f64, &at(4050000, 1, "Not charging"));
+        assert_eq!(shown(&value), 100, "{t}");
+    }
+    let mut value = BatteryStatus::default();
+    for t in (130..3600).step_by(10) {
+        value = soc.observe(now + t as f64, &at(3800000, 1, "Not charging"));
+    }
+    assert!(shown(&value) < 70, "{value:?}");
+}
+
+#[test]
 fn restart_keeps_the_display_instead_of_the_boot_sag() {
     let fixture = fixture();
     let (soc, _) = full_soc(&fixture, 4150000);

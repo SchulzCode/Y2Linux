@@ -80,6 +80,10 @@ pub struct Soc {
     pub(super) anchor: Option<f64>,
     pub(super) full_latched: bool,
     pub(super) full_step_at: Option<f64>,
+    // When the display last kept up with the estimate, and since when the kernel has said
+    // "Not charging" (display.rs).
+    pub(super) level_at: Option<f64>,
+    pub(super) not_charging_since: Option<f64>,
     pub(super) saved: Option<Saved>,
     // How the first sample started, e.g. 'warm/saved' (F54 diagnostics).
     pub(super) start: Option<String>,
@@ -106,6 +110,8 @@ impl Soc {
             anchor: None,
             full_latched: false,
             full_step_at: None,
+            level_at: None,
+            not_charging_since: None,
             saved: Saved::of(saved),
             start: None,
         }
@@ -135,6 +141,8 @@ impl Soc {
                 self.ui = None;
                 self.anchor = None;
                 self.full_latched = false;
+                self.level_at = None;
+                self.not_charging_since = None;
                 self.samples.clear();
                 return result;
             }
@@ -206,10 +214,11 @@ impl Soc {
         // has no display value yet and starts as a first sample.
         let previous = self.percent.zip(self.ui);
         // POWER-FINAL-29: stock oam_run on battery (with r_profile and a design capacity, over an
-        // awake step).
+        // awake step). "Not charging" is the kernel's word for a cable that leaves the load on the
+        // battery.
         let oam_run = table
             .zip(p.design_capacity_uah)
-            .filter(|_| status == Some("Discharging") && hybrid.is_none())
+            .filter(|_| matches!(status, Some("Discharging" | "Not charging")) && hybrid.is_none())
             .filter(|_| 0. < dt && dt <= OAM_MAX_STEP_SECONDS);
         let (mut percent, ui) = if let Some((percent, ui)) = previous {
             if let Some((table, capacity)) = oam_run {
@@ -218,8 +227,14 @@ impl Soc {
                 // sits I*R (about 50 mV, 4-5 points) low whenever the Y2 is busy.
                 let model_ma =
                     (voltage_at(&p.voltage_soc, percent) - filtered) / interpolate(table, filtered);
-                let percent = percent - model_ma * dt / 36. / (capacity as f64 / 1000.);
-                (py_max(0., py_min(100., percent)), ui)
+                let next = percent - model_ma * dt / 36. / (capacity as f64 / 1000.);
+                // With the cable in, the rebound after a charge stops is not new charge.
+                let top = if status == Some("Not charging") {
+                    percent
+                } else {
+                    100.
+                };
+                (py_max(0., py_min(top, next)), ui)
             } else {
                 // Positive net current is unknown unless measured. A charging state
                 // permits recovery but never itself proves a full battery.

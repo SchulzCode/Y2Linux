@@ -188,7 +188,7 @@ impl LowBattery {
                 soc.confidence,
                 Confidence::Hardware | Confidence::CalibratedEstimate
             );
-        // F36: on a charger the shown value never falls (battery.Soc.track), so a
+        // F36: while charging the shown value never falls (battery.Soc.track), so a
         // low one is a start value from before the charge; the voltage guard
         // alone covers a source weaker than the load.
         let charging = soc.charging || soc.status.as_deref() == Some("Charging");

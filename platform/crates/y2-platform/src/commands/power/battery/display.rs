@@ -1,6 +1,7 @@
 //! The displayed percentage (stock UI_SOC), separate from the curve estimate: restored at the first
-//! sample, then stock mt_battery_update_status (follow down on battery, up to 99 on a charger, one
-//! point per tick at Full, the Full anchor).
+//! sample, then stock mt_battery_update_status (follow down on battery and, a point at a time,
+//! while charging is stopped with the cable in; up to 99 on a charger, one point per tick at Full,
+//! the Full anchor).
 // SPDX-License-Identifier: GPL-2.0-only
 use super::soc::{py_max, py_min, round2, round_int, Soc};
 
@@ -12,6 +13,14 @@ const UI_CHARGED_OFF_POINTS: f64 = 10.0;
 // Stock mt_battery_update_status: at Full the display counts up one point per
 // 10-s battery-thread tick to 100 (100Percent tracking).
 const FULL_STEP_SECONDS: f64 = 10.0;
+// Stock mt_battery_update_status (0xc039ff3c) steps the display down to the estimate, one point
+// per seven 10-s ticks, in every charger state. Here only while charging is stopped: the estimate
+// under charge is the loaded voltage, which falls in the 70 mA finish stage.
+const STOPPED_STEP_SECONDS: f64 = 70.0;
+// Stock holds 100 until the cable is pulled. Here a port can stop giving current after Full (a
+// computer going to sleep) and the pack drains, so a lasting "Not charging" releases it. The
+// kernel also says so before every Full (the completion hold, about a minute).
+const FULL_RELEASE_SECONDS: f64 = 120.0;
 
 impl Soc {
     /// What survives a restart (stock RTC spare register), or `None`: (ui_percent, anchor_percent).
@@ -100,6 +109,16 @@ impl Soc {
         (percent, ui): (f64, i64),
     ) -> (f64, i64) {
         let shown = self.display(percent);
+        // When the display last kept up with the estimate: the start of the next step down.
+        let level = self.level_at.replace(now).unwrap_or(now);
+        self.not_charging_since =
+            (status == Some("Not charging")).then(|| self.not_charging_since.unwrap_or(now));
+        if self
+            .not_charging_since
+            .is_some_and(|since| now - since >= FULL_RELEASE_SECONDS)
+        {
+            self.full_latched = false;
+        }
         if status == Some("Discharging") {
             // Charger gone: the display only follows the estimate down.
             self.full_latched = false;
@@ -138,6 +157,13 @@ impl Soc {
             return (self.anchor.unwrap_or(percent), 100);
         }
         // Charging or holding, not yet Full: follow the estimate up, at most 99.
-        (percent, 99.min(ui.max(round_int(shown))))
+        let shown = round_int(shown);
+        if shown >= ui || status != Some("Not charging") {
+            return (percent, 99.min(ui.max(shown)));
+        }
+        // Stopped, and the pack is below the display: the load is on it. Time asleep counts.
+        let steps = ((now - level) / STOPPED_STEP_SECONDS) as i64;
+        self.level_at = Some(level + steps as f64 * STOPPED_STEP_SECONDS);
+        (percent, 99.min(shown.max(ui - steps)))
     }
 }
