@@ -1,16 +1,17 @@
 # Installing Y2Linux on the Innioasis Y2
 
-There are two ways in. Most people use the **release images**: flash once with SP Flash
-Tool, copy one file from Innioasis's own firmware package onto the player, done. After
-that every update comes over Wi-Fi. Developers can also [build everything from
-source](BUILDING.md) and flash their own personalized package (with their SSH key).
+The easiest way in is the community's [Innioasis Updater CE](#install-with-the-innioasis-updater), on Windows,
+macOS and Linux. You can also flash the **release images** yourself with
+[SP Flash Tool](#install-from-the-release), on Windows and Linux. Either way you then copy one file from Innioasis's own
+firmware package onto the player, and after that every update comes over Wi-Fi. Developers can also [build everything
+from source](BUILDING.md) and flash their own personalized package (with their SSH key).
 
 Read the whole page once before you start.
 
 ## What you need
 
-- A computer (Windows or Linux) and a USB cable.
-- **SP Flash Tool v5.2032**, MediaTek's flashing program, with its bundled `MTK_AllInOne_DA.bin`.
+- A computer and a USB cable. On macOS, a program that can copy files over MTP, such as OpenMTP.
+- **Innioasis Updater CE**, or **SP Flash Tool v5.2032**, MediaTek's flashing program, with its bundled `MTK_AllInOne_DA.bin`.
 - The **Y2Linux release**: the `…-first-install.zip` of the newest
   [GitHub release](https://github.com/SchulzCode/Y2Linux/releases) (1.0 Beta 1 or later).
 - The **Innioasis firmware package for the Y2**, v3.2.0 (`y2_v3.2.0_FM-20260813`), from
@@ -50,6 +51,17 @@ Stock Android and its user data are erased. The player's own storage is not flas
 first start Y2Linux turns it into Internal Storage, keeping up to about 400 MB of your files in
 `Old Player Files` and leaving a larger library untouched until you decide
 ([Storage](STORAGE.md)). Copying anything you want to keep to a computer first is still wise.
+
+## Install with the Innioasis Updater
+
+1. Get [Innioasis Updater CE](https://innioasis.app/guide.html#download-updater) for your computer and open it.
+2. Choose **Y2**, then **Reborn (Y2Linux)** and the latest release.
+3. Click **Install / Restore**, switch the player off and connect it when the updater asks. Wait until it confirms, then
+   unplug.
+4. Go on with **step 5** of the next section: the first start, the restart, and `system.img` for Wi-Fi and Bluetooth.
+
+The updater's own [walkthrough](https://innioasis.app/guides/reborn-y2linux-y2.html) shows every step with pictures. It is
+a community project, not part of Y2Linux.
 
 ## Install from the release
 
