@@ -418,6 +418,7 @@ Indexed pages: **392**. Explicit scope notices: **229**.
 | [Y2Linux 1.0 Beta 9.3.77 report](validation/Y2-LINUX-1.0-BETA-9.3.77.md) | Beta 9.3.77 (Baseline 333): a slider's wheel step no longer waits for the session to be saved (Y2Linux #205) |
 | [Y2Linux 1.0 Beta 9.3.78 report](validation/Y2-LINUX-1.0-BETA-9.3.78.md) | Beta 9.3.78 (Baseline 335): skin store on the player (Get Skins, signed catalogue), a skin that ends two starts is set aside, three skins renamed; "Couldn't Start" notices a card changed as it appears |
 | [Y2Linux 1.0 Beta 9.3.79 report](validation/Y2-LINUX-1.0-BETA-9.3.79.md) | Beta 9.3.79 (Baseline 337): in a folder of several albums a song's own cover comes before the folder's picture (Y2Reborn #323); Get Skins without Wi-Fi leads to Wi-Fi |
+| [Y2Linux 1.0 Beta 10.1 report](validation/Y2-LINUX-1.0-BETA-10.1.md) | Beta 10.1 (Baseline 353): apps may add music, guide and example for sync apps |
 | [Y2Linux 1.0 Beta 10 report](validation/Y2-LINUX-1.0-BETA-10.md) | Beta 10 (Baseline 351): app drawer, the store's first two apps, Skins gallery, Settings in two halves, videos, audiobooks and podcasts browsed like music, a larger SDK |
 | [Y2Linux 1.0 Beta 9.3.81 report](validation/Y2-LINUX-1.0-BETA-9.3.81.md) | Beta 9.3.81 (Baseline 344): a start screen that was given up can be chosen again (#207), and Apps says why Reborn took over |
 | [Y2Linux 1.0 Beta 9.3.80 report](validation/Y2-LINUX-1.0-BETA-9.3.80.md) | Beta 9.3.80 (Baseline 343): program interface 2 (isolated apps with permissions), SDK, app store (opened empty), app drawer on holding Back, the picture kept between two programs |
@@ -508,6 +509,7 @@ Indexed pages: **392**. Explicit scope notices: **229**.
 | [Programs on Y2Linux](planning/PROGRAMS-PLAN.md) | Design, owner decision and player results |
 | [Apps for everyone](planning/APP-PLATFORM-PLAN.md) | Plan: isolation, permissions, SDK 2, app store |
 | [Make an app](developer/APP-GUIDE.md) | Guide to the SDK, from an empty folder to the store |
+| [Sync apps](developer/SYNC-APPS.md) | Guide to apps that bring music from a server: rules, example, tests |
 | [Writing a program for Y2Linux](developer/PROGRAMS.md) | Source contract |
 | [Developing for Y2Linux](developer/README.md) | Developer entry page |
 | [POWER-FINAL-33 — Reborn skins (themes)](validation/Y2-PLATFORM-V1-POWER-FINAL-33.md) | Installed candidate report |

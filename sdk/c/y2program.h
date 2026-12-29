@@ -122,6 +122,49 @@ typedef struct { char name[256]; bool folder; } y2_entry;
 /* What a folder holds, sorted, folders first: the number of entries, and the entries to free(); or -1. */
 int y2_list(y2_program *, const char *name, y2_entry **entries);
 
+/* ---- Adding music: permission "music" (manifest: "api": 3) ----------------------------------- */
+
+/* An app has one folder of its own on each storage, "App Music/<id>", and can write, list and remove music there and
+ * nowhere else. Reborn finds what is new by itself when the app is left. A `path` is "internal/..." or "sd/...", without
+ * that folder: "sd/Artist/Album/01 Song.flac". Folders are made as needed, at most five deep. Allowed are the kinds of
+ * music Reborn plays, covers (jpg, png), lyrics (lrc) and playlists (m3u, m3u8). */
+
+typedef struct {
+    char id[12];                     /* "internal" or "sd": what a path begins with */
+    const char *name;                /* "Internal Storage" or "SD card" */
+    int64_t free, total;             /* bytes; `free` is what an app may still use */
+    const char *problem;             /* why nothing can be added now, in words, or NULL */
+} y2_storage;
+/* The storages that are there: how many, or -1 with errno set. The SD card comes and goes: ask when it matters. */
+int y2_music_storages(y2_program *, y2_storage storages[2]);
+
+/* A name for a file or folder from any text, such as a title: without what a storage can't have. To free(). */
+char *y2_music_name(const char *text);
+
+/* Load a file from the web to `path`, of any size. The status (200: it is in its place), or -1 with errno set. Anything
+ * else than 200 leaves no file, and neither does a load that ends early. `headers` may be NULL; with them it goes to this
+ * address alone, as y2_request(). `go_on` is called several times a second, or NULL: draw there, call y2_wait(p, 0), and
+ * return false to stop (errno ECANCELED). `all` is 0 while the size isn't known.
+ * An answer that is a text or JSON where music was asked for is the server's error message: -1 with errno EBADMSG. */
+int y2_music_load(y2_program *, const char *url, const char *const *headers, const char *path,
+                  bool (*go_on)(void *with, int64_t have, int64_t all), void *with);
+
+/* The same by hand, for what doesn't come from the web. `size` is its size, or -1. One file at a time. */
+typedef struct y2_music y2_music;
+y2_music *y2_music_add(y2_program *, const char *path, int64_t size);
+int y2_music_write(y2_music *, const void *data, size_t size);
+/* Put it in its place, over an older one of this name; or let it go. Both end it. 0, or -1 with errno set. */
+int y2_music_keep(y2_music *);
+void y2_music_drop(y2_music *);
+
+/* What the app has added to a storage ("sd"): how many files, and they, in one free(); or -1. */
+typedef struct { const char *path; int64_t size; } y2_music_file;
+int y2_music_list(y2_program *, const char *storage, y2_music_file **files);
+/* Remove a file it added, and the folders that leaves empty. */
+int y2_music_remove(y2_program *, const char *path);
+/* What the last of these (errno) means, in words for the owner. */
+const char *y2_music_problem(int error);
+
 /* ---- Sound: permission "sound" ------------------------------------------------------------- */
 
 typedef struct y2_sound y2_sound;

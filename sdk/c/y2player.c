@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
 #include "y2internal.h"
+#include "y2json.h"
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
 #include <errno.h>
@@ -83,21 +84,135 @@ static int ask(const char *question, char *answer, size_t size) {
     close(fd);
     return came;
 }
+/* {"op":OP,"path":NAME,"size":SIZE}; no size below 0. */
+static int write_question(char *question, size_t size, const char *op, const char *name, int64_t length) {
+    size_t used = (size_t)snprintf(question, size, "{\"op\":\"%s\",\"path\":\"", op);
+    for (const unsigned char *s = (const unsigned char *)name; *s; s++) {
+        if (used + 48 > size) { errno = ENAMETOOLONG; return -1; }
+        if (*s < 32 || *s == '"' || *s == '\\')
+            used += (size_t)snprintf(question + used, size - used, "\\u%04x", *s);
+        else question[used++] = (char)*s;
+    }
+    if (length < 0) snprintf(question + used, size - used, "\"}\n");
+    else snprintf(question + used, size - used, "\",\"size\":%lld}\n", (long long)length);
+    return 0;
+}
 int y2i_storage(y2_program *p, const char *name) {
     (void)p;
     char question[4096], answer[256];
-    size_t used = (size_t)snprintf(question, sizeof(question), "{\"op\":\"file\",\"path\":\"");
-    for (const unsigned char *s = (const unsigned char *)name; *s; s++) {
-        if (used + 16 > sizeof(question)) { errno = ENAMETOOLONG; return -1; }
-        if (*s < 32 || *s == '"' || *s == '\\')
-            used += (size_t)snprintf(question + used, sizeof(question) - used, "\\u%04x", *s);
-        else question[used++] = (char)*s;
-    }
-    snprintf(question + used, sizeof(question) - used, "\"}\n");
+    if (write_question(question, sizeof(question), "file", name, -1)) return -1;
     int fd = ask(question, answer, sizeof(answer));
     if (fd < 0) errno = strstr(answer, "not_allowed") ? EACCES : strstr(answer, "busy") ? EAGAIN : ENOENT;
     return fd;
 }
+
+/* ---- Music ---- */
+
+/* The answer to a question about music; a descriptor that came, -1 for none, -2 with errno set when it is a no. */
+static int ask_music(const char *op, const char *path, int64_t size, y2_json **told) {
+    char question[4096], answer[4096];
+    int64_t until = y2_ms() + 10000;
+    if (told) *told = NULL;
+    if (write_question(question, sizeof(question), op, path, size)) return -2;
+    for (;;) {
+        int fd = ask(question, answer, sizeof(answer));
+        y2_json *said = y2_json_read(answer);
+        bool good = y2_json_number(said, "ok") == 1;
+        int error = said ? y2i_music_errno(y2_json_text(said, "reason")) : y2i_ended ? ECANCELED : EIO;
+        if (good && told) *told = said;
+        else y2_json_free(said);
+        if (good) return fd;
+        if (fd >= 0) close(fd);
+        /* What was dropped just now is still being cleared away. */
+        if (error != EAGAIN || y2_ms() > until || y2i_ended) { errno = error; return -2; }
+        poll(NULL, 0, 50);
+    }
+}
+int y2i_music_storages(y2_program *p, y2_storage storages[2]) {
+    (void)p;
+    y2_json *told;
+    int count = 0, fd = ask_music("music_storages", "", -1, &told);
+    if (fd >= 0) close(fd);
+    if (fd == -2) return -1;
+    for (const y2_json *one = y2_json_first(y2_json_at(told, "storages")); one && count < 2; one = y2_json_next(one)) {
+        y2_storage *s = &storages[count++];
+        snprintf(s->id, sizeof(s->id), "%s", y2_json_text(one, "name"));
+        s->name = strcmp(s->id, "sd") ? "Internal Storage" : "SD card";
+        s->free = y2_json_number(one, "free"); s->total = y2_json_number(one, "total");
+        const char *problem = y2_json_text(one, "problem");
+        s->problem = *problem ? y2_music_problem(y2i_music_errno(problem)) : NULL;
+    }
+    y2_json_free(told);
+    return count;
+}
+void *y2i_music_open(y2_program *p, const char *path, int64_t size) {
+    (void)p;
+    int *file = malloc(sizeof(*file));
+    if (!file) return NULL;
+    *file = ask_music("music_add", path, size, NULL);
+    if (*file >= 0) return file;
+    int error = *file == -2 ? errno : EIO;
+    free(file);
+    errno = error;
+    return NULL;
+}
+static int send_all(int fd, const void *data, size_t size) {
+    for (const char *from = data; size;) {
+        ssize_t n = send(fd, from, size, MSG_NOSIGNAL);
+        if (n < 0 && errno == EINTR && !y2i_ended) continue;
+        if (n <= 0) return -1;
+        from += n; size -= (size_t)n;
+    }
+    return 0;
+}
+/* The one line the session says about the file: that it is in its place, or why it took no more. */
+static int heard(int fd) {
+    char line[256] = "";
+    size_t used = 0;
+    struct pollfd wait = {.fd = fd, .events = POLLIN};
+    int64_t until = y2_ms() + 60000;                 /* a slow card writes what it still holds */
+    while (used + 1 < sizeof(line) && !strchr(line, '\n') && !y2i_ended && y2_ms() < until) {
+        if (poll(&wait, 1, 500) <= 0) continue;
+        ssize_t n = recv(fd, line + used, sizeof(line) - 1 - used, 0);
+        if (n <= 0) break;
+        used += (size_t)n; line[used] = 0;
+    }
+    y2_json *said = y2_json_read(line);
+    bool good = y2_json_number(said, "ok") == 1;
+    int error = said ? y2i_music_errno(y2_json_text(said, "reason")) : y2i_ended ? ECANCELED : EIO;
+    y2_json_free(said);
+    if (!good) errno = error;
+    return good ? 0 : -1;
+}
+int y2i_music_piece(void *file, const void *data, size_t size) {
+    int fd = *(int *)file;
+    const uint8_t length[4] = {(uint8_t)size, (uint8_t)(size >> 8), (uint8_t)(size >> 16), (uint8_t)(size >> 24)};
+    if (!send_all(fd, length, 4) && !send_all(fd, data, size)) return 0;
+    return heard(fd);
+}
+int y2i_music_end(void *file, bool keep) {
+    int fd = *(int *)file, done = 0;
+    const uint8_t whole[4] = {0};
+    if (keep) { send_all(fd, whole, 4); done = heard(fd); }
+    int error = errno;
+    close(fd);
+    free(file);
+    errno = error;
+    return done;
+}
+int y2i_music_list(y2_program *p, const char *storage) {
+    (void)p;
+    int fd = ask_music("music_list", storage, -1, NULL);
+    if (fd == -1) errno = EIO;
+    return fd < 0 ? -1 : fd;
+}
+int y2i_music_remove(y2_program *p, const char *path) {
+    (void)p;
+    int fd = ask_music("music_remove", path, -1, NULL);
+    if (fd >= 0) close(fd);
+    return fd == -2 ? -1 : 0;
+}
+
 static int number(const char *answer, const char *key) {
     const char *at = strstr(answer, key);
     return at ? atoi(at + strlen(key)) : -1;

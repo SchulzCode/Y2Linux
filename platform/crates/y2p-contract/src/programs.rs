@@ -6,7 +6,7 @@ use crate::power::ProcessIdentity;
 use serde::{Deserialize, Serialize};
 
 /// The version of the program interface: a manifest asking for a newer one is refused.
-pub const API: u32 = 2;
+pub const API: u32 = 3;
 
 /// What an app may use beyond the screen, the buttons and its own folder. The owner reads it before
 /// installing; the session enforces it (docs/planning/APP-PLATFORM-PLAN.md).
@@ -18,6 +18,8 @@ pub enum Permission {
     /// Reading Internal Storage and the SD card.
     Files,
     Vibration,
+    /// Adding, listing and removing music in its own folder on each storage (since interface 3).
+    Music,
     /// Runs as root with everything: never in the store.
     FullAccess,
 }
@@ -25,6 +27,14 @@ pub enum Permission {
 impl Permission {
     /// What a program written for interface 1, which had no permissions, gets.
     pub const ORDINARY: [Self; 4] = [Self::Sound, Self::Network, Self::Files, Self::Vibration];
+
+    /// The first interface that has it.
+    pub fn since(self) -> u32 {
+        match self {
+            Self::Music => 3,
+            _ => 2,
+        }
+    }
 }
 
 /// What a program is for.

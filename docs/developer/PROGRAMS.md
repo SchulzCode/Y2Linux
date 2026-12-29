@@ -1,7 +1,7 @@
 # Writing a program for Y2Linux
 
 <!-- knowledge-base-scope: source-contract -->
-> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1 and 2). The
+> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1, 2 and 3). The
 > design and its reasons: [PROGRAMS-PLAN.md](../planning/PROGRAMS-PLAN.md), [APP-PLATFORM-PLAN.md](../planning/APP-PLATFORM-PLAN.md). Code: `platform/crates/y2p-contract/src/programs.rs`,
 > `platform/crates/y2-platform/src/commands/session/`.
 
@@ -41,12 +41,12 @@ y2-platform app home --id launcher     # starts with the player from now on; --i
 
 | Field | Meaning |
 |---|---|
-| `schema`, `api` | 1 and 2. A manifest asking for a newer `api` than the player has is refused. |
+| `schema`, `api` | Use `schema` 1 and `api` 2 for a standard app. The `music` permission requires `api` 3. Older players reject unsupported API versions. |
 | `id` | Lowercase letters, digits, `-` and `.`. Its folder and its data keep this name. |
 | `name`, `version`, `description` | What the player shows; `description` may be left out. |
 | `role` | `app` or `home`. |
 | `exec`, `args` | The program inside its folder, and its arguments (may be left out). |
-| `permissions` | Since interface 2: `sound`, `network`, `files`, `vibration`, `full_access`. May be left out. |
+| `permissions` | Since interface 2: `sound`, `network`, `files`, `vibration`, `full_access`; since interface 3: `music`. May be left out. |
 
 `icon.png` beside the manifest, a square PNG of 80 to 512 pixels and at most 256 KB, is its picture.
 
@@ -57,9 +57,9 @@ An unknown field is refused, so a typing mistake shows at once. `default`, `powe
 
 | Manifest | Runs |
 |---|---|
-| An app with `api` 2 | Isolated, with the permissions it names |
+| An app with `api` 2 or 3 | Isolated, with the permissions it names |
 | An app with `api` 1 | Isolated, with `sound`, `network`, `files` and `vibration` |
-| `full_access` (`api` 2), or a home with `api` 1 | As root, with everything. A home needs it: it installs and opens programs. Never in the store. |
+| `full_access` (`api` 2 or 3), or a home with `api` 1 | As root, with everything. A home needs it: it installs and opens programs. Never in the store. |
 
 An isolated app has a user of its own, no capabilities and no way to get any (`no_new_privs`), a system call filter,
 and limits on memory, processes and open files. It is in the groups of the devices it may open:
@@ -105,9 +105,24 @@ With permissions, each answered with one line; ask them on a connection of their
 | `{"op":"sound"}` | `sound` | The output that fits now is on: `{"ok":true,"volume":40,"output":"headphones"}`, or `"speaker"` (it plays the left channel), or `null`. Ask again every few seconds: the headphones may have been plugged in or out |
 | `{"op":"sound_off"}` | `sound` | The amplifier rests |
 | `{"op":"volume","change":5}` | `sound` | The same as `sound`; from 0 to 100 |
+| `{"op":"music_storages"}` | `music` | `{"ok":true,"storages":[{"name":"internal","free":1,"total":2},{"name":"sd",…}]}`: those that are there, bytes; `problem` when nothing can be added now |
+| `{"op":"music_add","path":"sd/A/1.mp3","size":9}` | `music` | A stream socket to send the file into, as below; `size` may be left out |
+| `{"op":"music_list","path":"sd"}` | `music` | A stream socket with a line `{"file":"sd/A/1.mp3","size":9}` for each file the app added, and `{"ok":true}` last; without that line it is not whole |
+| `{"op":"music_remove","path":"sd/A/1.mp3"}` | `music` | Done, with the folders it left empty |
 
 Otherwise `{"ok":false,"reason":"not_allowed"}`, `"busy"`, `"no_such_file"` or `"no_such_storage"`. An isolated app can ask
 nothing about other programs or the player.
+
+**Music.** The player writes the files, in `App Music/<id>` on the storage; no app gets a file it can write there. Into the
+socket of `music_add` goes each piece as its length (32 bits, little endian, at most 1 MiB) and its bytes, then the length 0:
+the whole file was sent. The answer is one line, `{"ok":true}` once the file is on the storage under its name, or a reason:
+`no_space` (the player keeps 64 MB free on Internal Storage and 16 MB on the card), `not_whole` (nothing, or not `size`),
+`stalled` (nothing for 60 seconds), `too_large`, `storage_failed`. Closing the socket before that gives the file up. A name
+has 1 to 200 bytes, no `<>:"\|?*` or control characters, and neither starts with a dot or space nor ends with one
+(`bad_name`); at most five folders deep. The kinds are Reborn's music, `jpg`, `jpeg`, `png`, `lrc`, `m3u` and `m3u8`
+(`not_music`). The SD card is writable only while something is added or removed, and `card_has_errors`,
+`card_being_checked` or `media_operation_in_progress` say why it can't be. One request at a time (`busy`). The files stay
+when the app is removed.
 
 **SIGTERM means: end now.** Save, close the display and exit; after five seconds the player ends the program.
 

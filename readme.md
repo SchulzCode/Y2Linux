@@ -12,9 +12,12 @@ You can install games and tools from the app store or use the included SDK to wr
 **[Installation guide](docs/INSTALL.md)** · **[Known issues](#known-issues)** ·
 **[Explore Reborn](https://schulzcode.github.io/Y2Reborn/)** · **[Make an app](#make-an-app)**
 
-**1.0 Beta 10** (29 December 2026) introduces the app drawer, a skin gallery and a two-pane Settings menu.
-Videos, audiobooks and podcasts now share the same browsing controls. See the
-[Beta 10 report](docs/validation/Y2-LINUX-1.0-BETA-10.md) for what moved and what’s been tested.
+**[1.0 Beta 10.1](docs/validation/Y2-LINUX-1.0-BETA-10.1.md)** (29 December 2026) lets apps add music
+to your library with your permission. Developers can try the [Music Sync example](sdk/music-sync)
+with a server such as Navidrome. There’s no sync app in the store yet.
+
+[Beta 10](docs/validation/Y2-LINUX-1.0-BETA-10.md) introduced the app drawer, skin gallery and two-pane
+Settings menu. Videos, audiobooks and podcasts now share the same browsing controls.
 
 ## Install
 
@@ -50,7 +53,7 @@ drivers, system services and SDK. The player, website and community stores live 
 | Component | What it does |
 | --- | --- |
 | [Y2Linux](docs/developer/README.md) | Runs Linux 6.18 with Y2 drivers. Manages power, audio, storage, wireless connections, updates and app permissions. |
-| [SDK](sdk) | Provides a C library, the `y2app` tool, a desktop simulator and examples for the screen, click wheel, buttons, sound, files, network and vibration. |
+| [SDK](sdk) | Provides a C library, the `y2app` tool, a desktop simulator and examples for the screen, click wheel, buttons, sound, files, music transfers, networking and vibration. |
 | [Reborn](https://github.com/SchulzCode/Y2Reborn#what-it-does) | Starts by default. Browse music, listen to radio and audiobooks, watch videos or open the app drawer. |
 | [Apps](docs/APPS.md) | Run one at a time. Install them from the [store](https://schulzcode.github.io/Y2Reborn/apps/) or copy an app folder to Internal Storage or an SD card. |
 | [Skins](https://schulzcode.github.io/Y2Reborn/skins/) | Change Reborn’s colours, layouts, images and fonts. A skin contains no executable code. |
@@ -73,7 +76,8 @@ drivers, system services and SDK. The player, website and community stores live 
   can use FAT32, exFAT or ext4. **Repair SD Card** can fix some filesystem errors.
 - **Power and controls** — Music keeps playing with the screen off. When idle, the Y2 enters deep sleep.
   Press **Power** to wake it in about half a second. You can [remap the controls](docs/BUTTONS.md).
-- **Recovery and privacy** — **Restore Previous System** rolls back a Y2Linux update while keeping your data.
+- **Recovery and privacy** — **Restore Previous System** keeps your data when you roll back
+  a Y2Linux update, but resets the order of your apps.
   You don’t need an account to use the player. There’s no tracking, and [error reports](docs/ERROR-REPORTS.md) are optional.
 
 ## Apps and the store
@@ -94,15 +98,26 @@ a Game Boy emulator. You supply the games.
 | Hold **Back** inside an app | Close it and return to Reborn with your queue and playback position intact. |
 
 Each store app runs under a separate user account. It can use the screen, buttons and its own saved data.
-It needs permission for audio, internet access, vibration or read-only access to your media. An app with
-both file and network access could send files over the internet, so check the permissions before installing.
+It needs permission for sound, vibration, internet access and reading your files. An app with both file
+and network access could send files over the internet, so check the permissions before installing.
+
+**What does “Can add music in its own folder” mean?** You choose Internal Storage or the SD card. The app can add, replace
+and delete files only in its own folder under `App Music/`. When you leave the app, Reborn updates your
+library. Removing the app leaves the music on your player.
+
+Keep the app open while it syncs. You can turn the screen off, but music playback stops during the sync.
+**Exit the app before removing the SD card.** Removing it mid-transfer hasn’t been tested on a Y2.
 
 **Update first if you’re on Beta 9.3.76–9.3.79.** Those versions predate app isolation. Manually installed
 programs that request full access also have broader privileges. [App permissions and installation](docs/APPS.md)
 
 ## Make an app
 
-You can write a C or C++ app and try it in the simulator before you have a Y2. On Debian or Ubuntu,
+The software development kit (SDK) gives your app access to features Y2Linux already provides.
+For example, if you’re building a game, the SDK tells you when someone turns the wheel and lets you
+draw on the screen or play a sound. You can focus on the game itself.
+
+Write your app in C or C++ and try it in the desktop simulator. On Debian or Ubuntu,
 including under WSL with graphical app support, use these commands to open a starter project.
 
 ```sh
@@ -119,7 +134,13 @@ and run the simulator again. Run `y2app check my-app` to catch common submission
 
 The [app guide](docs/developer/APP-GUIDE.md) covers drawing, images, fonts, menus, text entry, files,
 network requests, vibration and saved data. You can stream audio or mix up to 16 sounds at once.
-The SDK library is built into your app. Rebuild to use newer SDK features.
+As the SDK grows, you can rebuild your app to use new features. Existing interface 2 apps still work
+on Beta 10.1. Pinwork opened successfully in the release test.
+
+For a [sync app](docs/developer/SYNC-APPS.md), use `"api": 3` and request `music` in `manifest.json`.
+Request `network` too if you connect to a server. The SDK provides a storage picker (`y2_choose_storage`)
+and functions to transfer, list and remove files (`y2_music_*`). The player handles the writes and
+Reborn picks up changes when you exit the app.
 
 | Example | What to try |
 | --- | --- |
@@ -127,7 +148,11 @@ The SDK library is built into your app. Rebuild to use newer SDK features.
 | [Metronome](sdk/metronome) | Play sounds in time |
 | [Reader](sdk/reader) | Browse files and lists |
 | [News](sdk/news) | Make network requests |
+| [Music Sync](sdk/music-sync) | Copy playlists and starred tracks from a Subsonic server, or try the included test server |
 | [Launcher](sdk/launcher) | Build a replacement start screen |
+
+In the [Beta 10.1 device test](docs/validation/Y2-LINUX-1.0-BETA-10.1.md#how-it-was-tested), Music Sync
+resumed after a brief Wi-Fi interruption. All ten tracks appeared in Reborn after the app closed.
 
 For other languages, see the [program interface](docs/developer/PROGRAMS.md).
 
@@ -159,8 +184,11 @@ to share it through the store. Distribute custom start screens yourself.
 
 - **Hardware coverage** — Most testing is on one Y2 revision. Both GC9503V and ST7701S displays are supported.
 - **Apps** — Closing an app ends its session. Apps can’t play through Bluetooth headphones or use FM.
+- **Music sync** — Removing a card mid-sync, filling an SD card and battery use during long transfers
+  still need testing on hardware. The simulator can mimic a full, missing or damaged card.
 - **Sleep current** — Overnight estimates on the developer’s Y2 were about 2 mA, compared with about
-  1.3 mA on stock firmware. These estimates come from battery voltage.
+  1.3 mA on stock firmware. These estimates come from battery voltage. Some units draw more power in sleep
+  than others. The cause is still unknown.
 - **Unexpected shutdowns** — Some players have turned off during playback. The cause is still unknown.
   If this happens, restart and send an error report.
 - **Bluetooth** — AirPods Pro can briefly disconnect after a pause of about 20 seconds. Playback may be
@@ -195,17 +223,17 @@ See the [developer guide](docs/developer/README.md) for system interfaces and th
 [coding standard](docs/CODING-STANDARD.md) and check that `tools/development/platform-gate.sh` prints
 `GATE OK` before committing.
 
-| Component | 1.0 Beta 10 (Baseline 351) |
+| Component | 1.0 Beta 10.1 (Baseline 353) |
 | --- | --- |
-| Tag in both repositories | `baseline-351` (previously `baseline-344`) |
-| Release and kernel | `1.0.0-beta.10` and `6.18.56-y2linux-1.0.0-beta.10` (Linux 6.18 LTS) |
+| Tag in both repositories | `baseline-353` (previously `baseline-351`) |
+| Release and kernel | `1.0.0-beta.10.1` and `6.18.56-y2linux-1.0.0-beta.10.1` (Linux 6.18 LTS) |
 | Root filesystem | `2026.08-platform-v1.374` (Buildroot 2026.08) |
 | Platform | `y2-platform` (Rust 1.99) provides power, wireless, storage, USB, update, app and reporting services. No Python runtime on the Y2. |
-| Program interface | 2 |
-| Player | Y2Reborn 1.0.0-beta.10 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
+| Program interface | 3, with support for interface 2 apps |
+| Player | Y2Reborn 1.0.0-beta.10.1 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
 | Bluetooth audio | SBC, AAC (fdk-aac-free) and LDAC |
 | Toolchain and libraries | GCC 15.3, glibc 2.44, Mesa 26.2.4, FFmpeg 9.0.2, BlueZ 5.87, OpenSSL 4.0.3 |
-| Image sources | Y2Linux `6c2bb993` and Y2Reborn `2bf05d47` ([Beta 10 report](docs/validation/Y2-LINUX-1.0-BETA-10.md)) |
+| Image sources | Y2Linux `136305ea` and Y2Reborn `ede93e0b` ([Beta 10.1 report](docs/validation/Y2-LINUX-1.0-BETA-10.1.md)) |
 
 | Path | Contents |
 | --- | --- |

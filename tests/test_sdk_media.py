@@ -13,7 +13,7 @@ import zlib
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parents[1] / 'sdk' / 'c'
-SHARED = ('y2draw.c', 'y2font.c', 'y2picture.c', 'y2system.c', 'y2ui.c')
+SHARED = ('y2draw.c', 'y2font.c', 'y2json.c', 'y2music.c', 'y2picture.c', 'y2system.c', 'y2ui.c')
 CHECKED = ['-g', '-O1', '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined']
 HEAD = '#include "y2program.h"\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'
 

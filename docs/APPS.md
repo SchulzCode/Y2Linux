@@ -9,9 +9,18 @@ different start screen in place of Reborn. Updates keep what you installed.
 
 ## What an app can do
 
-Before you install an app, the player shows what it may use: **sound, the internet, reading your files, vibration**, or
-nothing of these. The player holds it to that. An app can never change or delete your music, see your settings and
-passwords, or look into other apps.
+Before you install a store app, the player shows the permissions it requests. Sound, internet access,
+vibration and read-only access to your files are separate permissions. Store apps can’t access your
+system settings, passwords or another app’s private data.
+
+**Adding music (Beta 10.1 and later)** is a separate permission. Choose Internal Storage or the SD card.
+The app can add, replace and delete songs only in its own folder, `App Music/<id>`. When you return to
+Reborn, the library reflects those changes. Uninstalling the app leaves the music in place.
+
+Keep a sync app open until the transfer finishes. The screen can turn off, but music playback stops.
+**Exit the app before removing the SD card.** The project hasn’t tested removing it during a sync.
+
+Beta 10.1 includes [Music Sync](developer/SYNC-APPS.md) as an SDK example. There’s no sync app in the store yet.
 
 A few programs need **full access**, mostly start screens. They are never in the store, and the player asks you first.
 Those can change everything: install them only from people you trust.
@@ -47,7 +56,8 @@ An app is one folder with a file named `manifest.json` in it.
   your place in the song.
 - **Update:** copy the new folder over the old one in **Apps**, then hold Select on it and choose **Update**. Apps from
   the store update there too, or all together under **Manage > Update All**. What the app saved stays.
-- **Remove:** hold Select on it, **Remove**. What it saved is removed too.
+- **Remove:** hold Select on it, **Remove**. What it saved is removed too. Music it added stays; delete it with a computer,
+  in `App Music`, or in the app before you remove it, if it offers that.
 
 ## Start with something other than Reborn
 

@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #endif
 #include "y2internal.h"
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -11,6 +12,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <time.h>
 #include <unistd.h>
 #ifdef Y2_SIM_SDL
@@ -66,6 +69,159 @@ int y2i_storage(y2_program *p, const char *name) {
     if (strncmp(real, base, length) || (real[length] && real[length] != '/')) { errno = ENOENT; return -1; }
     return open(real, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
 }
+
+/* ---- Music: DIR/internal and DIR/sd as the player's storages, with "App Music/<id>" in each ---- */
+
+#define CARD_FREE (3 << 20)          /* what `--card full` leaves */
+static bool card_is(const char *state) {
+    const char *card = getenv("Y2_SIM_CARD");
+    return card && !strcmp(card, state);
+}
+/* DIR/<storage>/App Music/<id><rest>, or -1 as the player would say it. */
+static int music_path(const char *path, char *to, size_t size) {
+    const char *files = getenv("Y2_SIM_FILES"), *id = getenv("Y2_PROGRAM_ID"), *rest = strchrnul(path, '/');
+    int length = (int)(rest - path);
+    bool sd = length == 2 && !strncmp(path, "sd", 2);
+    struct stat there;
+    if (!may("music")) return -1;
+    if (!files || !id || (!sd && (length != 8 || strncmp(path, "internal", 8)))) { errno = ENODEV; return -1; }
+    snprintf(to, size, "%s/%.*s", files, length, path);
+    if ((sd && card_is("missing")) || stat(to, &there)) { errno = ENODEV; return -1; }
+    if ((size_t)snprintf(to, size, "%s/%.*s/App Music/%s%s", files, length, path, id, rest) >= size) { errno = EINVAL; return -1; }
+    return 0;
+}
+/* As the player: platform/crates/y2-platform/src/commands/session/music.rs, `parse`. */
+static bool good_path(const char *path) {
+    static const char kinds[] = " flac mp3 aac m4a m4b ogg oga opus wav aiff aif aifc ape wv jpg jpeg png lrc m3u m3u8 ";
+    const char *at = strchr(path, '/'), *dot = strrchr(path, '.');
+    char kind[16] = "";
+    int deep = 0;
+    if (!at || strlen(path) > 900) return false;
+    for (const char *end; at; at = *end ? end : NULL) {
+        size_t length = strcspn(++at, "/");
+        end = at + length;
+        if (!length || length > 200 || *at == '.' || *at == ' ' || end[-1] == '.' || end[-1] == ' ' || ++deep > 6) return false;
+        for (const char *c = at; c < end; c++) if ((unsigned char)*c < 32 || *c == 127 || strchr("<>:\"\\|?*", *c)) return false;
+    }
+    if (dot && strlen(dot) < 8) snprintf(kind, sizeof(kind), " %s ", dot + 1);
+    for (char *c = kind; *c; c++) if (*c >= 'A' && *c <= 'Z') *c += 32;
+    if (*kind && strstr(kinds, kind)) return true;
+    fprintf(stderr, "simulator: the player takes no such file: %s\n", path);
+    return false;
+}
+static int64_t space_left(const char *path, const char *folder) {
+    struct statvfs space;
+    if (!strncmp(path, "sd", 2) && card_is("full")) return CARD_FREE;
+    return statvfs(folder, &space) ? 0 : (int64_t)space.f_bavail * (int64_t)space.f_frsize;
+}
+int y2i_music_storages(y2_program *p, y2_storage storages[2]) {
+    (void)p;
+    static const struct { const char *id, *name; } all[2] = {{"internal", "Internal Storage"}, {"sd", "SD card"}};
+    int count = 0;
+    if (!may("music")) return -1;
+    for (int i = 0; i < 2; i++) {
+        char path[PATH_MAX];
+        struct statvfs space;
+        if (music_path(all[i].id, path, sizeof(path))) continue;
+        snprintf(path, sizeof(path), "%s", getenv("Y2_SIM_FILES"));
+        if (statvfs(path, &space)) continue;
+        y2_storage *s = &storages[count++];
+        snprintf(s->id, sizeof(s->id), "%s", all[i].id);
+        s->name = all[i].name; s->free = space_left(s->id, path);
+        s->total = (int64_t)space.f_blocks * (int64_t)space.f_frsize;
+        s->problem = i && card_is("damaged") ? y2_music_problem(EROFS) : NULL;
+    }
+    return count;
+}
+typedef struct { FILE *file; char half[PATH_MAX], path[PATH_MAX]; int64_t size, had, left; } sim_file;
+static void make_folders(char *path) {
+    for (char *slash = strchr(path + 1, '/'); slash; slash = strchr(slash + 1, '/')) {
+        *slash = 0;
+        mkdir(path, 0755);
+        *slash = '/';
+    }
+}
+void *y2i_music_open(y2_program *p, const char *path, int64_t size) {
+    (void)p;
+    sim_file *f = calloc(1, sizeof(*f));
+    if (!f) return NULL;
+    int error = 0;
+    if (music_path(path, f->path, sizeof(f->path))) error = errno;
+    else if (!good_path(path)) error = EINVAL;
+    else if (!strncmp(path, "sd", 2) && card_is("damaged")) error = EROFS;
+    else {
+        f->left = space_left(path, getenv("Y2_SIM_FILES")); f->size = size;
+        snprintf(f->half, sizeof(f->half), "%s/%.*s/App Music/%s/.incoming", getenv("Y2_SIM_FILES"),
+                 (int)strcspn(path, "/"), path, getenv("Y2_PROGRAM_ID"));
+        make_folders(f->half);
+        if (size > f->left) error = ENOSPC;
+        else if (!(f->file = fopen(f->half, "wb"))) error = errno;
+    }
+    if (!error) return f;
+    free(f);
+    errno = error;
+    return NULL;
+}
+int y2i_music_piece(void *file, const void *data, size_t size) {
+    sim_file *f = file;
+    f->had += (int64_t)size;
+    if (f->had > f->left) { errno = ENOSPC; return -1; }
+    return fwrite(data, 1, size, f->file) == size ? 0 : -1;
+}
+int y2i_music_end(void *file, bool keep) {
+    sim_file *f = file;
+    int error = fclose(f->file) ? errno : 0;
+    if (keep && !error && (!f->had || (f->size >= 0 && f->size != f->had))) error = EIO;
+    if (keep && !error) {
+        make_folders(f->path);
+        if (rename(f->half, f->path)) error = errno;
+    }
+    if (!keep || error) unlink(f->half);
+    free(f);
+    if (error) errno = error;
+    return error ? -1 : 0;
+}
+static void list_folder(FILE *to, const char *folder, const char *below) {
+    DIR *open = opendir(folder);
+    for (struct dirent *entry; open && (entry = readdir(open));) {
+        char path[PATH_MAX], name[PATH_MAX];
+        struct stat about;
+        if (*entry->d_name == '.' || (size_t)snprintf(path, sizeof(path), "%s/%s", folder, entry->d_name) >= sizeof(path)
+            || (size_t)snprintf(name, sizeof(name), "%s/%s", below, entry->d_name) >= sizeof(name) || lstat(path, &about)) continue;
+        if (S_ISDIR(about.st_mode)) list_folder(to, path, name);
+        else if (S_ISREG(about.st_mode) && !strpbrk(name, "\"\\\n"))
+            fprintf(to, "{\"file\":\"%s\",\"size\":%lld}\n", name, (long long)about.st_size);
+    }
+    if (open) closedir(open);
+}
+int y2i_music_list(y2_program *p, const char *storage) {
+    (void)p;
+    char folder[PATH_MAX];
+    if (music_path(storage, folder, sizeof(folder))) return -1;
+    FILE *to = tmpfile();
+    if (!to) return -1;
+    list_folder(to, folder, storage);
+    fputs("{\"ok\":true}\n", to);
+    int fd = fflush(to) ? -1 : fcntl(fileno(to), F_DUPFD_CLOEXEC, 0);
+    fclose(to);
+    if (fd >= 0) lseek(fd, 0, SEEK_SET);
+    return fd;
+}
+int y2i_music_remove(y2_program *p, const char *path) {
+    (void)p;
+    char real[PATH_MAX];
+    if (music_path(path, real, sizeof(real))) return -1;
+    if (!good_path(path)) { errno = EINVAL; return -1; }
+    if (!strncmp(path, "sd", 2) && card_is("damaged")) { errno = EROFS; return -1; }
+    if (unlink(real)) return -1;
+    char *own = real + strlen(real) - strlen(strchr(path, '/'));       /* the app's folder stays */
+    for (char *slash; (slash = strrchr(real, '/')) > own;) {
+        *slash = 0;
+        if (rmdir(real)) break;
+    }
+    return 0;
+}
+
 int y2i_volume(y2_program *p, int steps) {
     simulator *s = (simulator *)p;
     if (!may("sound")) return -1;

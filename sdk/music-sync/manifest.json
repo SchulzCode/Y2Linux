@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "music-sync",
+  "name": "Music Sync",
+  "version": "1",
+  "api": 3,
+  "role": "app",
+  "exec": "music-sync",
+  "description": "Copies playlists and starred music from your own server, such as Navidrome, to the player.",
+  "permissions": ["network", "music"]
+}

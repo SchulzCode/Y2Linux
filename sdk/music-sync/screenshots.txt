@@ -1,0 +1,6 @@
+wait 500
+shot 1-welcome
+select
+wait 300
+shot 2-address
+end

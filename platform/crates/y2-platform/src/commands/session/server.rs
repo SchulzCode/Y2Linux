@@ -4,12 +4,12 @@
 //!   told `screen_off` and `screen_on` (its end is SIGTERM);
 //! - `y2-platform app` and any program ask `open`, `close` and `home`, answered `{"ok": …}`;
 //! - an isolated app has a socket of its own (`/run/y2-app/session.sock`): the first line's requests,
-//!   `close`, and `file`, `sound` and `volume` by its permissions, answered; nothing about other programs
+//!   `close`, and `file`, `music_…`, `sound` and `volume` by its permissions, answered; nothing about other programs
 //!   or the player;
 //! - sleep and the update health check ask `status`, `sleep_prepare` and `sleep_restore` in the form
 //!   Reborn's control socket has (`{"version", "id", "command": {"op"}}`).
 // SPDX-License-Identifier: GPL-2.0-only
-use super::sandbox;
+use super::{music, sandbox};
 use crate::{
     commands::power::unix,
     reply::{At, Failure},
@@ -56,6 +56,8 @@ pub enum Request {
     Home(Option<String>),
     /// A file or folder of a storage, to read.
     File(String),
+    /// The app's own folders of music.
+    Music(music::Ask),
     /// The output on, at the app's volume.
     Sound,
     SoundOff,
@@ -80,6 +82,8 @@ struct Line {
     on: bool,
     #[serde(default)]
     path: String,
+    /// How large the file at `path` will be, when the app knows.
+    size: Option<u64>,
     #[serde(default)]
     change: i32,
     command: Option<Command>,
@@ -117,6 +121,10 @@ impl Request {
             ("home", Value::String(id)) => Request::Home(Some(id)),
             ("home", _) => Request::Home(None),
             ("file", _) => Request::File(line.path),
+            ("music_storages", _) => Request::Music(music::Ask::Storages),
+            ("music_add", _) => Request::Music(music::Ask::Add(line.path, line.size)),
+            ("music_list", _) => Request::Music(music::Ask::List(line.path)),
+            ("music_remove", _) => Request::Music(music::Ask::Remove(line.path)),
             ("sound", _) => Request::Sound,
             ("sound_off", _) => Request::SoundOff,
             ("volume", _) => Request::Volume(line.change),
@@ -136,6 +144,7 @@ impl Request {
     pub fn open_to_apps(&self) -> bool {
         match self {
             Request::File(_)
+            | Request::Music(_)
             | Request::Sound
             | Request::SoundOff
             | Request::Volume(_)
