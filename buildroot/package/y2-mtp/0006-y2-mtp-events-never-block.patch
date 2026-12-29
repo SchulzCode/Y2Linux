@@ -12,33 +12,78 @@ Queue events and write them from their own thread; a full queue (16)
 drops the oldest event.
 
 diff --git a/src/mtp.c b/src/mtp.c
-index 3629543..455c4e7 100644
 --- a/src/mtp.c
 +++ b/src/mtp.c
-@@ -956,11 +956,59 @@ uint32_t mtp_get_storage_flags(mtp_ctx * ctx, uint32_t storage_id)
+@@ -1139,32 +1139,32 @@ uint32_t mtp_get_storage_flags(mtp_ctx * ctx, uint32_t storage_id)
  	return 0xFFFFFFFF;
  }
  
+-// Must be called without holding inotify_mutex : the write blocks until the host reads the event.
+-int mtp_push_event(mtp_ctx * ctx, uint32_t event, int nbparams, uint32_t * parameters )
 +/*
 + * Y2 (#61): an event goes out on the interrupt endpoint, whose write only
 + * completes once the host reads it, and many hosts do not read it while they
-+ * set up a session (KDE's MTP daemon, libmtp tools). The storage mount and
-+ * unmount commands push StoreAdded/StoreRemoved while holding inotify_mutex,
-+ * which every operation takes: one unread event stalled all requests until
-+ * the host gave up (~20 s) and reset the device. Events are queued here and
-+ * written by their own thread; a full queue drops the oldest event.
++ * set up a session (KDE's MTP daemon, libmtp tools). Since 2.0.0 the caller no
++ * longer holds inotify_mutex, but the message queue thread itself would still
++ * wait, and with it the next mount or unmount command. Events are queued here
++ * and written by their own thread; a full queue drops the oldest event.
 + */
 +#define Y2_EVENT_SLOTS 16
 +
 +static struct
-+{
+ {
+-	unsigned char event_buffer[64];
 +	unsigned char data[64];
-+	int size;
+ 	int size;
+-	int ret;
+-	int i,session_opened;
 +} y2_events[Y2_EVENT_SLOTS];
 +static unsigned int y2_event_head, y2_event_count;
 +static int y2_event_thread_started;
 +static pthread_mutex_t y2_event_lock = PTHREAD_MUTEX_INITIALIZER;
 +static pthread_cond_t y2_event_ready = PTHREAD_COND_INITIALIZER;
++
++// Write one event. The write is registered, to keep the usb context valid until its end.
++static int send_event(mtp_ctx * ctx, unsigned char * data, int size)
++{
++	int i,ret;
+ 	void * usb_ctx;
+ 
+-	// No event outside of a session.
+-	if( pthread_mutex_lock( &ctx->inotify_mutex ) )
+-		return -1;
+-
+-	session_opened = ( ctx->fs_db != NULL );
+-
+-	size = build_event_dataset( ctx, event_buffer, sizeof(event_buffer), event , ctx->session_id, 0x00000000, nbparams, parameters);
+-
+-	pthread_mutex_unlock( &ctx->inotify_mutex );
+-
+-	if( !session_opened || size < 0 )
+-		return -1;
+-
+-	PRINT_DEBUG("mtp_push_event : Event packet buffer - %d Bytes :",size);
+-	PRINT_DEBUG_BUF(event_buffer, size);
+-
+-	// Register this write, to keep the usb context valid until its end.
+ 	pthread_mutex_lock( &ctx->event_mutex );
+ 
+ 	usb_ctx = ctx->usb_ctx;
+@@ -1184,13 +1184,89 @@ int mtp_push_event(mtp_ctx * ctx, uint32_t event, int nbparams, uint32_t * param
+ 
+ 	pthread_mutex_unlock( &ctx->event_mutex );
+ 
+-	ret = write_usb(usb_ctx,EP_DESCRIPTOR_INT_IN,event_buffer,size);
++	ret = write_usb(usb_ctx,EP_DESCRIPTOR_INT_IN,data,size);
+ 
+ 	pthread_mutex_lock( &ctx->event_mutex );
+ 	ctx->event_writers[i].active = 0;
+ 	pthread_mutex_unlock( &ctx->event_mutex );
+ 
+-	PRINT_DEBUG("write_usb return: %d", ret );
+-
+ 	return ret;
+ }
 +
 +static void * y2_event_thread(void * arg)
 +{
@@ -57,34 +102,39 @@ index 3629543..455c4e7 100644
 +		y2_event_count--;
 +		pthread_mutex_unlock( &y2_event_lock );
 +
-+		ret = write_usb( ctx->usb_ctx, EP_DESCRIPTOR_INT_IN, data, size );
++		ret = send_event( ctx, data, size );
 +
-+		PRINT_DEBUG("y2_event_thread : write_usb return: %d", ret );
++		PRINT_DEBUG("y2_event_thread : send_event return: %d", ret );
 +		(void)ret; /* PRINT_DEBUG is empty outside debug builds */
 +	}
 +
 +	return NULL;
 +}
 +
- int mtp_push_event(mtp_ctx * ctx, uint32_t event, int nbparams, uint32_t * parameters )
- {
- 	unsigned char event_buffer[64];
++int mtp_push_event(mtp_ctx * ctx, uint32_t event, int nbparams, uint32_t * parameters )
++{
++	unsigned char event_buffer[64];
 +	pthread_t thread;
 +	unsigned int slot;
- 	int size;
--	int ret;
- 
- 	size = build_event_dataset( ctx, event_buffer, sizeof(event_buffer), event , ctx->session_id, 0x00000000, nbparams, parameters);
- 	if(size < 0)
-@@ -969,9 +1017,30 @@ int mtp_push_event(mtp_ctx * ctx, uint32_t event, int nbparams, uint32_t * param
- 	PRINT_DEBUG("mtp_push_event : Event packet buffer - %d Bytes :",size);
- 	PRINT_DEBUG_BUF(event_buffer, size);
- 
--	ret = write_usb(ctx->usb_ctx,EP_DESCRIPTOR_INT_IN,event_buffer,size);
--
--	PRINT_DEBUG("write_usb return: %d", ret );
--
--	return ret;
++	int size;
++	int session_opened;
++
++	// No event outside of a session.
++	if( pthread_mutex_lock( &ctx->inotify_mutex ) )
++		return -1;
++
++	session_opened = ( ctx->fs_db != NULL );
++
++	size = build_event_dataset( ctx, event_buffer, sizeof(event_buffer), event , ctx->session_id, 0x00000000, nbparams, parameters);
++
++	pthread_mutex_unlock( &ctx->inotify_mutex );
++
++	if( !session_opened || size < 0 )
++		return -1;
++
++	PRINT_DEBUG("mtp_push_event : Event packet buffer - %d Bytes :",size);
++	PRINT_DEBUG_BUF(event_buffer, size);
++
 +	pthread_mutex_lock( &y2_event_lock );
 +	if( !y2_event_thread_started )
 +	{
@@ -111,4 +161,4 @@ index 3629543..455c4e7 100644
 +	pthread_mutex_unlock( &y2_event_lock );
 +
 +	return size;
- }
++}

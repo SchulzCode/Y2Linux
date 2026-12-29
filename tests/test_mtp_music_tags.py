@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT/'.cache/buildroot-dl/y2-mtp/y2-mtp-2241a803c27f1fff7537cb9504befeb810b880d3.tar.gz'
+ARCHIVE = ROOT/'.cache/buildroot-dl/y2-mtp/y2-mtp-c79faa212108cce4909ab28dfafe6abca82d2d1c.tar.gz'
 SCHEMA = '''
 CREATE TABLE sources(id TEXT PRIMARY KEY, root TEXT NOT NULL, online INTEGER NOT NULL);
 CREATE TABLE tracks(id INTEGER PRIMARY KEY, source_id TEXT NOT NULL REFERENCES sources(id), path TEXT NOT NULL,

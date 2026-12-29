@@ -1,4 +1,4 @@
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/inc/usb_gadget_fct.h mtp-src/inc/usb_gadget_fct.h
+diff --git a/inc/usb_gadget_fct.h b/inc/usb_gadget_fct.h
 --- a/inc/usb_gadget_fct.h
 +++ b/inc/usb_gadget_fct.h
 @@ -31,6 +31,10 @@
@@ -12,8 +12,9 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/inc/usb
  int write_usb(usb_gadget * ctx, int channel, unsigned char * buffer, int size);
  
  int handle_ep0(usb_gadget * ctx);
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/inc/y2_rx.h mtp-src/inc/y2_rx.h
---- a/inc/y2_rx.h
+diff --git a/inc/y2_rx.h b/inc/y2_rx.h
+new file mode 100644
+--- /dev/null
 +++ b/inc/y2_rx.h
 @@ -0,0 +1,17 @@
 +/* SPDX-License-Identifier: GPL-3.0-or-later */
@@ -33,58 +34,57 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/inc/y2_
 +void y2_rx_done(void);
 +void y2_rx_flush(void);
 +#endif
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/msgqueue.c mtp-src/src/msgqueue.c
+diff --git a/src/msgqueue.c b/src/msgqueue.c
 --- a/src/msgqueue.c
 +++ b/src/msgqueue.c
-@@ -121,15 +121,27 @@
+@@ -149,14 +149,27 @@ static void* msgqueue_thread( void* arg )
  				mtp_remove_storage_from_line(ctx, message + 10, 0);
  			}
  
 -			if(!strncmp(message,"mount:",6))
 +			if(!strncmp(message,"mount:",6) || !strncmp(message,"mountro:",8))
  			{
--				store_index = mtp_get_storage_index_by_name(ctx, message + 6);
+-				name = unquote(message + 6);
 +				int read_only = (message[5] == 'r');
-+				store_index = mtp_get_storage_index_by_name(ctx, message + (read_only ? 8 : 6));
++
++				name = unquote(message + (read_only ? 8 : 6));
+ 				store_index = mtp_get_storage_index_by_name(ctx, name);
  
  				if(store_index >= 0)
  				{
- 					if( !pthread_mutex_lock( &ctx->inotify_mutex ) )
- 					{
--						mount_store( ctx, store_index, 1 );
-+						/* Access mode follows the validated mount; the pin is fresh. */
-+						if( read_only )
-+							ctx->storages[store_index].flags |= UMTP_STORAGE_READONLY;
-+						else
-+							ctx->storages[store_index].flags &= ~UMTP_STORAGE_READONLY;
+-					mount_store( ctx, store_index, 1 );
++					/* Access mode follows the validated mount; the pin is fresh. */
++					if( read_only )
++						ctx->storages[store_index].flags |= UMTP_STORAGE_READONLY;
++					else
++						ctx->storages[store_index].flags &= ~UMTP_STORAGE_READONLY;
 +
-+						if( mount_store( ctx, store_index, 1 ) )
-+						{
-+							PRINT_ERROR("%s : Mount failed : %s", __func__, message);
-+							pthread_mutex_unlock( &ctx->inotify_mutex );
-+							continue;
-+						}
++					if( mount_store( ctx, store_index, 1 ) )
++					{
++						PRINT_ERROR("%s : Mount failed : %s", __func__, name);
++						pthread_mutex_unlock( &ctx->inotify_mutex );
++						continue;
++					}
  
- 						handle[0] = ctx->storages[store_index].storage_id;
- 
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/mtp_operations/mtp_op_opensession.c mtp-src/src/mtp_operations/mtp_op_opensession.c
+ 					event = MTP_EVENT_STORE_ADDED;
+ 					handle[nb_events++] = ctx->storages[store_index].storage_id;
+diff --git a/src/mtp_operations/mtp_op_opensession.c b/src/mtp_operations/mtp_op_opensession.c
 --- a/src/mtp_operations/mtp_op_opensession.c
 +++ b/src/mtp_operations/mtp_op_opensession.c
-@@ -69,7 +69,9 @@
- 		if( pthread_mutex_lock( &ctx->inotify_mutex ) )
- 			return MTP_RESPONSE_GENERAL_ERROR;
- 
--		alloc_root_entry(ctx->fs_db, ctx->storages[i].storage_id);
+@@ -74,7 +74,8 @@ uint32_t mtp_op_OpenSession(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, in
+ 	i = 0;
+ 	while( i < MAX_STORAGE_NB )
+ 	{
+-		if( ctx->storages[i].root_path )
 +		/* A storage that is not currently part of the view has no root yet. */
-+		if( !(ctx->storages[i].flags & UMTP_STORAGE_NOTMOUNTED) )
-+			alloc_root_entry(ctx->fs_db, ctx->storages[i].storage_id);
++		if( ctx->storages[i].root_path && !(ctx->storages[i].flags & UMTP_STORAGE_NOTMOUNTED) )
+ 			alloc_root_entry(ctx->fs_db, ctx->storages[i].storage_id);
  
- 		pthread_mutex_unlock( &ctx->inotify_mutex );
- 
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/mtp_operations/mtp_op_sendobject.c mtp-src/src/mtp_operations/mtp_op_sendobject.c
+ 		i++;
+diff --git a/src/mtp_operations/mtp_op_sendobject.c b/src/mtp_operations/mtp_op_sendobject.c
 --- a/src/mtp_operations/mtp_op_sendobject.c
 +++ b/src/mtp_operations/mtp_op_sendobject.c
-@@ -61,11 +61,13 @@
+@@ -61,11 +61,13 @@ uint32_t mtp_op_SendObject(mtp_ctx *ctx, MTP_PACKET_HEADER *hdr, int *size,
      uint64_t received = 0;
      int unknown = ctx->SendObjInfoSize == UINT32_MAX;
      const void *data = (const char *)hdr + sizeof(MTP_PACKET_HEADER);
@@ -101,12 +101,11 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/mtp
          received += length;
          /* A short packet ends unknown-size transfers; known-size transfers
           * must exactly match the SendObjectInfo size (including empty files).
-@@ -77,8 +79,14 @@
+@@ -77,27 +79,37 @@ uint32_t mtp_op_SendObject(mtp_ctx *ctx, MTP_PACKET_HEADER *hdr, int *size,
              goto abort;
          }
          first = 0;
 -        length = read_usb(ctx->usb_ctx, ctx->rdbuffer2, ctx->usb_rd_buffer_max_size);
--        data = ctx->rdbuffer2;
 +        /* USB reception already runs ahead on its own thread: write the received
 +         * request in place, without a copy, while the next one is being filled. */
 +        data = read_usb_peek(ctx->usb_ctx, &length);
@@ -115,21 +114,39 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/mtp
 +            length = read_usb(ctx->usb_ctx, ctx->rdbuffer2, ctx->usb_rd_buffer_max_size);
 +            data = ctx->rdbuffer2;
 +        }
+         *size = length; /* after a failure the caller drops the rest of the data phase */
+-        data = ctx->rdbuffer2;
      }
      /* Consume the protocol's ZLP when the final data container is exactly a
       * request-size multiple. Otherwise it would be read as the next command. */
-@@ -95,6 +103,7 @@
+     if (!unknown && (received + sizeof(MTP_PACKET_HEADER)) % ctx->usb_rd_buffer_max_size == 0) {
+-        if (read_usb(ctx->usb_ctx, ctx->rdbuffer2, ctx->usb_rd_buffer_max_size) != 0) goto abort;
++        *size = read_usb(ctx->usb_ctx, ctx->rdbuffer2, ctx->usb_rd_buffer_max_size);
++        if (*size) goto abort;
+     }
++    if (!ctx->cancel_req) *size = 0; /* the whole data phase was read */
+     if (ctx->cancel_req) goto abort;
+     struct y2_upload *upload = entry->y2_upload;
+     entry->y2_upload = NULL;
+     if (y2_upload_finish(upload)) goto abort;
+     entry->size = received;
+     ctx->SendObjInfoHandle = 0xFFFFFFFF;
+-    *size = 0; /* the whole data phase was read */
+     response = MTP_RESPONSE_OK;
+     goto done;
  abort:
      ; /* preserve the cause across staging cleanup */
      int failure = ctx->cancel_req ? ECANCELED : (errno ? errno : EIO);
-+    read_usb_flush();
++    /* The host sends the rest of the object all the same; the caller reads it before the response.
++     * After a cancel nothing more belongs to this transfer. */
++    if (ctx->cancel_req) read_usb_flush();
      y2_upload_abort(entry->y2_upload);
      entry->y2_upload = NULL;
      entry->flags |= ENTRY_IS_DELETED;
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/mtp_operations/mtp_ops_helpers.c mtp-src/src/mtp_operations/mtp_ops_helpers.c
+diff --git a/src/mtp_operations/mtp_ops_helpers.c b/src/mtp_operations/mtp_ops_helpers.c
 --- a/src/mtp_operations/mtp_ops_helpers.c
 +++ b/src/mtp_operations/mtp_ops_helpers.c
-@@ -149,6 +149,8 @@
+@@ -244,6 +244,8 @@ int umount_store(mtp_ctx * ctx, int store_index, int update_flag)
  				entry = get_entry_by_storageid( ctx->fs_db, ctx->storages[store_index].storage_id, entry );
  				if(entry)
  				{
@@ -138,7 +155,7 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/mtp
  					entry->flags |= ENTRY_IS_DELETED;
  					if( entry->watch_descriptor != -1 )
  					{
-@@ -161,6 +163,8 @@
+@@ -256,6 +258,8 @@ int umount_store(mtp_ctx * ctx, int store_index, int update_flag)
  
  			if( update_flag )
  				ctx->storages[store_index].flags |= UMTP_STORAGE_NOTMOUNTED;
@@ -147,22 +164,29 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/mtp
  		}
  	}
  
-@@ -175,7 +179,10 @@
+@@ -268,11 +272,13 @@ int mount_store(mtp_ctx * ctx, int store_index, int update_flag)
+ 	{
+ 		if( ctx->storages[store_index].root_path )
  		{
- 			if( ctx->storages[store_index].flags & UMTP_STORAGE_NOTMOUNTED )
- 			{
--				alloc_root_entry(ctx->fs_db, ctx->storages[store_index].storage_id);
-+				if( y2_fs_pin( ctx->storages[store_index].root_path ) )
-+					return -1;
-+				if( !get_entry_by_storageid( ctx->fs_db, ctx->storages[store_index].storage_id, NULL ) )
-+					alloc_root_entry(ctx->fs_db, ctx->storages[store_index].storage_id);
- 			}
++			/* umount_store dropped the pin; without a session too. */
++			if( y2_fs_pin( ctx->storages[store_index].root_path ) )
++				return -1;
++
+ 			// umount_store (unmount or lock) drops all the storage entries, including its root.
+ 			if( ctx->fs_db && !get_entry_by_handle_and_storageid(ctx->fs_db, 0x00000000, ctx->storages[store_index].storage_id) )
+-			{
+ 				alloc_root_entry(ctx->fs_db, ctx->storages[store_index].storage_id);
+-			}
  
  			if( update_flag )
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/umtprd.c mtp-src/src/umtprd.c
+ 				ctx->storages[store_index].flags &= ~UMTP_STORAGE_NOTMOUNTED;
+diff --git a/src/umtprd.c b/src/umtprd.c
 --- a/src/umtprd.c
 +++ b/src/umtprd.c
-@@ -98,8 +98,13 @@
+@@ -104,13 +104,17 @@ static int main_thread(const char *conffile)
+ 	// The message queue thread is already running.
+ 	pthread_mutex_lock( &mtp_context->inotify_mutex );
+ 	mtp_load_config_file(mtp_context, conffile);
 -    int has_sd=0, has_internal=0;
 +    int has_sd=0, has_internal=0, has_firmware=0, has_old=0;
      for (unsigned i=0; i<MAX_STORAGE_NB; i++) {
@@ -175,11 +199,13 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/umt
 +        if (root && mounted && !strcmp(root, "/data/firmware/inbox")) has_firmware=1;
 +        if (root && mounted && !strcmp(root, "/run/y2/old-storage")) has_old=1;
      }
-     if (y2_fs_init(has_internal ? "/media/internal/music" : NULL, has_sd ? "/media/sd" : NULL, "/run/y2/mtp-events.json")) return -3;
-+    if (has_firmware && y2_fs_pin("/data/firmware/inbox")) return -3;
-+    if (has_old && y2_fs_pin("/run/y2/old-storage")) return -3;
+-    int rooted=y2_fs_init(has_internal ? "/media/internal/music" : NULL, has_sd ? "/media/sd" : NULL, "/run/y2/mtp-events.json");
++    int rooted=y2_fs_init(has_internal ? "/media/internal/music" : NULL, has_sd ? "/media/sd" : NULL, "/run/y2/mtp-events.json") ||
++        (has_firmware && y2_fs_pin("/data/firmware/inbox")) || (has_old && y2_fs_pin("/run/y2/old-storage"));
+ 	pthread_mutex_unlock( &mtp_context->inotify_mutex );
+     if (rooted) return -3;
  
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/usb_gadget.c mtp-src/src/usb_gadget.c
+diff --git a/src/usb_gadget.c b/src/usb_gadget.c
 --- a/src/usb_gadget.c
 +++ b/src/usb_gadget.c
 @@ -59,6 +59,7 @@
@@ -190,7 +216,7 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/usb
  
  #define CONFIG_VALUE 1
  
-@@ -80,6 +81,10 @@
+@@ -80,6 +81,10 @@ int read_usb(usb_gadget * ctx, unsigned char * buffer, int maxsize)
  	int ret;
  
  	ret = -1;
@@ -201,7 +227,7 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/usb
  	if(ctx->ep_handles[EP_DESCRIPTOR_OUT] >= 0 && maxsize && buffer)
  	{
  		ret = read (ctx->ep_handles[EP_DESCRIPTOR_OUT], buffer, maxsize);
-@@ -88,6 +93,24 @@
+@@ -88,6 +93,24 @@ int read_usb(usb_gadget * ctx, unsigned char * buffer, int maxsize)
  	return ret;
  }
  
@@ -226,7 +252,15 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/usb
  int write_usb(usb_gadget * ctx, int channel, unsigned char * buffer, int size)
  {
  	int ret;
-@@ -816,7 +839,12 @@
+@@ -406,6 +429,7 @@ static void start_io_thread(usb_gadget * ctx)
+ static void stop_io_thread(usb_gadget * ctx)
+ {
+ 	ctx->stop = 1;
++	y2_rx_stop();
+ 
+ 	if( ctx->thread_not_started )
+ 		return;
+@@ -894,7 +918,12 @@ int handle_ffs_ep0(usb_gadget * ctx)
  				{
  					ctx->stop = 0;
  					if( ctx->thread_not_started )
@@ -234,31 +268,16 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/usb
 +						/* Keep an OUT request queued at all times. */
 +						if (y2_rx_start(ctx->ep_handles[EP_DESCRIPTOR_OUT], mtp_context->usb_rd_buffer_max_size))
 +							PRINT_ERROR("EP0 FFS ENABLE : receive thread failed");
- 						ctx->thread_not_started = pthread_create(&ctx->thread, NULL, io_thread, ctx);
+ 						start_io_thread(ctx);
 +					}
  				}
  
  				break;
-@@ -828,6 +856,7 @@
- 
- 				// Stop the main rx thread.
- 				ctx->stop = 1;
-+				y2_rx_stop();
- 				if( !ctx->thread_not_started )
- 				{
- 					if(mtp_context->transferring_file_data)
-@@ -1180,6 +1209,7 @@
- 	if( usbctx )
- 	{
- 		usbctx->stop = 1;
-+		y2_rx_stop();
- 
- 		i = 0;
- 		while( i < EP_NB_OF_DESCRIPTORS )
-diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/y2_rx.c mtp-src/src/y2_rx.c
---- a/src/y2_rx.c
+diff --git a/src/y2_rx.c b/src/y2_rx.c
+new file mode 100644
+--- /dev/null
 +++ b/src/y2_rx.c
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,136 @@
 +/* SPDX-License-Identifier: GPL-3.0-or-later */
 +#define _GNU_SOURCE
 +#include <errno.h>
@@ -335,9 +354,12 @@ diff --color -ruN -x obj -x umtprd -x 'mtp-safe.*' -x '*.o' mtp-src.orig/src/y2_
 +    pthread_cond_broadcast(&space);
 +    pthread_cond_broadcast(&data);
 +    pthread_mutex_unlock(&lock);
-+    /* SIGUSR1 has a no-op handler without SA_RESTART: it interrupts a blocked read. */
-+    pthread_kill(thread, SIGUSR1);
-+    pthread_join(thread, NULL);
++    /* SIGUSR1 has a no-op handler without SA_RESTART: it interrupts a blocked read. Repeated,
++     * because one signal can arrive just before the thread enters the read. */
++    while (pthread_tryjoin_np(thread, NULL)) {
++        pthread_kill(thread, SIGUSR1);
++        usleep(1000);
++    }
 +}
 +
 +int y2_rx_active(void) { return running; }

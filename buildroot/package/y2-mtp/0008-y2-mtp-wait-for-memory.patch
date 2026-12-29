@@ -16,7 +16,7 @@ same size (a shorter read would end a known-size SendObject).
 diff --git a/src/y2_rx.c b/src/y2_rx.c
 --- a/src/y2_rx.c
 +++ b/src/y2_rx.c
-@@ -22,9 +22,14 @@
+@@ -22,9 +22,14 @@ static pthread_t thread;
  static int running, failed, head, tail, count, descriptor = -1, borrowed;
  static size_t slot_size;
  
@@ -31,7 +31,7 @@ diff --git a/src/y2_rx.c b/src/y2_rx.c
      prctl(PR_SET_NAME, (unsigned long)"y2_rx");
      for (;;) {
          pthread_mutex_lock(&lock);
-@@ -36,11 +41,25 @@
+@@ -36,11 +41,25 @@ static void *reader(void *unused)
          pthread_mutex_lock(&lock);
          if (n < 0) {
              if (errno == EINTR && running) { pthread_mutex_unlock(&lock); continue; }

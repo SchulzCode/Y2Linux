@@ -1,5 +1,4 @@
 diff --git a/inc/mtp_operations.h b/inc/mtp_operations.h
-index c220de1..706b5e6 100644
 --- a/inc/mtp_operations.h
 +++ b/inc/mtp_operations.h
 @@ -49,6 +49,9 @@ uint32_t mtp_op_GetPartialObject(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hd
@@ -13,10 +12,9 @@ index c220de1..706b5e6 100644
  uint32_t mtp_op_DeleteObject(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int * size,uint32_t * ret_params, int * ret_params_size);
  uint32_t mtp_op_SendObject(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int * size,uint32_t * ret_params, int * ret_params_size);
 diff --git a/src/mtp.c b/src/mtp.c
-index 3e135ed..3629543 100644
 --- a/src/mtp.c
 +++ b/src/mtp.c
-@@ -587,6 +587,14 @@ int process_in_packet(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int raws
+@@ -678,6 +678,14 @@ int process_in_packet(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int raws
  			response_code = mtp_op_DeleteObject(ctx,mtp_packet_hdr,&size,(uint32_t*)&params,&params_size);
  		break;
  
@@ -33,7 +31,6 @@ index 3e135ed..3629543 100644
  		break;
 diff --git a/src/mtp_operations/mtp_op_moveobject.c b/src/mtp_operations/mtp_op_moveobject.c
 new file mode 100644
-index 0000000..96e9508
 --- /dev/null
 +++ b/src/mtp_operations/mtp_op_moveobject.c
 @@ -0,0 +1,334 @@
@@ -372,7 +369,6 @@ index 0000000..96e9508
 +	return response_code;
 +}
 diff --git a/src/mtp_support_def.c b/src/mtp_support_def.c
-index 35a5333..65e8570 100644
 --- a/src/mtp_support_def.c
 +++ b/src/mtp_support_def.c
 @@ -46,6 +46,8 @@ const unsigned short supported_op[]=

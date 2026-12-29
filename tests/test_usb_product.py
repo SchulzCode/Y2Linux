@@ -109,9 +109,9 @@ class PhysicalHarness(unittest.TestCase):
 
 class USBFiles(unittest.TestCase):
     def test_actual_responder_operations_and_descriptors(self):
-        archive=ROOT/'.cache/buildroot-dl/y2-mtp/y2-mtp-2241a803c27f1fff7537cb9504befeb810b880d3.tar.gz'
+        archive=ROOT/'.cache/buildroot-dl/y2-mtp/y2-mtp-c79faa212108cce4909ab28dfafe6abca82d2d1c.tar.gz'
         if not archive.is_file(): self.skipTest('pinned responder archive not prepared')
-        self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), '077ef6f4745d599bda7db0fff2993e21b969bbf414784c4ab3adf0f664177d2b')
+        self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), '327a4f943386b716ddb46a8f86c2a669933bc2bbfa766a6dd52c48bb73f2866f')
         with tempfile.TemporaryDirectory() as temporary:
             base=Path(temporary)
             with tarfile.open(archive) as source: source.extractall(base,filter='data')

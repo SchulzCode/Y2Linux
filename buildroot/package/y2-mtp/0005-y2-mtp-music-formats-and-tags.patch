@@ -10,7 +10,6 @@ usable library the Name of a music file is its file name without
 extension. ObjectFileName stays the real file name.
 
 diff --git a/Makefile b/Makefile
-index 32de1d5..57ea40f 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -1,5 +1,5 @@
@@ -21,7 +20,6 @@ index 32de1d5..57ea40f 100644
  sources := $(wildcard src/*.c)
  objects := $(sources:src/%.c=obj/%.o)
 diff --git a/inc/mtp_constant.h b/inc/mtp_constant.h
-index ebf7929..1fafc9b 100644
 --- a/inc/mtp_constant.h
 +++ b/inc/mtp_constant.h
 @@ -95,6 +95,7 @@
@@ -34,7 +32,6 @@ index ebf7929..1fafc9b 100644
  #define MTP_FORMAT_UNDEFINED_AUDIO                      0xB900
 diff --git a/inc/y2_tags.h b/inc/y2_tags.h
 new file mode 100644
-index 0000000..29d027b
 --- /dev/null
 +++ b/inc/y2_tags.h
 @@ -0,0 +1,39 @@
@@ -78,10 +75,9 @@ index 0000000..29d027b
 +
 +#endif
 diff --git a/src/mtp_constant_strings.c b/src/mtp_constant_strings.c
-index 145e063..6ad4189 100644
 --- a/src/mtp_constant_strings.c
 +++ b/src/mtp_constant_strings.c
-@@ -318,6 +318,7 @@ const formatstring format_codes[]=
+@@ -319,6 +319,7 @@ const formatstring format_codes[]=
  	{ "MTP_FORMAT_JPX",                                0x3810 },   // JPEG2000 Extended File Format
  	{ "MTP_FORMAT_DNG",                                0x3811 },   // Digital Negative
  	{ "MTP_FORMAT_HEIF",                               0x3812 },   // HEIF images
@@ -90,7 +86,6 @@ index 145e063..6ad4189 100644
  	{ "MTP_FORMAT_WINDOWS_IMAGE_FORMAT",               0xB881 },
  	{ "MTP_FORMAT_UNDEFINED_AUDIO",                    0xB900 },
 diff --git a/src/mtp_datasets.c b/src/mtp_datasets.c
-index 1f38735..22798bb 100644
 --- a/src/mtp_datasets.c
 +++ b/src/mtp_datasets.c
 @@ -44,6 +44,7 @@
@@ -114,10 +109,9 @@ index 1f38735..22798bb 100644
  
  	entry->size = entrystat.st_size;
 diff --git a/src/mtp_properties.c b/src/mtp_properties.c
-index a45c3e8..4071886 100644
 --- a/src/mtp_properties.c
 +++ b/src/mtp_properties.c
-@@ -44,9 +44,18 @@
+@@ -48,9 +48,18 @@
  #include "hash_utils.h"
  #include "mtp_sanitize.h"
  #include "usb_gadget_fct.h"
@@ -136,7 +130,7 @@ index a45c3e8..4071886 100644
  const formats_property fmt_properties[]=
  {   // prop_code                       data_type         getset    default value          group code
  	{ MTP_FORMAT_UNDEFINED    , (uint16_t[]){   MTP_PROPERTY_STORAGE_ID, MTP_PROPERTY_OBJECT_FORMAT, MTP_PROPERTY_PROTECTION_STATUS, MTP_PROPERTY_OBJECT_SIZE,
-@@ -58,7 +67,15 @@ const formats_property fmt_properties[]=
+@@ -62,7 +71,15 @@ const formats_property fmt_properties[]=
  												MTP_PROPERTY_OBJECT_FILE_NAME, MTP_PROPERTY_DATE_MODIFIED, MTP_PROPERTY_PARENT_OBJECT, MTP_PROPERTY_PERSISTENT_UID,
  												MTP_PROPERTY_NAME, MTP_PROPERTY_DISPLAY_NAME, MTP_PROPERTY_DATE_CREATED,
  												0xFFFF}
@@ -153,7 +147,7 @@ index a45c3e8..4071886 100644
  #if 0
  	{ MTP_FORMAT_TEXT         , (uint16_t[]){   MTP_PROPERTY_STORAGE_ID, MTP_PROPERTY_OBJECT_FORMAT, MTP_PROPERTY_PROTECTION_STATUS, MTP_PROPERTY_OBJECT_SIZE,
  												MTP_PROPERTY_OBJECT_FILE_NAME, MTP_PROPERTY_DATE_MODIFIED, MTP_PROPERTY_PARENT_OBJECT, MTP_PROPERTY_PERSISTENT_UID,
-@@ -82,20 +99,6 @@ const formats_property fmt_properties[]=
+@@ -86,20 +103,6 @@ const formats_property fmt_properties[]=
  												MTP_PROPERTY_DURATION, MTP_PROPERTY_DESCRIPTION, MTP_PROPERTY_WIDTH, MTP_PROPERTY_HEIGHT, MTP_PROPERTY_DATE_AUTHORED,
  												0xFFFF}
  	},
@@ -174,7 +168,7 @@ index a45c3e8..4071886 100644
  	{ MTP_FORMAT_MPEG         , (uint16_t[]){   MTP_PROPERTY_STORAGE_ID, MTP_PROPERTY_OBJECT_FORMAT, MTP_PROPERTY_PROTECTION_STATUS, MTP_PROPERTY_OBJECT_SIZE,
  												MTP_PROPERTY_OBJECT_FILE_NAME, MTP_PROPERTY_DATE_MODIFIED, MTP_PROPERTY_PARENT_OBJECT, MTP_PROPERTY_PERSISTENT_UID,
  												MTP_PROPERTY_NAME, MTP_PROPERTY_DISPLAY_NAME, MTP_PROPERTY_DATE_CREATED, MTP_PROPERTY_ARTIST, MTP_PROPERTY_ALBUM_NAME,
-@@ -126,30 +129,6 @@ const formats_property fmt_properties[]=
+@@ -130,30 +133,6 @@ const formats_property fmt_properties[]=
  												MTP_PROPERTY_HEIGHT, MTP_PROPERTY_DATE_AUTHORED,
  												0xFFFF}
  	},
@@ -205,7 +199,7 @@ index a45c3e8..4071886 100644
  	{ MTP_FORMAT_ABSTRACT_AV_PLAYLIST, (uint16_t[]){   MTP_PROPERTY_STORAGE_ID, MTP_PROPERTY_OBJECT_FORMAT, MTP_PROPERTY_PROTECTION_STATUS, MTP_PROPERTY_OBJECT_SIZE,
  												MTP_PROPERTY_OBJECT_FILE_NAME, MTP_PROPERTY_DATE_MODIFIED, MTP_PROPERTY_PARENT_OBJECT, MTP_PROPERTY_PERSISTENT_UID,
  												MTP_PROPERTY_NAME, MTP_PROPERTY_DISPLAY_NAME, MTP_PROPERTY_DATE_CREATED,
-@@ -175,11 +154,6 @@ const formats_property fmt_properties[]=
+@@ -179,11 +158,6 @@ const formats_property fmt_properties[]=
  												MTP_PROPERTY_NAME, MTP_PROPERTY_DISPLAY_NAME, MTP_PROPERTY_DATE_CREATED,
  												0xFFFF}
  	},
@@ -217,7 +211,7 @@ index a45c3e8..4071886 100644
  	{ MTP_FORMAT_AVI          , (uint16_t[]){   MTP_PROPERTY_STORAGE_ID, MTP_PROPERTY_OBJECT_FORMAT, MTP_PROPERTY_PROTECTION_STATUS, MTP_PROPERTY_OBJECT_SIZE,
  												MTP_PROPERTY_OBJECT_FILE_NAME, MTP_PROPERTY_DATE_MODIFIED, MTP_PROPERTY_PARENT_OBJECT, MTP_PROPERTY_PERSISTENT_UID,
  												MTP_PROPERTY_NAME, MTP_PROPERTY_DISPLAY_NAME, MTP_PROPERTY_DATE_CREATED, MTP_PROPERTY_ARTIST, MTP_PROPERTY_ALBUM_NAME,
-@@ -239,6 +213,7 @@ const profile_property properties[]=
+@@ -243,6 +217,7 @@ const profile_property properties[]=
  	{MTP_PROPERTY_OBJECT_FORMAT,       MTP_TYPE_UINT16,    0x00,   MTP_FORMAT_PLS_PLAYLIST                , 0x000000000 , 0x00 , MTP_FORMAT_PLS_PLAYLIST },
  	{MTP_PROPERTY_OBJECT_FORMAT,       MTP_TYPE_UINT16,    0x00,   MTP_FORMAT_XML_DOCUMENT                , 0x000000000 , 0x00 , MTP_FORMAT_XML_DOCUMENT },
  	{MTP_PROPERTY_OBJECT_FORMAT,       MTP_TYPE_UINT16,    0x00,   MTP_FORMAT_FLAC                        , 0x000000000 , 0x00 , MTP_FORMAT_FLAC },
@@ -225,7 +219,7 @@ index a45c3e8..4071886 100644
  	{MTP_PROPERTY_OBJECT_FORMAT,       MTP_TYPE_UINT16,    0x00,   MTP_FORMAT_AVI                         , 0x000000000 , 0x00 , MTP_FORMAT_AVI },
  	{MTP_PROPERTY_OBJECT_FORMAT,       MTP_TYPE_UINT16,    0x00,   MTP_FORMAT_ASF                         , 0x000000000 , 0x00 , MTP_FORMAT_ASF },
  	{MTP_PROPERTY_OBJECT_FORMAT,       MTP_TYPE_UINT16,    0x00,   MTP_FORMAT_MS_WORD_DOCUMENT            , 0x000000000 , 0x00 , MTP_FORMAT_MS_WORD_DOCUMENT },
-@@ -272,6 +247,19 @@ const profile_property properties[]=
+@@ -276,6 +251,19 @@ const profile_property properties[]=
  	{MTP_PROPERTY_PROTECTION_STATUS,   MTP_TYPE_UINT16,    0x00,   0x0000             , 0x000000000 , 0x00 , 0xFFFF },
  	{MTP_PROPERTY_HIDDEN,              MTP_TYPE_UINT16,    0x00,   0x0000             , 0x000000000 , 0x00 , 0xFFFF },
  
@@ -245,7 +239,7 @@ index a45c3e8..4071886 100644
  	{0xFFFF,                           MTP_TYPE_UINT32,    0x00,   0x00000000         , 0x000000000 , 0x00 }
  };
  
-@@ -365,6 +353,20 @@ int build_properties_dataset(mtp_ctx * ctx,void * buffer, int maxsize,uint32_t p
+@@ -458,6 +446,20 @@ int build_properties_dataset(mtp_ctx * ctx,void * buffer, int maxsize,uint32_t p
  		}
  	}
  
@@ -266,7 +260,7 @@ index a45c3e8..4071886 100644
  	if( properties[i].prop_code == property_id )
  	{
  		ofs = poke16(buffer, ofs, maxsize, properties[i].prop_code);            // PropertyCode
-@@ -633,11 +635,97 @@ int setObjectPropValue(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, uint32_
+@@ -748,11 +750,97 @@ int setObjectPropValue(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, uint32_
  	}
  }
  
@@ -364,7 +358,7 @@ index a45c3e8..4071886 100644
  
  	ofs = 0;
  
-@@ -646,13 +734,18 @@ int build_ObjectPropValue_dataset(mtp_ctx * ctx,void * buffer, int maxsize,uint3
+@@ -761,13 +849,18 @@ int build_ObjectPropValue_dataset(mtp_ctx * ctx,void * buffer, int maxsize,uint3
  	entry = get_entry_by_handle(ctx->fs_db, handle);
  	if( entry )
  	{
@@ -387,7 +381,7 @@ index a45c3e8..4071886 100644
  			break;
  
  			case MTP_PROPERTY_OBJECT_SIZE:
-@@ -841,6 +934,10 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
+@@ -964,6 +1057,10 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
  	// but some codes was added to check possible second word corruption
  	uint32_t tmp_dword[2];
  	uint32_t tmp_dword_array[4];
@@ -398,7 +392,7 @@ index a45c3e8..4071886 100644
  
  	tmp_dword[1] = 0xDEADBEEF;  // Canary
  
-@@ -868,10 +965,7 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
+@@ -991,10 +1088,7 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
  
  	numberofelements += objectproplist_element(ctx, buffer, &ofs, maxsize, MTP_PROPERTY_STORAGE_ID, handle, &entry->storage_id,prop_code);
  
@@ -410,7 +404,7 @@ index a45c3e8..4071886 100644
  
  	numberofelements += objectproplist_element(ctx, buffer, &ofs, maxsize, MTP_PROPERTY_OBJECT_FORMAT, handle, &tmp_dword[0],prop_code);
  
-@@ -888,9 +982,23 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
+@@ -1011,9 +1105,23 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
  	numberofelements += objectproplist_element(ctx, buffer, &ofs, maxsize, MTP_PROPERTY_PROTECTION_STATUS, handle, &tmp_dword[0],prop_code);
  
  	numberofelements += objectproplist_element(ctx, buffer, &ofs, maxsize, MTP_PROPERTY_OBJECT_FILE_NAME, handle, entry->name,prop_code);
@@ -434,18 +428,16 @@ index a45c3e8..4071886 100644
 +
  	// Date Created (NR) "YYYYMMDDThhmmss.s"
  	set_default_date(&lt);
- 	t = entrystat.st_mtime;
-@@ -917,5 +1025,7 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
+ 	if (creation_time(path, &t) < 0)
+@@ -1043,5 +1151,6 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
  	{
  		PRINT_ERROR("build_objectproplist_dataset : second dword modified ! Please report ! (0x%.8X)", tmp_dword[1] );
  	}
 +
-+	free(path);
  	return ofs;
  }
 diff --git a/src/y2_tags.c b/src/y2_tags.c
 new file mode 100644
-index 0000000..b4594a5
 --- /dev/null
 +++ b/src/y2_tags.c
 @@ -0,0 +1,326 @@

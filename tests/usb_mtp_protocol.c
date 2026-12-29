@@ -9,6 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <poll.h>
 #include <time.h>
 #include "mtp.h"
@@ -182,11 +183,27 @@ int main(int argc, char **argv)
             assert(send_file_data(&ctx,entry,0,6)==6);
             unsigned char result[18]={0}; assert(read(output[0],result,sizeof result)==sizeof result);
             assert(!memcmp(result+sizeof(MTP_PACKET_HEADER),"abcdef",6));
-            /* Concurrent local truncation is an incomplete transfer, never
-             * zero-filled/stale bytes with an OK response. */
+            /* A file changed since it was listed is sent as it is now: its header names the real
+             * size, never zero-filled/stale bytes. */
             file=open(path,O_TRUNC|O_WRONLY); assert(file>=0); close(file);
-            assert(send_file_data(&ctx,entry,0,6)<0);
-            close(output[0]); close(output[1]);
+            assert(send_file_data(&ctx,entry,0,6)==0);
+            assert(read(output[0],result,sizeof result)==sizeof(MTP_PACKET_HEADER));
+            assert(((MTP_PACKET_HEADER *)result)->length==sizeof(MTP_PACKET_HEADER));
+            /* Truncation while it is being sent is an incomplete transfer. */
+            file=open(path,O_WRONLY); assert(file>=0 && !ftruncate(file,4<<20));
+            pid_t host=fork(); assert(host>=0);
+            if(!host) {
+                static char sink[65536];
+                close(output[1]);
+                if(read(output[0],sink,sizeof sink)<=0 || ftruncate(file,0)) _exit(1);
+                while(read(output[0],sink,sizeof sink)>0) {}
+                _exit(0);
+            }
+            assert(send_file_data(&ctx,entry,0,4<<20)<0);
+            close(file); close(output[1]); output[1]=-1;
+            int host_status; assert(waitpid(host,&host_status,0)==host && !host_status);
+            file=open(path,O_TRUNC|O_WRONLY); assert(file>=0); close(file);
+            close(output[0]);
         } else assert(access(path,F_OK));
         if(iteration==3) { ctx.fs_db=init_fs_db(&ctx); assert(alloc_root_entry(ctx.fs_db,store)); }
     }
@@ -281,9 +298,9 @@ int main(int argc, char **argv)
     }
     /* #61: an unread event never holds up requests. The interrupt endpoint is
      * a pipe whose buffer is full, a host that does not read events (KDE's MTP
-     * daemon while it sets up): pushing them under inotify_mutex, as the
-     * storage mount/unmount commands do, returns at once and leaves the mutex
-     * free; once the host reads, the newest events arrive in order. */
+     * daemon while it sets up): pushing them, as the storage mount/unmount
+     * commands do (since 2.0.0 without holding inotify_mutex, which the push
+     * takes itself), returns at once and leaves the mutex free; once the host reads, the newest events arrive in order. */
     {
         int events[2]; assert(!pipe(events));
         int flags=fcntl(events[1],F_GETFL); assert(!fcntl(events[1],F_SETFL,flags|O_NONBLOCK));
@@ -293,9 +310,7 @@ int main(int argc, char **argv)
         assert(!fcntl(events[1],F_SETFL,flags));
         usb.ep_handles[EP_DESCRIPTOR_INT_IN]=events[1]; usb.stop=0; ctx.cancel_req=0;
         struct timespec start, end; clock_gettime(CLOCK_MONOTONIC,&start);
-        assert(!pthread_mutex_lock(&ctx.inotify_mutex));
         for(uint32_t i=0;i<20;i++) assert(mtp_push_event(&ctx,MTP_EVENT_STORE_ADDED,1,&i)==16);
-        assert(!pthread_mutex_unlock(&ctx.inotify_mutex));
         clock_gettime(CLOCK_MONOTONIC,&end);
         assert(end.tv_sec-start.tv_sec<1);                       /* nothing waited for the host */
         assert(!pthread_mutex_trylock(&ctx.inotify_mutex)); pthread_mutex_unlock(&ctx.inotify_mutex);

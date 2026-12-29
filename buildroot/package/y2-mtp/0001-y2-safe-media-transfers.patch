@@ -2,7 +2,6 @@ From: Y2Linux maintainers
 Subject: [PATCH] Constrain MTP to safe media and commit complete uploads atomically
 
 diff --git a/inc/fs_handles_db.h b/inc/fs_handles_db.h
-index d2cf59e..4b07cea 100644
 --- a/inc/fs_handles_db.h
 +++ b/inc/fs_handles_db.h
 @@ -28,6 +28,7 @@
@@ -22,7 +21,6 @@ index d2cf59e..4b07cea 100644
  	int watch_descriptor;
  
 diff --git a/inc/usb_gadget.h b/inc/usb_gadget.h
-index a8082be..502be42 100644
 --- a/inc/usb_gadget.h
 +++ b/inc/usb_gadget.h
 @@ -118,6 +118,10 @@ typedef struct _usb_ffs_cfg
@@ -49,7 +47,6 @@ index a8082be..502be42 100644
  
  typedef struct _ffs_strings
 diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
-index 02b1608..1c3bbbb 100644
 --- a/src/fs_handles_db.c
 +++ b/src/fs_handles_db.c
 @@ -55,7 +55,7 @@ int fs_remove_tree( char *folder )
@@ -100,7 +97,7 @@ index 02b1608..1c3bbbb 100644
  	{
  		if ( S_ISDIR ( fileStat.st_mode ) )
  			fileinfo->isdirectory = 1;
-@@ -155,7 +157,7 @@ DIR * fs_find_first_file(char *folder, filefoundinfo* fileinfo)
+@@ -155,11 +157,14 @@ DIR * fs_find_first_file(char *folder, filefoundinfo* fileinfo)
  	DIR * dir;
  	char * tmpstr;
  
@@ -109,8 +106,15 @@ index 02b1608..1c3bbbb 100644
  	if( dir )
  	{
  		while ((d = readdir (dir)) != NULL)
-@@ -265,7 +267,7 @@ void deinit_fs_db(fs_handles_db * fsh)
- 			}
+ 		{
++			if( !strcmp(d->d_name,".") || !strcmp(d->d_name,"..") )
++				continue; // Not entries; ".." is outside of the pinned root
++
+ 			tmpstr = malloc (strlen(folder) + strlen(d->d_name) + 4 );
+ 			if( tmpstr )
+ 			{
+@@ -268,7 +273,7 @@ void deinit_fs_db(fs_handles_db * fsh)
+ 			free(fsh->hash_table_by_handle[i].entries);
  		}
  
 -		entry_close(fsh, fsh->entry_list);
@@ -118,7 +122,7 @@ index 02b1608..1c3bbbb 100644
  
  		// Free pool memory
  		fs_entry_pool_block *current = fsh->pool_head;
-@@ -309,6 +311,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
+@@ -312,6 +317,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
  
  	entry = &db->pool_head->entries[--db->pool_free_count];
  	memset(entry, 0, sizeof(fs_entry));
@@ -126,7 +130,7 @@ index 02b1608..1c3bbbb 100644
  
  	entry->handle = db->next_handle;
  	db->next_handle++;
-@@ -319,6 +322,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
+@@ -322,6 +328,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
  	if( !entry->name )
  	{
  		memset(entry, 0, sizeof(fs_entry));
@@ -134,7 +138,7 @@ index 02b1608..1c3bbbb 100644
  		db->pool_free_count++;
  		db->next_handle--;
  
-@@ -361,6 +365,7 @@ fs_entry * alloc_root_entry(fs_handles_db * db, uint32_t storage_id)
+@@ -365,6 +372,7 @@ fs_entry * alloc_root_entry(fs_handles_db * db, uint32_t storage_id)
  
  	entry = &db->pool_head->entries[--db->pool_free_count];
  	memset(entry, 0, sizeof(fs_entry));
@@ -142,44 +146,28 @@ index 02b1608..1c3bbbb 100644
  
  	entry->handle = 0x00000000;
  	entry->parent = 0x00000000;
-@@ -450,7 +455,7 @@ int scan_and_add_folder(fs_handles_db * db, char * base, uint32_t parent, uint32
- 
+@@ -456,7 +464,7 @@ int scan_and_add_folder(fs_handles_db * db, char * base, uint32_t parent, uint32
+ 			// No path : symbolic link to a file located outside of the storage.
+ 			ret = -1;
  			if(path)
- 			{
 -				ret = stat64(path, &entrystat);
 +				ret = y2_stat(path, &entrystat);
- 				if(ret)
- 				{
- 					PRINT_DEBUG("scan_and_add_folder : discard entry %s - stat error", path);
-@@ -693,7 +698,8 @@ char * build_full_path(fs_handles_db * db,char * root_path,fs_entry * entry)
  
- 		free(full_path);
- 
--		if( strncmp(root_path, retpath, root_path_len ) )
-+		if( !retpath || strncmp(root_path, retpath, root_path_len ) ||
-+		    (retpath[root_path_len] && retpath[root_path_len] != '/') )
- 		{
- 			// Different Storage root path ! System path traversal attempt ?
- 			PRINT_ERROR("build_full_path : Storage root folder mismatch !");
-@@ -718,7 +724,7 @@ int entry_open(fs_handles_db * db, fs_entry * entry, int flags, mode_t mode)
- {
- 	char * full_path;
- 
--	if (entry->file_descriptor > 0)
-+	if (entry->file_descriptor >= 0)
- 		return entry->file_descriptor;
- 
- 	full_path = build_full_path(db,mtp_get_storage_root(db->mtp_ctx, entry->storage_id), entry);
-@@ -726,7 +732,7 @@ int entry_open(fs_handles_db * db, fs_entry * entry, int flags, mode_t mode)
+ 			if(ret)
+ 			{
+@@ -827,10 +835,7 @@ int entry_open(fs_handles_db * db, fs_entry * entry, int flags, mode_t mode)
  	{
  		if(!set_storage_giduid(db->mtp_ctx, entry->storage_id))
  		{
--			entry->file_descriptor = open(full_path, flags, mode);
+-			// full_path is already resolved : a remaining link is a dangling or a just swapped one.
+-			// O_NONBLOCK : no effect on the regular files, never block on a just swapped pipe.
+-			if( !is_special_file(full_path) )
+-				entry->file_descriptor = open(full_path, flags | O_NOFOLLOW | O_NONBLOCK, mode);
 +			entry->file_descriptor = y2_open(full_path, flags, mode);
  		}
  
  		restore_giduid(db->mtp_ctx);
-@@ -763,6 +769,7 @@ void entry_close(fs_handles_db * db, fs_entry * entry)
+@@ -867,6 +872,7 @@ void entry_close(fs_handles_db * db, fs_entry * entry)
  	if(!entry || !db)
  		return;
  
@@ -188,26 +176,19 @@ index 02b1608..1c3bbbb 100644
  	{
  		if (((mtp_ctx *)db->mtp_ctx)->sync_when_close)
 diff --git a/src/mtp.c b/src/mtp.c
-index 97b8b6c..523e697 100644
 --- a/src/mtp.c
 +++ b/src/mtp.c
-@@ -31,6 +31,7 @@
- #include <fcntl.h>
- #include <stdio.h>
- #include <limits.h>
-+#include <errno.h>
- #include <stdlib.h>
- #include <string.h>
- 
-@@ -205,7 +206,6 @@ int parse_incoming_dataset(mtp_ctx * ctx,void * datain,int size,uint32_t * newha
- 	uint32_t storage_flags;
+@@ -217,9 +217,7 @@ int parse_incoming_dataset(mtp_ctx * ctx,void * datain,int size,uint32_t * newha
+ 	uint32_t response_code;
  	int i,ret_code,ret;
  	fs_entry * entry;
 -	int file;
  	filefoundinfo tmp_file_entry;
+-	char * real_path;
  
  	ret_code = MTP_RESPONSE_GENERAL_ERROR;
-@@ -294,7 +294,7 @@ int parse_incoming_dataset(mtp_ctx * ctx,void * datain,int size,uint32_t * newha
+ 
+@@ -314,7 +312,7 @@ int parse_incoming_dataset(mtp_ctx * ctx,void * datain,int size,uint32_t * newha
  
  							if(!set_storage_giduid(ctx, entry->storage_id))
  							{
@@ -216,7 +197,7 @@ index 97b8b6c..523e697 100644
  							}
  
  							restore_giduid(ctx);
-@@ -390,33 +390,16 @@ int parse_incoming_dataset(mtp_ctx * ctx,void * datain,int size,uint32_t * newha
+@@ -419,42 +417,16 @@ int parse_incoming_dataset(mtp_ctx * ctx,void * datain,int size,uint32_t * newha
  							strcpy(tmp_file_entry.filename,tmp_str);
  							tmp_file_entry.size = objectsize;
  
@@ -224,9 +205,18 @@ index 97b8b6c..523e697 100644
 -
 -							if(!set_storage_giduid(ctx, storage_id))
 -							{
--								file = open(tmp_path,
--										O_WRONLY | O_CREAT | O_TRUNC | O_LARGEFILE,
--										S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
+-								// The name may be an existing symbolic link : never write outside of the storage through it.
+-								// (A dangling link can't be resolved and is rejected by O_NOFOLLOW)
+-								real_path = realpath(tmp_path, NULL);
+-
+-								if( !real_path || ( is_path_in_storage(ctx->fs_db, mtp_get_storage_root(ctx, storage_id), real_path, storage_id) && !is_special_file(real_path) ) )
+-								{
+-									file = open(real_path ? real_path : tmp_path,
+-											O_WRONLY | O_CREAT | O_TRUNC | O_LARGEFILE | O_NOFOLLOW | O_NONBLOCK,
+-											S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
+-								}
+-
+-								free(real_path);
 -							}
 -
 -							restore_giduid(ctx);
@@ -260,7 +250,7 @@ index 97b8b6c..523e697 100644
  
  							free(tmp_path);
  						}
-@@ -591,10 +574,13 @@ int process_in_packet(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int raws
+@@ -693,10 +665,13 @@ int process_in_packet(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int raws
  			response_code = mtp_op_SendObjectInfo(ctx,mtp_packet_hdr,&size,(uint32_t*)&params,&params_size);
  		break;
  
@@ -277,7 +267,7 @@ index 97b8b6c..523e697 100644
  
  		case MTP_OPERATION_DELETE_OBJECT:
  			response_code = mtp_op_DeleteObject(ctx,mtp_packet_hdr,&size,(uint32_t*)&params,&params_size);
-@@ -625,15 +611,15 @@ int process_in_packet(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int raws
+@@ -727,15 +702,15 @@ int process_in_packet(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int raws
  		break;
  
  		case MTP_OPERATION_BEGIN_EDIT_OBJECT:
@@ -299,26 +289,44 @@ index 97b8b6c..523e697 100644
  
  		default:
 diff --git a/src/mtp_operations/mtp_op_sendobject.c b/src/mtp_operations/mtp_op_sendobject.c
-index 08f6848..9c7343e 100644
 --- a/src/mtp_operations/mtp_op_sendobject.c
 +++ b/src/mtp_operations/mtp_op_sendobject.c
-@@ -32,6 +32,7 @@
- #include <pthread.h>
- #include <stdio.h>
- #include <sys/stat.h>
-+#include <errno.h>
- 
- #include "logs_out.h"
- 
-@@ -42,159 +43,68 @@
+@@ -43,208 +43,71 @@
  
  #include "usb_gadget_fct.h"
  
--uint32_t mtp_op_SendObject(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int * size,uint32_t * ret_params, int * ret_params_size)
+-// Write the whole buffer. Returns 0 on success or the errno value on failure.
+-static int write_file_data(mtp_ctx * ctx, int file, const unsigned char * buffer, int size)
 +/* A failed, short or cancelled USB copy never becomes a library object. */
 +uint32_t mtp_op_SendObject(mtp_ctx *ctx, MTP_PACKET_HEADER *hdr, int *size,
 +                         uint32_t *params, int *params_size)
  {
+-	ssize_t ret;
+-
+-	while( size > 0 )
+-	{
+-		ret = write(file, buffer, size);
+-		if( ret < 0 )
+-		{
+-			// Retry if interrupted, unless this is a transfer cancel request.
+-			if( errno == EINTR && !ctx->cancel_req )
+-				continue;
+-
+-			return errno;
+-		}
+-
+-		if( !ret )
+-			return EIO;
+-
+-		buffer += ret;
+-		size -= ret;
+-	}
+-
+-	return 0;
+-}
+-
+-uint32_t mtp_op_SendObject(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, int * size,uint32_t * ret_params, int * ret_params_size)
+-{
 -	uint32_t response_code;
 -	fs_entry * entry;
 -	unsigned char * tmp_ptr;
@@ -326,6 +334,7 @@ index 08f6848..9c7343e 100644
 -	int flags;
 -	mode_t mode;
 -	int sz;
+-	int write_err;
 -
 -	if(!ctx->fs_db)
 -		return MTP_RESPONSE_SESSION_NOT_OPEN;
@@ -376,7 +385,10 @@ index 08f6848..9c7343e 100644
 -					{
 -						ctx->transferring_file_data = 1;
 -
--						lseek64(file, ctx->SendObjInfoOffset, SEEK_SET);
+-						write_err = 0;
+-
+-						if( lseek64(file, ctx->SendObjInfoOffset, SEEK_SET) < 0 )
+-							write_err = errno;
 -
 -						sz = *size - sizeof(MTP_PACKET_HEADER);
 -						tmp_ptr = ((unsigned char*)mtp_packet_hdr) ;
@@ -384,10 +396,8 @@ index 08f6848..9c7343e 100644
 -
 -						if(sz > 0)
 -						{
--							if( write(file, tmp_ptr, sz) != sz)
--							{
--								// TODO : Handle this error case properly
--							}
+-							if( !write_err )
+-								write_err = write_file_data(ctx, file, tmp_ptr, sz);
 -
 -							ctx->SendObjInfoSize -= sz;
 -						}
@@ -409,10 +419,9 @@ index 08f6848..9c7343e 100644
 -
 -							if( sz >= 0 )
 -							{
--								if( write(file, tmp_ptr, sz) != sz)
--								{
--									// TODO : Handle this error case properly
--								}
+-								// After a write error, keep receiving the data to stay in sync with the host.
+-								if( !write_err )
+-									write_err = write_file_data(ctx, file, tmp_ptr, sz);
 -
 -								ctx->SendObjInfoSize -= sz;
 -							}
@@ -421,6 +430,9 @@ index 08f6848..9c7343e 100644
 -						entry->size = lseek64(file, 0, SEEK_END);
 -
 -						ctx->transferring_file_data = 0;
+-
+-						// All the data are read.
+-						*size = 0;
 -
 -						if( mtp_packet_hdr->code != MTP_OPERATION_SEND_PARTIAL_OBJECT )
 -							entry_close(ctx->fs_db, entry);
@@ -434,7 +446,25 @@ index 08f6848..9c7343e 100644
 -							return MTP_RESPONSE_NO_RESPONSE;
 -						}
 -
--						response_code = MTP_RESPONSE_OK;
+-						if( write_err )
+-						{
+-							PRINT_ERROR("MTP_OPERATION_SEND_OBJECT : File write error (%d) !", write_err);
+-
+-							response_code = posix_to_mtp_errcode(write_err);
+-						}
+-						else if( sz < 0 )
+-						{
+-							PRINT_ERROR("MTP_OPERATION_SEND_OBJECT : USB read error !");
+-
+-							response_code = MTP_RESPONSE_INCOMPLETE_TRANSFER;
+-						}
+-						else
+-						{
+-							// Transfer done. On failure the handle is kept to let the host retry.
+-							ctx->SendObjInfoHandle = 0xFFFFFFFF;
+-
+-							response_code = MTP_RESPONSE_OK;
+-						}
 -					}
 -				}
 -				else
@@ -503,6 +533,7 @@ index 08f6848..9c7343e 100644
 +        }
 +        first = 0;
 +        length = read_usb(ctx->usb_ctx, ctx->rdbuffer2, ctx->usb_rd_buffer_max_size);
++        *size = length; /* after a failure the caller drops the rest of the data phase */
 +        data = ctx->rdbuffer2;
 +    }
 +    /* Consume the protocol's ZLP when the final data container is exactly a
@@ -515,6 +546,8 @@ index 08f6848..9c7343e 100644
 +    entry->y2_upload = NULL;
 +    if (y2_upload_finish(upload)) goto abort;
 +    entry->size = received;
++    ctx->SendObjInfoHandle = 0xFFFFFFFF;
++    *size = 0; /* the whole data phase was read */
 +    response = MTP_RESPONSE_OK;
 +    goto done;
 +abort:
@@ -534,7 +567,6 @@ index 08f6848..9c7343e 100644
 +    return response;
  }
 diff --git a/src/mtp_operations/mtp_op_sendobjectinfo.c b/src/mtp_operations/mtp_op_sendobjectinfo.c
-index fbe6ca2..0cf1b07 100644
 --- a/src/mtp_operations/mtp_op_sendobjectinfo.c
 +++ b/src/mtp_operations/mtp_op_sendobjectinfo.c
 @@ -59,7 +59,16 @@ uint32_t mtp_op_SendObjectInfo(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr,
@@ -553,38 +585,66 @@ index fbe6ca2..0cf1b07 100644
 +    }
 +    new_handle = 0xFFFFFFFF;
  
- 	response_code = parse_incoming_dataset(ctx,ctx->rdbuffer2,sz,&new_handle,parent_handle,storageid);
- 	if( response_code == MTP_RESPONSE_OK )
+ 	// Forget the previous object : if this request fails, a following SendObject must not overwrite it.
+ 	ctx->SendObjInfoHandle = 0xFFFFFFFF;
 diff --git a/src/mtp_operations/mtp_ops_helpers.c b/src/mtp_operations/mtp_ops_helpers.c
-index 5ba6e2e..4e7d686 100644
 --- a/src/mtp_operations/mtp_ops_helpers.c
 +++ b/src/mtp_operations/mtp_ops_helpers.c
-@@ -25,7 +25,10 @@
+@@ -25,7 +25,9 @@
  
  #include "buildconf.h"
  
 +#include <unistd.h>
  #include <fcntl.h>
 +#include <errno.h>
-+#include <sys/stat.h>
  #include <inttypes.h>
  #include <pthread.h>
  #include <stdlib.h>
-@@ -41,165 +44,44 @@
+@@ -42,202 +44,48 @@
  
  #include "logs_out.h"
  
--mtp_size send_file_data( mtp_ctx * ctx, fs_entry * entry,mtp_offset offset, mtp_size maxsize )
+-// Load a page of the file into the read buffer. "needed" is the number of bytes that will be used.
+-// The missing bytes are zeroed : the buffer may still contain the data of another file.
+-// Returns 0 on success, -1 if some data are missing (file truncated or read error).
+-static int load_file_page( mtp_ctx * ctx, fs_entry * entry, mtp_offset page_offset, mtp_size needed )
 +/* Pin one complete inode. Check every read/write; never transmit stale cache
 + * bytes after a local truncation, or acknowledge a short USB IN transfer. */
 +mtp_size send_file_data(mtp_ctx *ctx, fs_entry *entry, mtp_offset offset, mtp_size maxsize)
  {
+-	int total,ret;
+-
+-	if( needed > ctx->read_file_buffer_size )
+-		needed = ctx->read_file_buffer_size;
+-
+-	total = 0;
+-	while( total < needed )
+-	{
+-		ret = entry_read(ctx->fs_db, entry, &ctx->read_file_buffer[total], page_offset + total, ctx->read_file_buffer_size - total);
+-		if( ret <= 0 )
+-			break;
+-
+-		total += ret;
+-	}
+-
+-	if( total < needed )
+-	{
+-		memset(&ctx->read_file_buffer[total], 0, needed - total);
+-		return -1;
+-	}
+-
+-	return 0;
+-}
+-
+-mtp_size send_file_data( mtp_ctx * ctx, fs_entry * entry,mtp_offset offset, mtp_size maxsize )
+-{
 -	mtp_size actualsize;
 -	mtp_size j;
 -	int ofs;
 -	mtp_size blocksize;
 -	mtp_size ContainerLength;
--	int file,bytes_read;
+-	int file,data_missing;
+-	struct stat64 filestat;
 -	mtp_offset buf_index;
 -	int io_buffer_index;
 -	int first_part_size;
@@ -594,7 +654,7 @@ index 5ba6e2e..4e7d686 100644
 -	{
 -		ctx->read_file_buffer = malloc( ctx->read_file_buffer_size );
 -		if(!ctx->read_file_buffer)
--			return 0;
+-			return -1;
 -
 -		memset(ctx->read_file_buffer, 0, ctx->read_file_buffer_size);
 -	}
@@ -602,14 +662,28 @@ index 5ba6e2e..4e7d686 100644
 -	usb_buffer_ptr = NULL;
 -
 -	buf_index = -1;
+-	data_missing = 0;
 -
--	if( offset >= entry->size )
+-	file = entry_open(ctx->fs_db, entry, O_RDONLY | O_LARGEFILE, 0);
+-	if( file == -1 )
+-		return -1;
+-
+-	// The size known by the database may be outdated.
+-	if( fstat64(file, &filestat) || S_ISDIR(filestat.st_mode) )
+-	{
+-		entry_close( ctx->fs_db, entry );
+-		return -1;
+-	}
+-
+-	entry->size = filestat.st_size;
+-
+-	if( offset < 0 || offset >= entry->size )
 -	{
 -		actualsize = 0;
 -	}
 -	else
 -	{
--		if( offset + maxsize > entry->size )
+-		if( maxsize > entry->size - offset )
 -			actualsize = entry->size - offset;
 -		else
 -			actualsize = maxsize;
@@ -626,121 +700,118 @@ index 5ba6e2e..4e7d686 100644
 -
 -	PRINT_DEBUG("send_file_data : Offset 0x%"SIZEHEX" - Maxsize 0x%"SIZEHEX" - Size 0x%"SIZEHEX" - ActualSize 0x%"SIZEHEX, offset,maxsize,entry->size,actualsize);
 -
--	file = entry_open(ctx->fs_db, entry, O_RDONLY | O_LARGEFILE, 0);
--	if( file != -1 )
+-	ctx->transferring_file_data = 1;
+-
+-	j = 0;
+-	do
 -	{
--		ctx->transferring_file_data = 1;
+-		if((j + ((mtp_size)(ctx->usb_wr_buffer_max_size) - ofs)) < actualsize)
+-			blocksize = ((mtp_size)(ctx->usb_wr_buffer_max_size) - ofs);
+-		else
+-			blocksize = actualsize - j;
 -
--		j = 0;
--		do
+-		// Is the target page loaded ? (Nothing to load for an empty answer)
+-		if( blocksize && buf_index != ((offset + j) & ~((mtp_offset)(ctx->read_file_buffer_size-1))) )
 -		{
--			if((j + ((mtp_size)(ctx->usb_wr_buffer_max_size) - ofs)) < actualsize)
--				blocksize = ((mtp_size)(ctx->usb_wr_buffer_max_size) - ofs);
--			else
--				blocksize = actualsize - j;
+-			buf_index = ((offset + j) & ~((mtp_offset)(ctx->read_file_buffer_size-1)));
 -
--			// Is the target page loaded ?
--			if( buf_index != ((offset + j) & ~((mtp_offset)(ctx->read_file_buffer_size-1))) )
+-			// On error continue with zeros : the length is already announced to the host.
+-			if( load_file_page(ctx, entry, buf_index, offset + actualsize - buf_index) )
+-				data_missing = 1;
+-		}
+-
+-		io_buffer_index = (offset + j) & (mtp_offset)(ctx->read_file_buffer_size-1);
+-
+-		// Is a new page needed ?
+-		if( io_buffer_index + blocksize < ctx->read_file_buffer_size )
+-		{
+-			// No, just use the io buffer
+-
+-			if( !ofs )
 -			{
--				bytes_read = entry_read(ctx->fs_db, entry, ctx->read_file_buffer, ((offset + j) & ~((mtp_offset)(ctx->read_file_buffer_size-1))) , (mtp_size)ctx->read_file_buffer_size);
--				if( bytes_read < 0 )
--				{
--					entry_close( ctx->fs_db, entry );
--					return -1;
--				}
--
--				buf_index = ((offset + j) & ~((mtp_offset)(ctx->read_file_buffer_size-1)));
--			}
--
--			io_buffer_index = (offset + j) & (mtp_offset)(ctx->read_file_buffer_size-1);
--
--			// Is a new page needed ?
--			if( io_buffer_index + blocksize < ctx->read_file_buffer_size )
--			{
--				// No, just use the io buffer
--
--				if( !ofs )
--				{
--					// Use the I/O buffer directly
--					usb_buffer_ptr = (unsigned char *)&ctx->read_file_buffer[io_buffer_index];
--				}
--				else
--				{
--					memcpy(&ctx->wrbuffer[ofs], &ctx->read_file_buffer[io_buffer_index], blocksize );
--					usb_buffer_ptr = (unsigned char *)&ctx->wrbuffer[0];
--				}
+-				// Use the I/O buffer directly
+-				usb_buffer_ptr = (unsigned char *)&ctx->read_file_buffer[io_buffer_index];
 -			}
 -			else
 -			{
--				// Yes, new page needed. Get the first part in the io buffer and the load a new page to get the remaining data.
--				first_part_size = blocksize - ( ( io_buffer_index + blocksize ) - (mtp_size)ctx->read_file_buffer_size);
--
--				memcpy(&ctx->wrbuffer[ofs], &ctx->read_file_buffer[io_buffer_index], first_part_size  );
--
--				buf_index += (mtp_offset)ctx->read_file_buffer_size;
--				bytes_read = entry_read(ctx->fs_db, entry, ctx->read_file_buffer, buf_index , ctx->read_file_buffer_size);
--				if( bytes_read < 0 )
--				{
--					entry_close( ctx->fs_db, entry );
--					return -1;
--				}
--
--				memcpy(&ctx->wrbuffer[ofs + first_part_size], &ctx->read_file_buffer[0], blocksize - first_part_size );
--
+-				memcpy(&ctx->wrbuffer[ofs], &ctx->read_file_buffer[io_buffer_index], blocksize );
 -				usb_buffer_ptr = (unsigned char *)&ctx->wrbuffer[0];
 -			}
--
--			j   += blocksize;
--			ofs += blocksize;
--
--			PRINT_DEBUG("---> 0x%"SIZEHEX" (0x%X)",j,ofs);
--
--			if( !ctx->cancel_req )
--			{
--
--				write_usb(ctx->usb_ctx, EP_DESCRIPTOR_IN, usb_buffer_ptr, ofs);
--
--			}
--
--			ofs = 0;
--
--		}while( j < actualsize && !ctx->cancel_req );
--
--		ctx->transferring_file_data = 0;
--
--		entry_close( ctx->fs_db, entry );
--
--		if( !pthread_mutex_lock( &ctx->cancel_mutex ) )
--		{	
--			if( ctx->cancel_req )
--			{
--				PRINT_DEBUG("send_file_data : Cancelled ! Aborted...");
--
--				// Force a ZLP
--				//check_and_send_USB_ZLP(ctx , ctx->max_packet_size );
--
--				actualsize = -2;
--				ctx->cancel_req = 0;
--			}
--			else
--			{
--				PRINT_DEBUG("send_file_data : Full transfer done !");
--
--				check_and_send_USB_ZLP(ctx , sizeof(MTP_PACKET_HEADER) + actualsize );
--			}
--
--			pthread_mutex_unlock( &ctx->cancel_mutex );
 -		}
+-		else
+-		{
+-			// Yes, new page needed. Get the first part in the io buffer and the load a new page to get the remaining data.
+-			first_part_size = blocksize - ( ( io_buffer_index + blocksize ) - (mtp_size)ctx->read_file_buffer_size);
+-
+-			memcpy(&ctx->wrbuffer[ofs], &ctx->read_file_buffer[io_buffer_index], first_part_size  );
+-
+-			buf_index += (mtp_offset)ctx->read_file_buffer_size;
+-			if( load_file_page(ctx, entry, buf_index, offset + actualsize - buf_index) )
+-				data_missing = 1;
+-
+-			memcpy(&ctx->wrbuffer[ofs + first_part_size], &ctx->read_file_buffer[0], blocksize - first_part_size );
+-
+-			usb_buffer_ptr = (unsigned char *)&ctx->wrbuffer[0];
+-		}
+-
+-		j   += blocksize;
+-		ofs += blocksize;
+-
+-		PRINT_DEBUG("---> 0x%"SIZEHEX" (0x%X)",j,ofs);
+-
+-		if( !ctx->cancel_req )
+-		{
+-
+-			write_usb(ctx->usb_ctx, EP_DESCRIPTOR_IN, usb_buffer_ptr, ofs);
+-
+-		}
+-
+-		ofs = 0;
+-
+-	}while( j < actualsize && !ctx->cancel_req );
+-
+-	ctx->transferring_file_data = 0;
+-
+-	entry_close( ctx->fs_db, entry );
+-
+-	if( !pthread_mutex_lock( &ctx->cancel_mutex ) )
+-	{
+-		if( ctx->cancel_req )
+-		{
+-			PRINT_DEBUG("send_file_data : Cancelled ! Aborted...");
+-
+-			// Force a ZLP
+-			//check_and_send_USB_ZLP(ctx , ctx->max_packet_size );
+-
+-			actualsize = -2;
+-			ctx->cancel_req = 0;
+-		}
+-		else
+-		{
+-			PRINT_DEBUG("send_file_data : Full transfer done !");
+-
+-			check_and_send_USB_ZLP(ctx , sizeof(MTP_PACKET_HEADER) + actualsize );
+-
+-			if( data_missing )
+-			{
+-				PRINT_ERROR("send_file_data : %s : file truncated or read error during the transfer !", entry->name);
+-				actualsize = -1;
+-			}
+-		}
+-
+-		pthread_mutex_unlock( &ctx->cancel_mutex );
 -	}
--	else
--		actualsize = -1;
 -
 -	return actualsize;
 +    int fd=entry_open(ctx->fs_db, entry, O_RDONLY|O_LARGEFILE, 0);
-+    if (fd<0 || offset<0 || maxsize<0) return -1;
++    if (fd<0) return -1;
 +    struct stat64 info;
 +    mtp_size result=-1, sent=0;
-+    if (fstat64(fd,&info) || offset>info.st_size || maxsize>info.st_size-offset) goto done;
++    if (fstat64(fd,&info) || !S_ISREG(info.st_mode) || offset<0 || maxsize<0) goto done;
++    /* The size known by the database may be outdated: the open file decides. */
++    entry->size=info.st_size;
++    if (offset>=info.st_size) maxsize=0;
++    else if (maxsize>info.st_size-offset) maxsize=info.st_size-offset;
 +    uint64_t length=(uint64_t)sizeof(MTP_PACKET_HEADER)+maxsize;
 +    poke32(ctx->wrbuffer,0,ctx->usb_wr_buffer_max_size,length>=UINT32_MAX ? UINT32_MAX : length);
 +    ctx->transferring_file_data=1;
@@ -772,8 +843,17 @@ index 5ba6e2e..4e7d686 100644
 +    return result;
  }
  
- int delete_tree(mtp_ctx * ctx,uint32_t handle)
-@@ -234,7 +116,7 @@ int delete_tree(mtp_ctx * ctx,uint32_t handle)
+ static int is_symlink(const char * path)
+@@ -303,7 +151,7 @@ int delete_db_tree(mtp_ctx * ctx, fs_entry * entry, int depth)
+ 				// File or symbolic link
+ 				if (path)
+ 				{
+-					if( remove(path) )
++					if( y2_remove(path) )
+ 						fcnt++;
+ 					else
+ 						entry_tmp->flags |= ENTRY_IS_DELETED;
+@@ -363,7 +211,7 @@ int delete_tree(mtp_ctx * ctx,uint32_t handle)
  			}
  			else
  			{
@@ -783,19 +863,45 @@ index 5ba6e2e..4e7d686 100644
  				{
  					entry->flags |= ENTRY_IS_DELETED;
 diff --git a/src/mtp_properties.c b/src/mtp_properties.c
-index e180a35..a45c3e8 100644
 --- a/src/mtp_properties.c
 +++ b/src/mtp_properties.c
-@@ -598,7 +598,7 @@ int setObjectPropValue(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, uint32_
+@@ -655,21 +655,6 @@ static char * getObjectPropFilename(MTP_PACKET_HEADER * mtp_packet_hdr)
+ 	return filename;
+ }
+ 
+-// Check if another file already uses the new path.
+-// The same file can be found if only the case of the name is changed on a case-insensitive file system.
+-static int is_path_already_used(const char * old_path, const char * new_path)
+-{
+-	struct stat64 old_stat,new_stat;
+-
+-	if( lstat64(new_path, &new_stat) )
+-		return errno != ENOENT;
+-
+-	if( lstat64(old_path, &old_stat) )
+-		return 1;
+-
+-	return old_stat.st_dev != new_stat.st_dev || old_stat.st_ino != new_stat.st_ino;
+-}
+-
+ int setObjectPropValue(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, uint32_t handle,uint32_t prop_code)
+ {
+ 	fs_entry * entry;
+@@ -726,10 +711,9 @@ int setObjectPropValue(mtp_ctx * ctx,MTP_PACKET_HEADER * mtp_packet_hdr, uint32_
  
  				if(!set_storage_giduid(ctx, entry->storage_id))
  				{
--					ret = rename(path, path2);
-+					ret = y2_rename(path, path2);
+-					// rename() silently replaces an existing file.
+-					already_used = is_path_already_used(path, path2);
+-					if( !already_used )
+-						ret = rename(path, path2);
++					// The name it already has : nothing to do, but not an error.
++					ret = strcmp(path, path2) ? y2_rename(path, path2) : 0;
++					already_used = ret && errno == EEXIST;
  				}
  				restore_giduid(ctx);
  
-@@ -849,7 +849,7 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
+@@ -988,7 +972,7 @@ int build_objectproplist_dataset(mtp_ctx * ctx, void * buffer, int maxsize,fs_en
  
  	if(path)
  	{
@@ -805,7 +911,6 @@ index e180a35..a45c3e8 100644
  
  	if(ret)
 diff --git a/src/mtp_support_def.c b/src/mtp_support_def.c
-index 32db8e3..35a5333 100644
 --- a/src/mtp_support_def.c
 +++ b/src/mtp_support_def.c
 @@ -54,11 +54,7 @@ const unsigned short supported_op[]=
@@ -822,7 +927,6 @@ index 32db8e3..35a5333 100644
  
  const int supported_op_size=sizeof(supported_op);
 diff --git a/src/umtprd.c b/src/umtprd.c
-index 93fb167..fdc4a61 100644
 --- a/src/umtprd.c
 +++ b/src/umtprd.c
 @@ -33,6 +33,7 @@
@@ -833,9 +937,9 @@ index 93fb167..fdc4a61 100644
  
  #ifdef SYSTEMD_NOTIFY
  #include <systemd/sd-login.h>
-@@ -94,6 +95,13 @@ static int main_thread(const char *conffile)
- 	}
- 
+@@ -103,7 +104,15 @@ static int main_thread(const char *conffile)
+ 	// The message queue thread is already running.
+ 	pthread_mutex_lock( &mtp_context->inotify_mutex );
  	mtp_load_config_file(mtp_context, conffile);
 +    int has_sd=0, has_internal=0;
 +    for (unsigned i=0; i<MAX_STORAGE_NB; i++) {
@@ -843,11 +947,13 @@ index 93fb167..fdc4a61 100644
 +        if (root && !strcmp(root, "/media/sd")) has_sd=1;
 +        if (root && !strcmp(root, "/media/internal/music")) has_internal=1;
 +    }
-+    if (y2_fs_init(has_internal ? "/media/internal/music" : NULL, has_sd ? "/media/sd" : NULL, "/run/y2/mtp-events.json")) return -3;
++    int rooted=y2_fs_init(has_internal ? "/media/internal/music" : NULL, has_sd ? "/media/sd" : NULL, "/run/y2/mtp-events.json");
+ 	pthread_mutex_unlock( &mtp_context->inotify_mutex );
++    if (rooted) return -3;
  
  	loop_continue = mtp_context->usb_cfg.loop_on_disconnect;
  
-@@ -168,6 +176,12 @@ int check_running()
+@@ -181,6 +190,12 @@ int check_running()
  
  int main(int argc, char *argv[])
  {
@@ -861,7 +967,6 @@ index 93fb167..fdc4a61 100644
  	int retcode = 0;
  	int already_running = check_running();
 diff --git a/src/usb_gadget.c b/src/usb_gadget.c
-index 74d9d2a..729f365 100644
 --- a/src/usb_gadget.c
 +++ b/src/usb_gadget.c
 @@ -237,7 +237,7 @@ void fill_ep_descriptor(mtp_ctx * ctx, usb_gadget * usbctx,struct usb_endpoint_d
@@ -873,7 +978,7 @@ index 74d9d2a..729f365 100644
  		desc->bInterval = 6;
  	}
  
-@@ -1029,7 +1029,16 @@ usb_gadget * init_usb_mtp_gadget(mtp_ctx * ctx)
+@@ -1092,7 +1092,16 @@ usb_gadget * init_usb_mtp_gadget(mtp_ctx * ctx)
  			usbctx->usb_ffs_config->magic = htole32(FUNCTIONFS_DESCRIPTORS_MAGIC);
  #else
  			usbctx->usb_ffs_config->magic = htole32(FUNCTIONFS_DESCRIPTORS_MAGIC_V2);

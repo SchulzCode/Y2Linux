@@ -1,7 +1,7 @@
 ################################################################################
 # File-level USB transfer. Upstream pin plus reviewed Y2 safety patch/helpers.
 ################################################################################
-Y2_MTP_VERSION = 2241a803c27f1fff7537cb9504befeb810b880d3
+Y2_MTP_VERSION = c79faa212108cce4909ab28dfafe6abca82d2d1c
 Y2_MTP_SITE = $(call github,viveris,uMTP-Responder,$(Y2_MTP_VERSION))
 Y2_MTP_SOURCE = y2-mtp-$(Y2_MTP_VERSION).tar.gz
 Y2_MTP_SITE_METHOD = wget
