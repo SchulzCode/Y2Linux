@@ -1,8 +1,7 @@
 # Initial Linux RAM policy
 
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 > DEV-01 supersedes D08 for the owner-authorized integrated development candidate.
 > See [practical RAM reconciliation](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/development-memory.md) for the built 992 MiB

@@ -1,8 +1,7 @@
 # M4 end-user power completion
 
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 ## POWER-03 correction of observed failures — 2026-09-15
 

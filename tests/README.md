@@ -5,7 +5,7 @@
 | Before every commit | `tools/development/platform-gate.sh` | Must print `GATE OK`. Rust tests, formatting, clippy, code quality, record compatibility, contract with Reborn, host tests |
 | Host tests alone | `tools/development/host-tests.sh` | The same module list as the release check, on your computer |
 | Release check | `tools/production/tests.sh`, run through `tools/build/run.py` ([building](../docs/BUILDING.md)) | In the locked container, without network or access to a player |
-| One module | `python3 -m unittest tests.test_filesystems -v` | From the repository root |
+| One module | `PYTHONPATH=.:tests python3 -m unittest tests.test_filesystems -v` | From the repository root |
 | Documentation | `python3 tools/development/check-docs.py` | Links, headings and catalogs of both repositories |
 
 - The release check runs the modules listed in `tools/production/tests.sh`. Add a new test there when it guards what ships;

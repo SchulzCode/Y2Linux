@@ -1,8 +1,7 @@
 # Production stock eMMC address compatibility
 
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 2026-09-13, entry `d7ee4f2`; physical Storage05 BOOTIMG
 `2af64e0fe0831a038ea681e82b93209bb21360995772a54699b7f0ef6be22efa`.

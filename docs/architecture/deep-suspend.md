@@ -90,12 +90,11 @@ USB cable, Power key, RTC alarm (via PMIC EINT), battery events. The software US
 source (`no_wakeup_source`). The vendor mask additionally includes `CONN_WDT`, `CCIF_MD` and `CONN`; the modem and
 connectivity cores are off in this product.
 
-## Production diagnostics (keep) and development-only (remove at production)
+## Production diagnostics (keep) and development-only
 
 Keep: retained stage/ring, last wake reason (`/sys/firmware/y2_pm/state`), suspend/resume/abort counters
-(`/sys/firmware/y2_spm`), the RGU backstop, product receipts. Development-only and slated for removal in the
-production pass: the `WAIT`/`LOCK` ring phases and `dpm_stall` sampler (04), `/sys/firmware/y2_infra/diff` register
-dump, the suspend probe tools, external observer modules. See the POWER-FINAL-06 acceptance list.
+(`/sys/firmware/y2_spm`), the RGU backstop, product receipts. Only for development: the `WAIT`/`LOCK` ring phases and `dpm_stall` sampler (04), `/sys/firmware/y2_infra/diff` register
+dump, the suspend probe tools, external observer modules.
 
 ## Remaining hardware limits
 

@@ -1,8 +1,7 @@
 # Y2 donor audit and Linux 6.18 integration decision
 
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 > 2026-09-10: [additional reverse-engineering audit](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/reverse-engineering-audit.md)
 > supplies experiment history and selected captures for this exact donor.
