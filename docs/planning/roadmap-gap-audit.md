@@ -65,6 +65,21 @@ network gadget. Those need a player: screen off and on, sleep and wake, USB netw
 **Gate decision.** Source work, a test build and its installation on the owner's player are admitted. Publishing needs the
 owner's word. Milestones stay as they are.
 
+**On the player, 2026-12-29** (1.0.0-beta.10.2, build 354, sequence 25900; Y2Linux `2d79136d`, Reborn `4cca827c`; ST7701S
+panel). Update installed and Acknowledged; health as on 10.1; no new kernel warning.
+
+| Check | Result |
+|---|---|
+| USB file transfer | every file operation passes; 64 MiB 16.0 MB/s to the player, 37.8 MB/s back (10.1: 14.5 and 37.6); SSH 22 MB/s as before |
+| Playback, wired output | MP3, FLAC up to 96 kHz, AAC and WAV play, pause, resume and seek; the 25 decoder fixtures pass |
+| Video | nine of ten test videos: at most one frame dropped; 1440p in software drops 11-19 in 10 s (one run on 10.1: 3). FFmpeg 9.0.2 and 9.0.3 decode it equally fast on the player (24.0 ms a frame) |
+| Sleep | one deep sleep of 42.5 s, RTC wake, `r13=0xe8060000`; Wi-Fi and SD card back. Run with the cable in; later rounds were refused because the service binds the gadget again (`gadget_unbound`) |
+| Network, storage, screen | Wi-Fi, HTTPS (an expired certificate is refused), NTP; SD card 24 MB/s write, 69 MB/s read; Bluetooth radio and scan; menus, drawer, two apps |
+
+One audio xrun at the start of a 1080p video did not come back in eight more starts.
+Not tested on a player: how it sounds, a Bluetooth headset, the real wheel and buttons, sleep without the cable, battery
+drain, the GC9503V panel, exFAT repair, Restore Previous System.
+
 ## Beta 10: apps in their own drawer, Skins as a gallery, Settings with room — admission, 2026-12-29
 
 **Boundary.** Production scope, Y2Reborn: the feature baseline's "shape of the player" changes (owner's word,
