@@ -1,7 +1,7 @@
 # Make an app
 
 <!-- knowledge-base-scope: source-contract -->
-> **Source-contract scope.** Program interface 2, in Beta 9.3.80 and later. The tool:
+> **Source-contract scope.** Interface 2 is supported from Beta 9.3.80. Interface 3 adds the `music` permission in Beta 10.1. The tool:
 > [`sdk/y2app`](../../sdk/y2app). The library: [`sdk/c`](../../sdk/c). What happens underneath:
 > [Programs on Y2Linux](PROGRAMS.md).
 
@@ -122,7 +122,7 @@ installing, so ask for what you use and nothing else.
 The app's own files need none: `y2_save` and `y2_load`. They stay when the app is updated and go when it is removed.
 
 An app is a user of its own on the player. It can't read other apps, the player's settings or passwords, can't change
-the owner's music, can't use Bluetooth, and can't start or stop anything. It cannot do more by trying: a call it may not make
+music outside its own folder, can't use Bluetooth, and can't start or stop anything. It cannot do more by trying: a call it may not make
 fails with `EACCES` or `EPERM`, and very few end the app.
 
 **Sound.** `y2_sound_write` takes what fits, about 0.2 seconds, and returns how much that was. Fill it, then

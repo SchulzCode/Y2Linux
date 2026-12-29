@@ -1,6 +1,6 @@
 # Sync apps: music from a server onto the player
 
-Status: **since Beta 10.1** (`"api": 3`). Tried on one player so far.
+Status: **since Beta 10.1** (`"api": 3`). Tested on one player. Music Sync is an SDK example. There’s no sync app in the store yet.
 
 An app can bring music from a server or service onto the player. Reborn needs no change for it: the app loads the files,
 and when it is left they are in the library like any others. This page is for people who want to make such an app. Read
@@ -28,7 +28,10 @@ y2app sim sdk/music-sync                                                 # the a
 
 - **One folder for your app** on each storage: `App Music/<id>`. You name files `sd/Artist/Album/01 Song.flac` or
   `internal/…`; other music can't be read, changed or deleted.
-- **A file is there whole or not at all.** Lost Wi-Fi, a pulled card or an app that is left never leave half a song.
+- **Transfers use temporary files.** Y2Linux moves each file into place once the transfer finishes.
+  The [device tests](../validation/Y2-LINUX-1.0-BETA-10.1.md#how-it-was-tested) covered interrupted Wi-Fi
+  and closing the app mid-transfer. **Exit the app before removing the SD card.** Pulling the card during
+  a sync hasn’t been tested on hardware.
 - **It checks** the free space, the card's state and the kind of file. `y2_music_problem(errno)` has the words for the owner.
 - **Reborn looks for new, changed and deleted songs** each time an app is left. Playlists (`m3u8`) with paths relative to
   themselves work too: `../Artist/Album/01 Song.flac`.

@@ -1,7 +1,7 @@
 # Writing a program for Y2Linux
 
 <!-- knowledge-base-scope: source-contract -->
-> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1 and 2). The
+> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1, 2 and 3). The
 > design and its reasons: [PROGRAMS-PLAN.md](../planning/PROGRAMS-PLAN.md), [APP-PLATFORM-PLAN.md](../planning/APP-PLATFORM-PLAN.md). Code: `platform/crates/y2p-contract/src/programs.rs`,
 > `platform/crates/y2-platform/src/commands/session/`.
 
@@ -41,7 +41,7 @@ y2-platform app home --id launcher     # starts with the player from now on; --i
 
 | Field | Meaning |
 |---|---|
-| `schema`, `api` | 1; and 2, or 3 for `music`. A manifest asking for a newer `api` than the player has is refused. |
+| `schema`, `api` | Use `schema` 1 and `api` 2 for a standard app. The `music` permission requires `api` 3. Older players reject unsupported API versions. |
 | `id` | Lowercase letters, digits, `-` and `.`. Its folder and its data keep this name. |
 | `name`, `version`, `description` | What the player shows; `description` may be left out. |
 | `role` | `app` or `home`. |

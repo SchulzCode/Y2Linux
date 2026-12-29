@@ -83,16 +83,17 @@ A book that has played to its end is **Finished** and starts over next time.
 
 ## Speed
 
-Hold Select on Now Playing and press **Speed**: 0.75×, 1×, 1.1×, 1.25×, 1.5×, 1.75×, 2×, round
-again. The voice keeps its pitch. Every book keeps its own speed; music always plays at normal
-speed.
+On **Now Playing**, hold **Select** and choose **Speed**. Turn the wheel to adjust playback
+from 0.5× to 2× in 0.05× steps. Press **Select** to save or **Back** to cancel. Reborn keeps the
+narrator’s pitch and remembers the speed for each book. Music plays at normal speed.
 
 ## Sleep timer
 
-Hold Select on Now Playing and press **Sleep Timer**: 15, 30, 45 or 60 minutes, **End of Chapter**
-(**End of Song** for music), or Off. A timed sleep fades out over its last ten seconds and pauses;
-*End of Chapter* pauses where the next chapter begins, so you continue right there. Now Playing
-shows *Sleeps in 23 min*. Restarting the player ends the timer. It works for music too.
+Hold **Select** on Now Playing and choose **Sleep Timer**. Pick a duration from 5 to 180 minutes, **End of Chapter**
+or **End of Book**. For music, the last two options are **End of Song** and **End of Queue**.
+A timed session fades out over the last ten seconds. **End of Chapter** pauses at the start of
+the next chapter. Now Playing shows the remaining time. Choose **Off** to cancel the timer.
+Restarting the player also cancels it.
 
 ## Good to know
 
