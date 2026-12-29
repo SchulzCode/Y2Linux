@@ -30,7 +30,7 @@ void y2_close(y2_program *);
 int64_t y2_ms(void);
 
 enum y2_button { Y2_SELECT = 28, Y2_WHEEL_BACK = 103, Y2_PREVIOUS = 105, Y2_NEXT = 106,
-                 Y2_WHEEL_ON = 108, Y2_BACK = 158, Y2_PLAY = 164 };
+                 Y2_WHEEL_ON = 108, Y2_VOLUME_DOWN = 114, Y2_VOLUME_UP = 115, Y2_BACK = 158, Y2_PLAY = 164 };
 
 typedef enum {
     Y2_NOTHING,   /* the time passed */
@@ -130,6 +130,10 @@ typedef struct y2_sound y2_sound;
 y2_sound *y2_sound_open(y2_program *, int rate, int channels);
 /* Give it frames; how many it took (it holds about 0.2 s: 0 means full, wait a little), or -1. */
 int y2_sound_write(y2_sound *, const int16_t *samples, int frames);
+/* For sound made as it is needed, such as a game's: how many frames are not heard yet, or -1 as y2_sound_write(). It begins
+ * to play what was given, however little; without it the output waits until it is full. Give more while it is under
+ * 0.06 s, and the sound stays close to the picture. */
+int y2_sound_waiting(y2_sound *);
 void y2_sound_close(y2_sound *);
 
 /* Sounds over one another, for games: start them with y2_play() and call y2_play_on() at least every 20 ms while the

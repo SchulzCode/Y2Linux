@@ -306,6 +306,11 @@ static void mixed(y2_sound *s, int16_t *out, int frames) {
     }
     s->mixed += frames;
 }
+/* It would begin by itself only when it is full. */
+static void begin(y2_sound *s) {
+    enum { PREPARED = 2 };
+    if (!s->silent && s->state(s->pcm) == PREPARED) s->begin(s->pcm);
+}
 /* Frames given and not heard yet; after a gap the output is made ready again. */
 static int waiting(y2_sound *s) {
     if (s->silent) {
@@ -320,9 +325,14 @@ static int waiting(y2_sound *s) {
     }
     return room > s->size ? 0 : s->size - (int)room;
 }
+int y2_sound_waiting(y2_sound *s) {
+    int frames = waiting(s);
+    if (frames > 0) begin(s);
+    return frames;
+}
 int64_t y2_play_clock(const y2_sound *s) { return s->mixed; }
 int y2_play_on(y2_sound *s) {
-    enum { PART = 256, PREPARED = 2, AHEAD_MS = 80 };
+    enum { PART = 256, AHEAD_MS = 80 };
     int16_t part[2 * PART];
     int left = waiting(s);
     if (left < 0) return -1;
@@ -332,8 +342,7 @@ int y2_play_on(y2_sound *s) {
         if (took < 0) return -1;
         if (took < PART) break;
     }
-    /* It would begin by itself only when it is full. */
-    if (!s->silent && s->state(s->pcm) == PREPARED) s->begin(s->pcm);
+    begin(s);
     int count = 0;
     for (int i = 0; i < VOICES; i++) count += s->voices[i].id != 0;
     return count;

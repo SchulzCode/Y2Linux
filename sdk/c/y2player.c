@@ -55,13 +55,15 @@ static void say(player *y, const char *line) {
         close(y->session); y->session = -1;
     }
 }
-/* Ask on a connection of its own and read the one line of answer; a descriptor that came with it, or -1. */
+/* Ask on a connection of its own and read the one line of answer; a descriptor that came with it, or -1.
+ * Nothing is asked once the program has to end: the session waits for that, and would kill it before it answers. */
 static int ask(const char *question, char *answer, size_t size) {
-    int fd = connect_session(), came = -1;
+    int fd = y2i_ended ? -1 : connect_session(), came = -1;
+    int64_t until = y2_ms() + 10000;
     size_t used = 0;
     answer[0] = 0;
     if (fd < 0) return -1;
-    struct timeval limit = {.tv_sec = 10};
+    struct timeval limit = {.tv_usec = 200000};
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
     if (send(fd, question, strlen(question), MSG_NOSIGNAL) < 0) { close(fd); return -1; }
     while (used + 1 < size && !strchr(answer, '\n')) {
@@ -70,7 +72,7 @@ static int ask(const char *question, char *answer, size_t size) {
         struct msghdr message = {.msg_iov = &part, .msg_iovlen = 1, .msg_control = extra.bytes,
                                  .msg_controllen = sizeof(extra.bytes)};
         ssize_t n = recvmsg(fd, &message, MSG_CMSG_CLOEXEC);
-        if (n < 0 && errno == EINTR && !y2i_ended) continue;
+        if (n < 0 && (errno == EINTR || errno == EAGAIN) && !y2i_ended && y2_ms() < until) continue;
         if (n <= 0) break;
         struct cmsghdr *c = CMSG_FIRSTHDR(&message);
         if (c && c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_RIGHTS && came < 0)

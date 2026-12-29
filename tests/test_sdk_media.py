@@ -146,6 +146,31 @@ int main(void) {
     while (y2_play(s, quiet, 4000, false, 1, 1)) started++;
     printf("%d\n", started);
     y2_sound_close(s);
+    s = y2_sound_open(p, 10000, 1);                           /* streamed: heard before the output is full */
+    remove("heard");
+    printf("%d ", y2_sound_waiting(s));
+    y2_sound_write(s, loud, 300);
+    printf("%d\n", y2_sound_waiting(s) > 0);
+    y2_sound_close(s);
+    free(p);
+    return 0;
+}
+'''
+# The session waits for a program it has told to end: asked then, it answers only when the program is dead.
+ENDED = HEAD + r'''
+#include "y2internal.h"
+#include <signal.h>
+#include <unistd.h>
+static void end(int signal) { (void)signal; y2i_ended = 1; }
+int main(void) {
+    y2_program *p = calloc(1, 4096);
+    int64_t before = y2_ms();
+    signal(SIGALRM, end);
+    alarm(1);
+    printf("%d ", y2_volume(p, 0));                           /* told while it waits for an answer */
+    printf("%d ", y2_open_file(p, "sd/a"));                   /* and asking after that */
+    y2i_output_off(p);
+    printf("%d\n", y2_ms() - before < 4000);
     free(p);
     return 0;
 }
@@ -179,7 +204,7 @@ long snd_pcm_writei(void *p, const void *d, unsigned long n) {
     given += (long)n;
     return (long)n;
 }
-int snd_pcm_close(void *p) { (void)p; FILE *f = fopen("told", "w"); fprintf(f, "%ld", starts); fclose(f); return 0; }
+int snd_pcm_close(void *p) { (void)p; FILE *f = fopen("told", "a"); fprintf(f, "%ld ", starts); fclose(f); return 0; }
 '''
 
 
@@ -306,13 +331,20 @@ class MediaTest(unittest.TestCase):
                     talk.sendall(b'{"ok":true,"volume":40,"output":"headphones"}\n')
         threading.Thread(target=session, daemon=True).start()
         said = self.lines(SOUND, backend='y2player.c', Y2_SESSION_SOCKET=str(self.work / 's'), LD_LIBRARY_PATH=str(self.work))
-        self.assertEqual(said, ['1 1 0', '1 0 0', '2816 768', '16'])     # the loud ones are mixed whole, 1000 of 1024
+        self.assertEqual(said, ['1 1 0', '1 0 0', '2816 768', '16', '0 1'])     # the loud ones are mixed whole, 1000 of 1024
         frames = list(struct.iter_unpack('<hh', (self.work / 'samples').read_bytes()))
-        self.assertEqual(len(frames), (4 + 3 + 4 + 3) * 256)      # 800 ahead, 900 heard, all again after the gap
+        self.assertEqual(len(frames), (4 + 3 + 4 + 3) * 256 + 300)      # 800 ahead, 900 heard, all again after the gap; streamed
         self.assertEqual(frames[0], (32767, 500))                 # limited on the left, half as loud on the right
         self.assertEqual(frames[1023], (0, 500))
-        self.assertEqual([i for i, f in enumerate(frames[2816:]) if f[0]], list(range(100, 110)))
-        self.assertEqual((self.work / 'told').read_text(), '2')   # begun, and once more after the gap
+        self.assertEqual([i for i, f in enumerate(frames[2816:3584]) if f[0]], list(range(100, 110)))
+        self.assertEqual((self.work / 'told').read_text(), '2 1 ')   # begun, and once more after the gap; streamed: at once
+
+    def test_a_program_told_to_end_waits_for_no_answer(self):
+        listener = socket.socket(socket.AF_UNIX)
+        self.addCleanup(listener.close)
+        listener.bind(str(self.work / 's'))
+        listener.listen()
+        self.assertEqual(self.lines(ENDED, backend='y2player.c', Y2_SESSION_SOCKET=str(self.work / 's')), ['-1 -1 1'])
 
 
 if __name__ == '__main__':

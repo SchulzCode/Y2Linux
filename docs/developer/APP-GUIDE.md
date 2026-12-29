@@ -36,6 +36,7 @@ The first line makes the folder `my-app` with an app that works. The second open
 | Select | Enter |
 | Back (hold: leave) | Esc |
 | Previous, Next, Play | Left, Right, Space |
+| Volume (at the side) | Page Up, Page Down |
 | Power (screen off and on) | F1 |
 
 Change `main.c`, run `y2app sim` again. Mistakes with memory stop the app there and say in which line, before they
@@ -127,6 +128,8 @@ fails with `EACCES` or `EPERM`, and very few end the app.
 output and has a ceiling on the volume. Playing with the screen off works; the player stays awake while sound is open, so
 close it when the app is paused.
 
+The volume buttons at the side are the app's too: `Y2_VOLUME_UP` and `Y2_VOLUME_DOWN` change nothing by themselves.
+
 For a game use `y2_play` instead: up to 16 sounds over one another, each once or in a loop, more to the left or the right.
 Call `y2_play_on` at least every 20 ms. A sound is heard about 0.1 s after `y2_play`. For music, `y2_play_in` begins a
 note at an exact frame and `y2_play_clock` says which frame it is. Bluetooth headphones play nothing
@@ -198,7 +201,7 @@ shot 2-list
 end
 ```
 
-Steps: `select`, `back`, `play`, `next`, `previous`, `wheel N` (minus: back), `wait MS`, `shot NAME`, `dark`, `light`,
+Steps: `select`, `back`, `play`, `next`, `previous`, `louder`, `quieter`, `wheel N` (minus: back), `wait MS`, `shot NAME`, `dark`, `light`,
 `end`. The store takes its pictures this way too.
 
 ## 10. Into the store

@@ -106,7 +106,7 @@ y2_program *y2_open(void) {
         }
         SDL_RenderSetLogicalSize(s->renderer, WIDTH, HEIGHT);
         fprintf(stderr, "simulator: arrows up/down or the mouse wheel: the wheel; Enter: Select; Esc: Back (hold: leave); "
-                        "left/right: Previous/Next; Space: Play; F1: the screen off and on\n");
+                        "left/right: Previous/Next; Space: Play; Page Up/Down: the volume buttons; F1: the screen off and on\n");
     }
 #else
     if (!s->script) {
@@ -158,7 +158,8 @@ static void shot(const y2_program *p, const char *name, size_t length) {
 }
 static int button(const char *name, size_t length) {
     static const struct { const char *name; int button; } all[] = {
-        {"select", Y2_SELECT}, {"back", Y2_BACK}, {"play", Y2_PLAY}, {"next", Y2_NEXT}, {"previous", Y2_PREVIOUS}};
+        {"select", Y2_SELECT}, {"back", Y2_BACK}, {"play", Y2_PLAY}, {"next", Y2_NEXT}, {"previous", Y2_PREVIOUS},
+        {"louder", Y2_VOLUME_UP}, {"quieter", Y2_VOLUME_DOWN}};
     for (size_t i = 0; i < sizeof(all) / sizeof(*all); i++)
         if (strlen(all[i].name) == length && !strncmp(all[i].name, name, length)) return all[i].button;
     return 0;
@@ -223,6 +224,8 @@ static bool window_event(simulator *s, int wait, y2_event *event) {
     case SDLK_RIGHT: which = Y2_NEXT; break;
     case SDLK_RETURN: which = Y2_SELECT; break;
     case SDLK_SPACE: which = Y2_PLAY; break;
+    case SDLK_PAGEUP: which = Y2_VOLUME_UP; break;
+    case SDLK_PAGEDOWN: which = Y2_VOLUME_DOWN; break;
     case SDLK_ESCAPE: case SDLK_BACKSPACE: which = Y2_BACK; break;
     case SDLK_F1:
         if (!down || e.key.repeat) return false;
