@@ -128,7 +128,8 @@ output and has a ceiling on the volume. Playing with the screen off works; the p
 close it when the app is paused.
 
 For a game use `y2_play` instead: up to 16 sounds over one another, each once or in a loop, more to the left or the right.
-Call `y2_play_on` at least every 20 ms. A sound is heard about 0.1 s after `y2_play`. Bluetooth headphones play nothing
+Call `y2_play_on` at least every 20 ms. A sound is heard about 0.1 s after `y2_play`. For music, `y2_play_in` begins a
+note at an exact frame and `y2_play_clock` says which frame it is. Bluetooth headphones play nothing
 from an app, so show or vibrate what matters as well.
 
 **The internet.** `y2_fetch` waits for the answer, so show `y2_working` before it. Wi-Fi is often off: say so and offer to

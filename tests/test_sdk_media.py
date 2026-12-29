@@ -137,6 +137,11 @@ int main(void) {
     y2_play_stop(s, loop);
     system("echo gap > heard");                               /* the app was too slow */
     printf("%d\n", y2_play_on(s));
+    int64_t clock = y2_play_clock(s);
+    y2_play_in(s, 100, loud, 10, false, 100, 100);
+    system("echo 900 > heard");
+    y2_play_on(s);
+    printf("%d %d\n", (int)clock, (int)(y2_play_clock(s) - clock));
     int started = 0;
     while (y2_play(s, quiet, 4000, false, 1, 1)) started++;
     printf("%d\n", started);
@@ -301,11 +306,12 @@ class MediaTest(unittest.TestCase):
                     talk.sendall(b'{"ok":true,"volume":40,"output":"headphones"}\n')
         threading.Thread(target=session, daemon=True).start()
         said = self.lines(SOUND, backend='y2player.c', Y2_SESSION_SOCKET=str(self.work / 's'), LD_LIBRARY_PATH=str(self.work))
-        self.assertEqual(said, ['1 1 0', '1 0 0', '16'])     # the loud ones are mixed whole, 1000 of 1024
+        self.assertEqual(said, ['1 1 0', '1 0 0', '2816 768', '16'])     # the loud ones are mixed whole, 1000 of 1024
         frames = list(struct.iter_unpack('<hh', (self.work / 'samples').read_bytes()))
-        self.assertEqual(len(frames), (4 + 3 + 4) * 256)          # 800 ahead, 900 heard, all again after the gap
+        self.assertEqual(len(frames), (4 + 3 + 4 + 3) * 256)      # 800 ahead, 900 heard, all again after the gap
         self.assertEqual(frames[0], (32767, 500))                 # limited on the left, half as loud on the right
         self.assertEqual(frames[1023], (0, 500))
+        self.assertEqual([i for i, f in enumerate(frames[2816:]) if f[0]], list(range(100, 110)))
         self.assertEqual((self.work / 'told').read_text(), '2')   # begun, and once more after the gap
 
 

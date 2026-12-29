@@ -162,13 +162,13 @@ static bool find(void *from, const char *name, void *function) {
     return symbol != NULL;
 }
 #define VOICES 16
-typedef struct { const int16_t *samples; int id, frames, at, left, right; bool loop; } voice;   /* id 0: free */
+typedef struct { const int16_t *samples; int id, frames, at, left, right, wait; bool loop; } voice;   /* id 0: free */
 struct y2_sound {
     y2_program *p;
     void *pcm, *alsa;
     int channels, rate, output, until_asked;
     bool silent;                     /* no real output: the clock takes the frames */
-    int64_t since, written;
+    int64_t since, written, mixed;
     voice voices[VOICES];
     int last_id, size;               /* frames the output holds */
     long (*avail)(void *);
@@ -262,10 +262,13 @@ int y2_volume(y2_program *p, int steps) { return y2i_volume(p, steps); }
 
 static int loudness(int level) { return level < 0 ? 0 : level > 100 ? 100 : level; }
 int y2_play(y2_sound *s, const int16_t *samples, int frames, bool loop, int left, int right) {
+    return y2_play_in(s, 0, samples, frames, loop, left, right);
+}
+int y2_play_in(y2_sound *s, int delay, const int16_t *samples, int frames, bool loop, int left, int right) {
     for (int i = 0; i < VOICES && frames > 0; i++) {
         if (s->voices[i].id) continue;
         s->last_id = s->last_id % 1000000 + 1;
-        s->voices[i] = (voice){.samples = samples, .id = s->last_id, .frames = frames, .loop = loop,
+        s->voices[i] = (voice){.samples = samples, .id = s->last_id, .frames = frames, .loop = loop, .wait = delay > 0 ? delay : 0,
                                .left = loudness(left), .right = loudness(right)};
         return s->last_id;
     }
@@ -291,7 +294,7 @@ static void mixed(y2_sound *s, int16_t *out, int frames) {
     for (int i = 0; i < frames; i++) {
         int left = 0, right = 0;
         for (voice *v = s->voices; v < s->voices + VOICES; v++) {
-            if (!v->id) continue;
+            if (!v->id || (v->wait && v->wait--)) continue;
             left += v->samples[v->at] * v->left / 100;
             right += v->samples[v->at] * v->right / 100;
             if (++v->at < v->frames) continue;
@@ -301,6 +304,7 @@ static void mixed(y2_sound *s, int16_t *out, int frames) {
         if (s->channels == 1) out[i] = limited((left + right) / 2);
         else { out[2 * i] = limited(left); out[2 * i + 1] = limited(right); }
     }
+    s->mixed += frames;
 }
 /* Frames given and not heard yet; after a gap the output is made ready again. */
 static int waiting(y2_sound *s) {
@@ -316,6 +320,7 @@ static int waiting(y2_sound *s) {
     }
     return room > s->size ? 0 : s->size - (int)room;
 }
+int64_t y2_play_clock(const y2_sound *s) { return s->mixed; }
 int y2_play_on(y2_sound *s) {
     enum { PART = 256, PREPARED = 2, AHEAD_MS = 80 };
     int16_t part[2 * PART];

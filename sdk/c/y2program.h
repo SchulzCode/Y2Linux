@@ -138,6 +138,10 @@ void y2_sound_close(y2_sound *);
  * Play mono samples of the output's rate, once or in a loop, `left` and `right` from 0 to 100. Keep the samples until
  * they were played. A number for the calls below, or 0 when 16 sounds play already. */
 int y2_play(y2_sound *, const int16_t *samples, int frames, bool loop, int left, int right);
+/* The same, `delay` frames after what is mixed already: music keeps its beat however long a picture takes. */
+int y2_play_in(y2_sound *, int delay, const int16_t *samples, int frames, bool loop, int left, int right);
+/* The frames mixed since the sound was opened: the clock y2_play_in() counts from. They are heard about 0.1 s later. */
+int64_t y2_play_clock(const y2_sound *);
 /* Change how loud it is; false when it is over. */
 bool y2_play_level(y2_sound *, int which, int left, int right);
 void y2_play_stop(y2_sound *, int which);
