@@ -9,6 +9,7 @@ against the [feature baseline](FEATURE-BASELINE.md).
 
 | Release | Date | Build | Sequence | What it brought |
 | --- | --- | --- | --- | --- |
+| [10.2](validation/Y2-LINUX-1.0-BETA-10.2.md) | 2026-12-29 | 354 | 25900 | Newer Linux and libraries, faster copying to the player |
 | [10.1](validation/Y2-LINUX-1.0-BETA-10.1.md) | 2026-12-29 | 353 | 25800 | Apps can bring music onto the player |
 | [10](validation/Y2-LINUX-1.0-BETA-10.md) | 2026-12-29 | 351 | 25600 | Apps, skins, and a new look for finding your way around |
 

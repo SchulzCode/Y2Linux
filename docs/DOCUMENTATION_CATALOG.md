@@ -126,6 +126,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 
 | Page | What it holds |
 | --- | --- |
+| [Y2Linux 1.0 Beta 10.2: a newer base](validation/Y2-LINUX-1.0-BETA-10.2.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.1: apps can bring music onto the player](validation/Y2-LINUX-1.0-BETA-10.1.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10: apps, skins, and a new look for finding your way around](validation/Y2-LINUX-1.0-BETA-10.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 9.3.81: a start screen can be chosen again](validation/Y2-LINUX-1.0-BETA-9.3.81.md) | Changes, tests and known issues |

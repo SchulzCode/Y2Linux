@@ -80,6 +80,9 @@ One audio xrun at the start of a 1080p video did not come back in eight more sta
 Not tested on a player: how it sounds, a Bluetooth headset, the real wheel and buttons, sleep without the cable, battery
 drain, the GC9503V panel, exFAT repair, Restore Previous System.
 
+**Release, 2026-12-29.** The owner approved publishing build 354 as Beta 10.2. The open checks above are named in the release
+notes.
+
 ## Beta 10: apps in their own drawer, Skins as a gallery, Settings with room — admission, 2026-12-29
 
 **Boundary.** Production scope, Y2Reborn: the feature baseline's "shape of the player" changes (owner's word,

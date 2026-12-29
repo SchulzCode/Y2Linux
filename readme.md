@@ -12,7 +12,10 @@ You can install games and tools from the app store or use the included SDK to wr
 **[Installation guide](docs/INSTALL.md)** · **[Known issues](#known-issues)** ·
 **[Explore Reborn](https://schulzcode.github.io/Y2Reborn/)** · **[Make an app](#make-an-app)**
 
-**[1.0 Beta 10.1](docs/validation/Y2-LINUX-1.0-BETA-10.1.md)** (29 December 2026) lets apps add music
+**[1.0 Beta 10.2](docs/validation/Y2-LINUX-1.0-BETA-10.2.md)** (29 December 2026) brings a newer Linux and
+up-to-date libraries, and copies music from a computer a little faster.
+
+[Beta 10.1](docs/validation/Y2-LINUX-1.0-BETA-10.1.md) lets apps add music
 to your library with your permission. Developers can try the [Music Sync example](sdk/music-sync)
 with a server such as Navidrome. There’s no sync app in the store yet.
 
@@ -223,17 +226,17 @@ See the [developer guide](docs/developer/README.md) for system interfaces and th
 [coding standard](docs/CODING-STANDARD.md) and check that `tools/development/platform-gate.sh` prints
 `GATE OK` before committing.
 
-| Component | 1.0 Beta 10.1 (Baseline 353) |
+| Component | 1.0 Beta 10.2 (Baseline 354) |
 | --- | --- |
-| Tag in both repositories | `baseline-353` (previously `baseline-351`) |
-| Release and kernel | `1.0.0-beta.10.1` and `6.18.56-y2linux-1.0.0-beta.10.1` (Linux 6.18 LTS) |
-| Root filesystem | `2026.08-platform-v1.374` (Buildroot 2026.08) |
+| Tag in both repositories | `baseline-354` (previously `baseline-353`) |
+| Release and kernel | `1.0.0-beta.10.2` and `6.18.71-y2linux-1.0.0-beta.10.2` (Linux 6.18 LTS) |
+| Root filesystem | `2026.08-platform-v1.376` (Buildroot 2026.08.3) |
 | Platform | `y2-platform` (Rust 1.99) provides power, wireless, storage, USB, update, app and reporting services. No Python runtime on the Y2. |
 | Program interface | 3, with support for interface 2 apps |
-| Player | Y2Reborn 1.0.0-beta.10.1 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
+| Player | Y2Reborn 1.0.0-beta.10.2 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
 | Bluetooth audio | SBC, AAC (fdk-aac-free) and LDAC |
-| Toolchain and libraries | GCC 15.3, glibc 2.44, Mesa 26.2.4, FFmpeg 9.0.2, BlueZ 5.87, OpenSSL 4.0.3 |
-| Image sources | Y2Linux `136305ea` and Y2Reborn `ede93e0b` ([Beta 10.1 report](docs/validation/Y2-LINUX-1.0-BETA-10.1.md)) |
+| Toolchain and libraries | GCC 15.3, glibc 2.44, Mesa 26.2.8, FFmpeg 9.0.3, BlueZ 5.88, OpenSSL 4.0.4 |
+| Image sources | Y2Linux `2d79136d` and Y2Reborn `4cca827c` ([Beta 10.2 report](docs/validation/Y2-LINUX-1.0-BETA-10.2.md)) |
 
 | Path | Contents |
 | --- | --- |
