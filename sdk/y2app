@@ -28,12 +28,13 @@ import zlib
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parent
-API = 2
+API = 3
 PERMISSIONS = {"sound": "play sound", "network": "use the internet", "files": "read Internal Storage and the SD card",
-               "vibration": "vibrate", "full_access": "change everything on the player"}
+               "vibration": "vibrate", "music": "add music to its own folder, and remove it there",
+               "full_access": "change everything on the player"}
 FIELDS = {"schema": int, "id": str, "name": str, "version": str, "api": int, "role": str, "exec": str, "args": list,
           "description": str, "permissions": list}
-LIBRARY = ("y2draw.c", "y2font.c", "y2picture.c", "y2system.c", "y2ui.c")
+LIBRARY = ("y2draw.c", "y2font.c", "y2json.c", "y2music.c", "y2picture.c", "y2system.c", "y2ui.c")
 WARN = ["-Wall", "-Wextra"]
 ARM = ["-mcpu=cortex-a7", "-mfpu=neon-vfpv4", "-mfloat-abi=hard", "-mthumb"]
 COMPILERS = ("arm-linux-gnueabihf-gcc", "arm-none-linux-gnueabihf-gcc", "armv7l-linux-gnueabihf-gcc",
@@ -73,7 +74,7 @@ def manifest_problems(manifest) -> list[str]:
     path = manifest["exec"].split("/")
     rules = [
         (manifest["schema"] == 1, '"schema" has to be 1'),
-        (1 <= manifest["api"] <= API, f'"api" has to be {API}'),
+        (1 <= manifest["api"] <= API, f'"api" has to be 2 or {API}'),
         (re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,47}", manifest["id"]),
          '"id" may have small letters, digits, - and . and starts with a letter or digit'),
         (fits(manifest["name"], 40), '"name" has to have 1 to 40 characters'),
@@ -87,6 +88,7 @@ def manifest_problems(manifest) -> list[str]:
         (all(isinstance(p, str) and p in PERMISSIONS for p in named), f'"permissions" may have {", ".join(PERMISSIONS)}'),
         (len(set(map(str, named))) == len(named), '"permissions" names one twice'),
         (manifest["api"] > 1 or not named, '"permissions" need "api": 2'),
+        (manifest["api"] > 2 or "music" not in named, 'the permission "music" needs "api": 3'),
         (manifest["role"] != "home" or manifest["api"] == 1 or "full_access" in named,
          'a "home" needs the permission "full_access"')]
     return [text for good, text in rules if not good]
@@ -296,7 +298,8 @@ def sdl() -> tuple[list[str], list[str]]:
     return ["-DY2_SIM_SDL", *asked[0].stdout.split()], asked[1].stdout.split()
 
 
-def simulate(app: Path, script: str | None = None, shots: Path | None = None, storages: Path | None = None) -> None:
+def simulate(app: Path, script: str | None = None, shots: Path | None = None, storages: Path | None = None,
+             card: str | None = None) -> None:
     """Build the app for this computer, with the checks of the compiler, and run it."""
     manifest = read_manifest(app)
     work = app / "build" / "sim"
@@ -313,7 +316,14 @@ def simulate(app: Path, script: str | None = None, shots: Path | None = None, st
         shutil.copytree(app / "assets", work / "assets")
     environment = {**os.environ, "Y2_PROGRAM_ID": manifest["id"], "Y2_PROGRAM_DATA": str(data), "HOME": str(data),
                    "Y2_SIM_PERMISSIONS": " ".join(manifest.get("permissions", [])), "ASAN_OPTIONS": "detect_leaks=0:hard_rss_limit_mb=1024"}
-    environment.pop("Y2_SIM_SCRIPT", None)
+    for name in ("Y2_SIM_SCRIPT", "Y2_SIM_CARD"):
+        environment.pop(name, None)
+    if card:
+        environment["Y2_SIM_CARD"] = card
+    if not storages and "music" in manifest.get("permissions", []):
+        storages = work / "files"           # what the app added is there to look at
+        for name in ("internal", "sd"):
+            (storages / name).mkdir(parents=True, exist_ok=True)
     if storages:
         environment["Y2_SIM_FILES"] = str(storages.resolve())
     if script:
@@ -344,7 +354,7 @@ def new(name: str, parent: Path) -> Path:
         raise Problem(f"{app} is there already.")
     app.mkdir(parents=True)
     shutil.copyfile(SDK / "hello/hello.c", app / "main.c")
-    manifest = {"schema": 1, "id": app_id, "name": name, "version": "1", "api": API, "role": "app", "exec": app_id,
+    manifest = {"schema": 1, "id": app_id, "name": name, "version": "1", "api": 2, "role": "app", "exec": app_id,
                 "description": "What it does, in a sentence.", "permissions": []}
     (app / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     (app / "screenshots.txt").write_text(SCRIPT.replace("; ", "\n") + "\n")
@@ -360,6 +370,7 @@ def main() -> int:
     for command in each.values():
         command.add_argument("app", nargs="?", type=Path, default=Path("."))
     each["sim"].add_argument("--files", type=Path, metavar="DIR", help="DIR/internal and DIR/sd are the storages")
+    each["sim"].add_argument("--card", choices=("full", "missing", "damaged"), help="an SD card that takes no music")
     each["sim"].add_argument("--shots", type=Path, metavar="DIR", help="no window: run screenshots.txt, pictures into DIR")
     each["sim"].add_argument("--script", help='with --shots: the steps, such as "wheel 2; select; shot list; end"')
     each["install"].add_argument("--to", type=Path, required=True, metavar="STORAGE")
@@ -373,7 +384,7 @@ def main() -> int:
         if args.command == "sim":
             steps = app / "screenshots.txt"
             script = args.script or (steps.read_text() if steps.is_file() else SCRIPT) if args.shots or args.script else None
-            simulate(app, script, args.shots, args.files)
+            simulate(app, script, args.shots, args.files, args.card)
             return 0
         out = build(app)
         manifest, files = check_built(out)

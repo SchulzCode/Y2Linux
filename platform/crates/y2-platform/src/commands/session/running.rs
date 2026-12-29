@@ -7,6 +7,7 @@ use super::{
     front,
     input::Buttons,
     install::KEEP_FREE,
+    music::{self, Music},
     policy::{Act, Policy},
     sandbox::{self, Identity},
     server::{Answer, Asked, Request, APP_SOCKET, SOCKET},
@@ -84,6 +85,7 @@ struct Served {
     user: Option<u32>,
     sound: Option<Sound>,
     files: Option<Files>,
+    music: Option<Music>,
     space_at: f64,
 }
 
@@ -201,6 +203,9 @@ impl<'s> Running<'s> {
             user,
             sound: (entry.may(Permission::Sound)).then(|| Sound::new(&session.root)),
             files: entry.may(Permission::Files).then(Files::default),
+            music: Some(entry)
+                .filter(|e| e.may(Permission::Music))
+                .and_then(|e| Music::new(e.id())),
             space_at: now + session.scaled(LOOK_AT_SPACE),
         });
         let running = Self {
@@ -388,6 +393,7 @@ impl<'s> Running<'s> {
                 return (wanted.as_deref() != Some(self.entry.id())).then_some(End::Home);
             }
             Request::File(name) => self.file(client, name),
+            Request::Music(ask) => self.music(client, ask),
             Request::Sound => self.sound(client, Sound::start),
             Request::SoundOff => self.sound(client, Sound::stop),
             Request::Volume(change) => self.sound(client, |sound| sound.change(change)),
@@ -424,6 +430,17 @@ impl<'s> Running<'s> {
             _ => Err("not_allowed".into()),
         };
         // Else its thread answers.
+        if started.is_err() {
+            self.session.server.answer(client, started);
+        }
+    }
+
+    fn music(&mut self, client: u64, ask: music::Ask) {
+        let music = self.served.as_ref().and_then(|app| app.music.as_ref());
+        let started = match (music, self.session.server.connection(client)) {
+            (Some(music), Some(stream)) => music.start(&self.session.root, ask, stream),
+            _ => Err("not_allowed".into()),
+        };
         if started.is_err() {
             self.session.server.answer(client, started);
         }
@@ -494,6 +511,9 @@ impl<'s> Running<'s> {
         if let Some(user) = app.user {
             let ended = sandbox::end(&self.session.root, user);
             self.session.note("app", ended.map_err(Failure::value));
+        }
+        if let Some(music) = app.music {
+            music.end(&self.session.root);
         }
         if let Some(sound) = app.sound {
             self.session.note("app sound", sound.end());

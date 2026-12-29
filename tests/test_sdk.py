@@ -66,9 +66,10 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(y2app.manifest_problems(GOOD), [])
         self.assertEqual(y2app.manifest_problems({**GOOD, 'permissions': ['sound', 'files']}), [])
         for change, word in [({'id': 'Tool'}, '"id"'), ({'id': '../x'}, '"id"'), ({'name': ''}, '"name"'),
-                             ({'api': 3}, '"api"'), ({'api': True}, '"api"'), ({'exec': '../sh'}, '"exec"'), ({'exec': '/bin/sh'}, '"exec"'),
+                             ({'api': 4}, '"api"'), ({'api': True}, '"api"'), ({'exec': '../sh'}, '"exec"'), ({'exec': '/bin/sh'}, '"exec"'),
                              ({'permissions': ['root']}, '"permissions"'), ({'permissions': ['sound', 'sound']}, 'twice'),
                              ({'permissions': [[]]}, '"permissions"'), ({'api': 1, 'permissions': ['sound']}, '"api": 2'),
+                             ({'permissions': ['music']}, '"api": 3'),
                              ({'role': 'home'}, 'full_access'), ({'power': 'program'}, 'unknown field'), ({'description': 'x' * 201}, '"description"')]:
             said = y2app.manifest_problems({**GOOD, **change})
             self.assertTrue(any(word in text for text in said), (change, said))
@@ -196,7 +197,7 @@ class SessionTest(unittest.TestCase):
 @unittest.skipUnless(arm_compiler(), 'needs an ARM compiler (Y2_CC)')
 class BuildTest(unittest.TestCase):
     def test_every_example_builds_the_same_twice_and_passes_its_own_check(self):
-        for example in ('hello', 'metronome', 'reader', 'news'):
+        for example in ('hello', 'metronome', 'reader', 'news', 'music-sync'):
             with tempfile.TemporaryDirectory() as work:
                 made = []
                 for place in ('a', 'b'):

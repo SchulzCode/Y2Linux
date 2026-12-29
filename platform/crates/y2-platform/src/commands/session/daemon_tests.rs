@@ -423,7 +423,7 @@ fn a_program_is_checked_before_it_is_copied() {
     refused("exec", json!("bin/other"), "no_program_file");
     refused("id", json!("../x"), "manifest_id");
     refused("id", json!("player"), "part_of_the_system");
-    refused("api", json!(3), "needs_newer_player");
+    refused("api", json!(4), "needs_newer_player");
     refused(
         "permissions",
         json!(["sound"]),
@@ -431,7 +431,7 @@ fn a_program_is_checked_before_it_is_copied() {
     );
     // One for a newer player says so, whatever else in it is unknown here.
     let mut newer = written.clone();
-    newer["api"] = json!(3);
+    newer["api"] = json!(4);
     newer["permissions"] = json!(["telepathy"]);
     player.fixture.put_json(&manifest, &newer);
     let refusal = install::install(root, &folder).unwrap_err();
@@ -439,6 +439,7 @@ fn a_program_is_checked_before_it_is_copied() {
     for (role, permissions, reason) in [
         ("app", json!(["telepathy"]), "manifest_unreadable"),
         ("app", json!(["sound", "sound"]), "manifest_permissions"),
+        ("app", json!(["music"]), "manifest_permissions"), // since interface 3
         ("home", json!(["sound"]), "manifest_home_needs_full_access"),
     ] {
         let mut changed = written.clone();
@@ -483,7 +484,7 @@ fn with_app(permissions: Value, body: &str) -> Player {
     player.image_home("while :; do sleep 0.02; done");
     let body = TALK.replace("os.environ['LOG']", &format!("{:?}", player.log_path())) + body;
     let folder = player.offer("tool", "app", &format!("#!/usr/bin/env python3\n{body}\n"));
-    let manifest = json!({"schema": 1, "id": "tool", "name": "Tool", "version": "1", "api": 2,
+    let manifest = json!({"schema": 1, "id": "tool", "name": "Tool", "version": "1", "api": 3,
         "role": "app", "exec": "bin/run", "permissions": permissions});
     player
         .fixture
@@ -512,6 +513,7 @@ fn an_app_runs_as_its_own_user_and_can_ask_nothing_about_others() {
          ask('{{\"op\":\"' + op + '\"}}')\n\
          ask('{{\"id\":1,\"command\":{{\"op\":\"sleep_prepare\"}}}}')\n\
          ask('{{\"op\":\"file\",\"path\":\"sd/a\"}}')\n\
+         ask('{{\"op\":\"music_add\",\"path\":\"sd/a.mp3\"}}')\n\
          log.write('done\\n')\ntime.sleep(60)"
     );
     let mut player = with_app(json!([]), &body);
@@ -520,7 +522,7 @@ fn an_app_runs_as_its_own_user_and_can_ask_nothing_about_others() {
     assert_eq!(player.count("runs as 20000 30001 0"), 1);
     assert_eq!(player.count("/run/y2-app/session.sock"), 1);
     let refused = r#"{"ok":false,"reason":"not_allowed"}"#;
-    assert_eq!(player.count(refused), 8, "{:?}", player.log());
+    assert_eq!(player.count(refused), 9, "{:?}", player.log());
     assert_eq!(
         player.front().as_deref(),
         Some("tool"),
@@ -745,5 +747,144 @@ fn a_home_that_was_given_up_starts_again_once_the_owner_chooses_it_again() {
     player.wait("the chosen home", |p| {
         p.count("shell") == 7 && p.front().as_deref() == Some("shell")
     });
+    player.stop().unwrap();
+}
+
+/// Adds, lists and removes as the SDK does; each answer as one word in the log.
+const MUSIC: &str = r#"
+import json, struct, threading
+def session(**line):
+    t = socket.socket(socket.AF_UNIX); t.connect(os.environ['Y2_SESSION_SOCKET'])
+    for _ in range(200):
+        t.sendall(json.dumps(line).encode() + b'\n')
+        text, fds, _, _ = socket.recv_fds(t, 4096, 1)
+        answer = json.loads(text)
+        if answer.get('reason') != 'busy': break
+        time.sleep(0.01)
+    return answer, [socket.socket(fileno=f) for f in fds]
+def add(path, data, size=None, end=True):
+    answer, came = session(op='music_add', path=path, **({} if size is None else {'size': size}))
+    if not came: return answer['reason']
+    try:
+        for at in range(0, len(data), 1000):
+            part = data[at:at + 1000]
+            came[0].sendall(struct.pack('<I', len(part)) + part)
+        if not end: return 'left'
+        came[0].sendall(bytes(4))
+    except OSError: pass
+    return json.loads(came[0].makefile().readline()).get('reason', 'added')
+def listed(storage):
+    answer, came = session(op='music_list', path=storage)
+    if not came: return answer['reason']
+    lines = [json.loads(l) for l in came[0].makefile()]
+    assert lines.pop() == {'ok': True}
+    return ' '.join(sorted(f"{l['file']}={l['size']}" for l in lines))
+def note(*said): log.write(' '.join(map(str, said)) + '\n')
+"#;
+
+/// A card this start mounted, protected and in a window, so that nothing has to be remounted here.
+fn with_card(player: &Player) {
+    let boot = "/proc/sys/kernel/random/boot_id";
+    let mounts =
+        "51 22 179:97 / /media/sd rw,nosuid,nodev,noexec,noatime - vfat /dev/mmcblk1p1 rw\n";
+    player
+        .fixture
+        .put(boot, "boot-a\n")
+        .put("/proc/self/mountinfo", mounts)
+        .mkdir("/media/sd")
+        .put_json(
+            "/run/y2/media-mount.json",
+            &json!({"boot_id": "boot-a", "mount_id": 51, "device_id": "179:97",
+                    "device": "/dev/mmcblk1p1", "read_only": "protected"}),
+        );
+}
+
+#[test]
+fn an_app_adds_music_to_its_own_folder_alone() {
+    let body = format!(
+        "{MUSIC}\n\
+         note('add', add('sd/A/B/1.flac', b'x' * 2500, 2500), add('internal/2.mp3', b'yy'))\n\
+         note('list', listed('sd'), listed('internal'))\n\
+         note('again', add('sd/A/B/1.flac', b'new'), listed('sd'))\n\
+         note('no', add('sd/../../../data/x.mp3', b'x'), add('sd/x.sh', b'x'), add('usb/x.mp3', b'x'))\n\
+         note('short', add('sd/C/3.mp3', b'xx', 3), add('sd/C/4.mp3', b''), listed('sd'))\n\
+         note('left', add('sd/C/5.mp3', b'xx', end=False), listed('sd'))\n\
+         note('huge', add('sd/6.mp3', b'x', 1 << 60))\n\
+         note('remove', session(op='music_remove', path='sd/A/B/1.flac')[0]['ok'], '[' + listed('sd') + ']',\n\
+              session(op='music_remove', path='sd/A/B/1.flac')[0]['reason'])\n\
+         note('where', *[s['name'] + str(s['free'] < s['total']) for s in session(op='music_storages')[0]['storages']])\n\
+         add('sd/left.mp3', b'xx', end=False)\nnote('done')\ntime.sleep(60)"
+    );
+    let mut player = with_app(json!(["music"]), &body);
+    with_card(&player);
+    player
+        .fixture
+        .put("/media/sd/Mine/song.mp3", "mine")
+        .mkdir("/media/internal/music")
+        // What a power cut left.
+        .put("/media/sd/App Music/tool/.incoming", "half");
+    player.ask("open", Some("tool")).unwrap();
+    player.wait("its work", |p| p.count("done") == 1);
+    let said = [
+        "add added added",
+        "list sd/A/B/1.flac=2500 internal/2.mp3=2",
+        "again added sd/A/B/1.flac=3",
+        "no bad_name not_music no_such_storage",
+        "short not_whole not_whole sd/A/B/1.flac=3",
+        "left left sd/A/B/1.flac=3",
+        "huge no_space",
+        "remove True [] no_such_file",
+        "where internalTrue sdTrue",
+    ];
+    for line in said {
+        assert_eq!(player.count(line), 1, "{line}: {:?}", player.log());
+    }
+    assert_eq!(player.fixture.read("/media/sd/Mine/song.mp3"), "mine");
+    let own = "/media/sd/App Music/tool";
+    assert!(!player.fixture.exists(&format!("{own}/A")), "empty folders");
+    // Ended in the middle of a file: nothing of it stays, and the card's window closes.
+    player.ask("close", None).unwrap();
+    player.wait("the card to close", |p| {
+        let windows = p.fixture.json("/run/y2/sd-write.json");
+        windows["holders"] == json!({}) && !p.fixture.exists(&format!("{own}/.incoming"))
+    });
+    player.stop().unwrap();
+}
+
+#[test]
+fn a_link_in_its_folder_leads_an_app_nowhere() {
+    let body = format!(
+        "{MUSIC}\nnote('add', add('internal/out/1.mp3', b'x'))\n\
+         note('remove', session(op='music_remove', path='internal/out/song.mp3')[0]['reason'])\n\
+         note('list [' + listed('internal') + ']', listed('sd'))\ntime.sleep(60)"
+    );
+    let mut player = with_app(json!(["music"]), &body);
+    player
+        .fixture
+        .put("/media/internal/music/Mine/song.mp3", "mine")
+        .mkdir("/media/internal/music/App Music/tool");
+    let at = |name: &str| {
+        player
+            .fixture
+            .path(&format!("/media/internal/music/{name}"))
+    };
+    std::os::unix::fs::symlink(at("Mine"), at("App Music/tool/out")).unwrap();
+    player.ask("open", Some("tool")).unwrap();
+    player.wait("its work", |p| {
+        p.log().iter().any(|l| l.starts_with("list"))
+    });
+    let failed = player.count("add storage_failed") + player.count("add name_taken");
+    assert_eq!(failed, 1, "{:?}", player.log());
+    assert_eq!(
+        player.count("list [] no_such_storage"),
+        1,
+        "{:?}",
+        player.log()
+    );
+    assert_eq!(
+        player.fixture.read("/media/internal/music/Mine/song.mp3"),
+        "mine"
+    );
+    assert!(!player.fixture.exists("/media/internal/music/Mine/1.mp3"));
     player.stop().unwrap();
 }

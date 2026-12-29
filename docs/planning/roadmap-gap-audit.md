@@ -10178,3 +10178,31 @@ download; a normal power-off right after the start (the start guard must not cou
 
 **Gate decision:** source work on the branch `skin-store` in both repositories. A test build, publishing and dropping the
 shipped skins are the owner's decisions.
+
+## Sync apps before 1.0: scope audit — 2026-12-29
+
+**Boundary:** a new user feature inside the 1.0 feature freeze, by the owner's decision ("make sync apps a possibility so
+the community can build them"): apps may add music. The program interface goes from 2 to 3 with one more permission,
+`music`. No hardware, kernel, memory-layout or partition change, and no sync service of our own.
+
+**Evidence:** the program interface is on the owner's player since 9.3.76 and isolated since 9.3.80. Until now the only
+writable place of an app is `/data`, and files above 8 MB can't be loaded, so no app could sync. The SD card's write
+windows are in use by USB, Reborn, reports and the radio firmware.
+
+| Area | Before | Now |
+| --- | --- | --- |
+| Apps | read storages (`files`) | + one folder each, `App Music/<id>`, written by the session daemon and never by the app |
+| Session daemon | hands out read-only descriptors | + one thread that receives a file, checks space, kind and name, and renames it into place |
+| SD card | windows for `usb`, `reborn`, `report`, `radiofw` | + holder `app`: 30 s, renewed while writing, released when the app ends |
+| Internal Storage | written by USB, Wi-Fi Share, Reborn | + apps, down to 64 MB free (card: 16 MB) |
+| Library | quick scan whenever Reborn starts | unchanged: it finds what an app added |
+| Sleep | `keep_awake` of an app | unchanged; a sync holds it |
+| Older players | interface 2 | refuse such an app with "needs a newer Y2Linux" |
+| Store | apps read by a person | + what a sync app has to do ([SYNC-APPS.md](../developer/SYNC-APPS.md)) |
+
+**Device checks owed before publishing:** large files on both storages with their speed; Wi-Fi lost, app left and app killed
+during a load; card pulled during a load (needs the owner); full card; screen off; new, replaced and deleted songs and a
+playlist in the library afterwards; the card protected again after the app.
+
+**Gate decision:** source work on the branch `sync-apps` in both repositories, and a test build on the owner's player.
+Publishing is the owner's decision.

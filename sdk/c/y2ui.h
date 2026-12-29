@@ -25,6 +25,11 @@ int y2_message(y2_program *, const char *title, const char *text);
 int y2_confirm(y2_program *, const char *title, const char *text, const char *yes);
 /* Let the owner write into `text` (it may hold something already). 0 when done, or as above. */
 int y2_enter_text(y2_program *, const char *title, char *text, size_t size);
+/* Where to save music (y2program.h: permission "music"), with the free space of each storage. `storage` holds the choice of
+ * last time or "", and gets the new one: "internal" or "sd". Keep it with y2_save(). 0 when chosen, or as above. */
+int y2_choose_storage(y2_program *, const char *title, char storage[12]);
+/* "3.2 GB" for a number of bytes. */
+void y2_size_text(int64_t bytes, char *text, size_t size);
 /* Show that something takes a while; returns at once. `part` from 0 to 100, or -1 for none. */
 void y2_working(y2_program *, const char *text, int part);
 

@@ -178,7 +178,8 @@ fn check_permissions(manifest: &Manifest) -> Result<(), &'static str> {
     named.sort();
     named.dedup();
     let twice = named.len() != manifest.permissions.len();
-    if twice || (manifest.api == 1 && !named.is_empty()) {
+    let too_old = |permission: &Permission| manifest.api < permission.since();
+    if twice || named.iter().any(too_old) {
         return Err("manifest_permissions");
     }
     // It installs, opens and removes programs, which only root may.

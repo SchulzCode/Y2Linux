@@ -20,6 +20,25 @@ int y2i_output(y2_program *);                          /* output on: 1 headphone
 void y2i_output_off(y2_program *);
 bool y2i_online(y2_program *);                         /* may use the web at all */
 void y2i_awake(y2_program *, bool on);
+int y2i_music_storages(y2_program *, y2_storage storages[2]);
+void *y2i_music_open(y2_program *, const char *path, int64_t size);
+int y2i_music_piece(void *file, const void *data, size_t size);
+int y2i_music_end(void *file, bool keep);              /* frees `file` */
+int y2i_music_list(y2_program *, const char *storage); /* a descriptor with {"file":…,"size":…} lines, {"ok":true} last */
+int y2i_music_remove(y2_program *, const char *path);
+int y2i_music_errno(const char *reason);               /* the session's word for it */
+
+/* An answer of the web, given on as it comes. */
+typedef struct {
+    bool (*take)(void *with, const char *data, size_t size);            /* false with errno set: stop */
+    bool (*go_on)(void *with, int64_t have, int64_t all);               /* false: stop; or NULL */
+    void *with;
+    long status;                     /* these three are known when the first `take` comes */
+    int64_t length;                  /* -1: not told */
+    char type[64];
+} y2i_answer;
+/* The status, or -1 with errno set. */
+int y2i_web(y2_program *, const char *url, const y2_ask *, y2i_answer *);
 
 /* What y2draw.c and y2font.c share. */
 unsigned y2i_next(const char **text);                  /* the next character of UTF-8 text */

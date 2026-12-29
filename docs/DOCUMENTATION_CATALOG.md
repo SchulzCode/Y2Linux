@@ -507,6 +507,7 @@ Indexed pages: **392**. Explicit scope notices: **229**.
 | [Programs on Y2Linux](planning/PROGRAMS-PLAN.md) | Design, owner decision and player results |
 | [Apps for everyone](planning/APP-PLATFORM-PLAN.md) | Plan: isolation, permissions, SDK 2, app store |
 | [Make an app](developer/APP-GUIDE.md) | Guide to the SDK, from an empty folder to the store |
+| [Sync apps](developer/SYNC-APPS.md) | Guide to apps that bring music from a server: rules, example, tests |
 | [Writing a program for Y2Linux](developer/PROGRAMS.md) | Source contract |
 | [Developing for Y2Linux](developer/README.md) | Developer entry page |
 | [POWER-FINAL-33 — Reborn skins (themes)](validation/Y2-PLATFORM-V1-POWER-FINAL-33.md) | Installed candidate report |

@@ -101,6 +101,7 @@ a second, and a fast turn has short gaps: ask for careful turning, not for speed
 | `y2_message` | A text to read, scrolled by the wheel |
 | `y2_confirm` | A question with Cancel |
 | `y2_enter_text` | Writing with the wheel |
+| `y2_choose_storage` | Internal Storage or the SD card, with the free space of each |
 | `y2_working` | "Loading …", with or without a bar |
 
 They answer `Y2_WENT_BACK` for Back and `Y2_MUST_END` when the app has to end. Colours: `y2_style`.
@@ -116,11 +117,12 @@ installing, so ask for what you use and nothing else.
 | `network` | The internet, while Wi-Fi is on | `y2_fetch`, `y2_request`, or sockets of your own |
 | `files` | **Reading** Internal Storage and the SD card | `y2_open_file`, `y2_list` |
 | `vibration` | The motor | `y2_vibrate` |
+| `music` (`"api": 3`) | Adding, listing and removing music in **its own folder**, on Internal Storage and the SD card | `y2_music_load`, `y2_music_add`, `y2_music_list`, `y2_music_remove` |
 
 The app's own files need none: `y2_save` and `y2_load`. They stay when the app is updated and go when it is removed.
 
 An app is a user of its own on the player. It can't read other apps, the player's settings or passwords, can't change
-your music, can't use Bluetooth, and can't start or stop anything. It cannot do more by trying: a call it may not make
+the owner's music, can't use Bluetooth, and can't start or stop anything. It cannot do more by trying: a call it may not make
 fails with `EACCES` or `EPERM`, and very few end the app.
 
 **Sound.** `y2_sound_write` takes what fits, about 0.2 seconds, and returns how much that was. Fill it, then
@@ -140,7 +142,11 @@ try again. Never put a secret key in an app; everyone can read it there.
 
 `y2_request` sends something, with headers of your own: `y2_request(p, url, &(y2_ask){.data = text, .size = strlen(text)},
 &body, &size)`. It never goes on to another address by itself, so what the owner wrote stays with the server you named.
-`y2_url_text` makes a search word fit into an address.
+`y2_url_text` makes a search word fit into an address. `y2json.h` reads the JSON most servers answer with.
+
+**Adding music.** `y2_music_load(p, url, NULL, "sd/Artist/Album/01 Song.flac", go_on, NULL)` loads a file of any size into
+the app's folder `App Music/<id>`. It is there whole or not at all, and Reborn finds it when the app is left. An app that
+syncs with a server is explained in [Sync apps](SYNC-APPS.md), with an example that works.
 
 ## 6. manifest.json
 
@@ -157,6 +163,9 @@ try again. Never put a secret key in an app; everyone can read it there.
   "permissions": ["sound"]
 }
 ```
+
+`api` is the interface the app needs: 2, or 3 for the permission `music`. An older player then says that it needs a newer
+Y2Linux.
 
 Keep `id` for good: it is the app's folder and its saved files. `version` is any short text. Pictures and other data go
 into a folder `assets`; the app finds them there (`fopen("assets/…")`). A `LICENSE` file travels along too.
@@ -184,8 +193,10 @@ If it ends by itself, the last lines it wrote to `stderr` are on the player in
 | [metronome](../../sdk/metronome/metronome.c) | Sound that goes on with the screen off, saving |
 | [reader](../../sdk/reader/reader.c) | Files, lists, a long text |
 | [news](../../sdk/news/news.c) | The internet, writing with the wheel |
+| [music-sync](../../sdk/music-sync) | Music from a server: login, choosing, loading, removing; with a small server to try it |
 
-`y2app sim reader --files FOLDER` uses `FOLDER/internal` and `FOLDER/sd` as the storages.
+`y2app sim reader --files FOLDER` uses `FOLDER/internal` and `FOLDER/sd` as the storages. For an app with `music` they are in
+`build/sim/files` unless you say otherwise, and `--card full`, `missing` or `damaged` shows how it does without a good card.
 
 ## 9. Pictures without a window
 
