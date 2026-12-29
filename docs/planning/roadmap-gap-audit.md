@@ -1,5 +1,24 @@
 # Roadmap gap audit
 
+## One way to browse every kind of media — admission, 2026-12-29
+
+**Boundary.** Production scope, Y2Reborn only: Videos and Audiobooks get Music's kind of start page, folders and
+menus, and podcasts copied to the player get a shelf (owner's word, 2026-12-29). No hardware, kernel, memory,
+partition or `/data` schema change. Plan: Y2Reborn `docs/ui/REBORN-UNIFIED-BROWSING-PLAN.md`.
+
+**Evidence.** Source at Reborn `42f5ba05` (Beta 9.3.81), previews drawn on the computer, the open issues of both
+repositories read on 2026-12-29. No player was read for this audit.
+
+| Area | Before | Plan |
+|---|---|---|
+| Videos | one flat list, resume not shown | start page, folders, Continue, Watched |
+| Audiobooks | one list | start page, authors, folders |
+| Podcasts | songs, or audiobooks | a shelf of their own, from storage only |
+| State files | `videos.json`, `books.json` | the same shapes; `videos-seen.json` is new and unknown to older versions |
+
+**Gate decision.** Source work, a test build and its installation on the owner's player are admitted. Milestones stay
+as they are. Pushing and publishing wait for the owner.
+
 ## Apps for everyone: isolation, SDK and store — admission, 2026-12-29
 
 **Boundary.** Production scope: apps change from "root, install only what you trust" to isolated programs with
