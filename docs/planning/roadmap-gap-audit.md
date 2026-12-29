@@ -22,6 +22,16 @@ nothing of the redesign has run on one.
 large library, Restore Previous System with a changed app order. The unified media browsing work is tested in its own
 session and belongs to the same release.
 
+**On the player, 2026-12-29** (9.3.85 build 348, then 9.3.86 build 349; Reborn `ad852877`, Y2Linux `54142c75`, with the
+unified browsing work merged). Wheel, menu, Move, Get Apps, Manage, opening and closing an app, the nine places with their
+panel, the gallery and changing to a skin and back: as planned, driven by `rebornctl` and read off the screen. A
+changed app order survives a restart. Frames while the wheel turns, 9.3.86: 31-33 ms apart in Settings and the gallery,
+31 ms in the song list with 5,345 tracks, no missed frame. Restore Previous System to 9.3.84 starts normally; 9.3.84 drops
+the app order when it next saves, so it starts from the default after updating again. A restored-from build is refused
+afterwards ("downgrade/replay refused"), as designed: a newer sequence is needed.
+Not tested on a player: holding the real Back button on Home, Update All and Update with a real update, more than one
+page of apps.
+
 **Gate decision.** Source work, a test build and its installation on the owner's player are admitted once the player is
 free. Milestones stay as they are. Pushing, publishing and the name Beta 10 wait for the owner.
 
