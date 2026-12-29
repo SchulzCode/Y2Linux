@@ -117,6 +117,11 @@ PYPI_BUMPS = (
     ('python-wheel', '0.48.0', 'wheel-0.48.0.tar.gz', 'https://files.pythonhosted.org/packages/d0/20/50ed6bdf27dec98b568a8ae25dc599f35baa3d9709f9e83fd1edb56b9a90', 'f668e4885de814378b332eceea04a8a0', '94800765601e9171bf5d58d066e640662842bcedcbab982b2c90787a2c987322'),
 )
 
+# Buildroot patches that the newer sdists above already contain.
+PYPI_DROPPED = (
+    ("python-setuptools", "0002-Normalize-Unicode-form-when-matching-MANIFEST.in-pa.patch"),
+)
+
 BLUEZ_ALSA_VERSION = "5.0.0"
 BLUEZ_ALSA_SHA256 = "e1249cbebd24925c977814f62adab71f2ebd771e28e6a4ac58bb1ac97ce3beb5"
 TOOLCHAIN_VERSION = "2026.08-1"
@@ -125,6 +130,8 @@ TOOLCHAIN_SHA256 = "9b7e25a74e87dac1e05d399444295e254a3073a056101e3197a859490e57
 
 def replace_once(path: Path, old: str, new: str) -> None:
     text = path.read_text()
+    if old in new and new in text:
+        return  # Applied before (a resumed build): 3.22 -> 3.22.2 must not become 3.22.2.2.
     if old in text:
         path.write_text(text.replace(old, new, 1))
     elif new not in text:
@@ -337,6 +344,8 @@ def apply(buildroot_source: Path) -> None:
         bump(buildroot_source, *row)
     for row in PYPI_BUMPS:
         bump_pypi(buildroot_source, *row)
+    for name, patch_name in PYPI_DROPPED:
+        (buildroot_source / "package" / name / patch_name).unlink(missing_ok=True)
     for name, file, old, new in LICENSE_HASHES:
         replace_once(buildroot_source / "package" / name / f"{name}.hash", f"{old}  {file}", f"{new}  {file}")
     fdk_aac_free(buildroot_source)

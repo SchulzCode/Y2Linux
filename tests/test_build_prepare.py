@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools.build import prepare
-from tools.production import release
+from tools.production import modernize_buildroot, release
 
 
 class BuildInputs(unittest.TestCase):
@@ -80,6 +80,18 @@ class BuildInputs(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'Checksum mismatch'):
             self.fetch()
         self.assertFalse((self.cache / 'gone-1.apk').exists())
+
+
+class VersionPins(unittest.TestCase):
+    def test_a_resumed_build_applies_a_pin_only_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            recipe = Path(folder) / 'iperf3.mk'
+            recipe.write_text('IPERF3_VERSION = 3.22\n')
+            for _ in range(2):
+                modernize_buildroot.replace_once(recipe, 'IPERF3_VERSION = 3.22', 'IPERF3_VERSION = 3.22.2')
+                self.assertEqual(recipe.read_text(), 'IPERF3_VERSION = 3.22.2\n')
+            with self.assertRaises(ValueError):
+                modernize_buildroot.replace_once(recipe, 'OTHER_VERSION = 1', 'OTHER_VERSION = 2')
 
 
 if __name__ == '__main__':
