@@ -8,7 +8,7 @@
  
  static const struct regcache_ops *cache_types[] = {
  	&regcache_rbtree_ops,
-@@ -389,7 +390,9 @@
+@@ -399,7 +400,9 @@
  
  	BUG_ON(!map->cache_ops);
  
@@ -18,7 +18,7 @@
  	/* Remember the initial bypass state */
  	bypass = map->cache_bypass;
  	dev_dbg(map->dev, "Syncing %s cache\n",
-@@ -412,10 +415,12 @@
+@@ -422,10 +425,12 @@
  	}
  	map->cache_bypass = false;
  

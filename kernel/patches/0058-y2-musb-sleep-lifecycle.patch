@@ -8,7 +8,7 @@
  #include "musb_trace.h"
  
  #define TA_WAIT_BCON(m) max_t(int, (m)->a_wait_bcon, OTG_TIME_A_WAIT_BCON)
-@@ -2733,6 +2734,7 @@
+@@ -2742,6 +2743,7 @@
  	void __iomem *epio;
  	u8 power;
  
@@ -16,7 +16,7 @@
  	musb_writew(musb_base, MUSB_FRAME, musb->context.frame);
  	musb_writeb(musb_base, MUSB_TESTMODE, musb->context.testmode);
  	musb_writeb(musb_base, MUSB_ULPI_BUSCONTROL, musb->context.busctl);
-@@ -2800,6 +2802,7 @@
+@@ -2809,6 +2811,7 @@
  				musb->context.index_regs[i].rxhubport);
  	}
  	musb_writeb(musb_base, MUSB_INDEX, musb->context.index);
@@ -24,11 +24,10 @@
  }
  
  static int musb_suspend(struct device *dev)
-@@ -2821,6 +2824,14 @@
- 	while (flush_delayed_work(&musb->irq_work))
+@@ -2831,6 +2834,14 @@
  		;
  	musb->flush_irq_work = false;
-+
+ 
 +	ret = y2_musb_system_quiesce(musb);
 +	if (ret) {
 +		musb_enable_interrupts(musb);
@@ -36,18 +35,19 @@
 +		pm_runtime_put(dev);
 +		return ret;
 +	}
- 
++
  	if (!(musb->ops->quirks & MUSB_PRESERVE_SESSION))
  		musb_writeb(musb->mregs, MUSB_DEVCTL, 0);
-@@ -2840,6 +2851,7 @@
- 	}
+ 
+@@ -2839,6 +2850,7 @@
+ 	spin_lock_irqsave(&musb->lock, flags);
  
  	musb_save_context(musb);
 +	y2_musb_system_saved(musb);
  
- 	spin_unlock_irqrestore(&musb->lock, flags);
- 	return 0;
-@@ -2896,8 +2908,11 @@
+ 	if (is_peripheral_active(musb)) {
+ 		/*
+@@ -2913,8 +2925,11 @@
  static int musb_runtime_suspend(struct device *dev)
  {
  	struct musb	*musb = dev_to_musb(dev);
@@ -59,7 +59,7 @@
  	musb->is_runtime_suspended = 1;
  
  	return 0;
-@@ -2918,6 +2933,8 @@
+@@ -2935,6 +2950,8 @@
  	 * Also context restore without save does not make
  	 * any sense
  	 */

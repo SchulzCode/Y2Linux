@@ -1,6 +1,6 @@
 --- a/drivers/gpu/drm/mediatek/mtk_crtc.c
 +++ b/drivers/gpu/drm/mediatek/mtk_crtc.c
-@@ -385,6 +385,12 @@
+@@ -391,6 +391,12 @@
  		DRM_ERROR("Failed to enable component clocks: %d\n", ret);
  		goto err_mutex_unprepare;
  	}

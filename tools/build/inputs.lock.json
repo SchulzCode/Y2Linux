@@ -1,5 +1,5 @@
 {
-  "linux_commit": "17ad2612c11a748b50d32eefc681344b26fea946",
+  "linux_commit": "68322516d3972657bbf338e17fd1dcad276aa2ad",
   "base_archives": [
     {
       "name": "alpine-minirootfs-3.24.4-x86_64.tar.gz",
@@ -8,9 +8,9 @@
       "destination": "rootfs"
     },
     {
-      "name": "linux-6.18.56.tar.xz",
-      "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.56.tar.xz",
-      "sha256": "4633bbda2ab95eaf2a7af4041236451d6759c72e6946265531af4b3aacefbf89",
+      "name": "linux-6.18.71.tar.xz",
+      "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.71.tar.xz",
+      "sha256": "d11c81147c62c5e79497a5b21c53e157cc76ffca768b677f52d8433664896536",
       "destination": "sources"
     }
   ],
@@ -346,7 +346,7 @@
       "sha256": "69243fd7b0633f20fee47ccf566ecfe2802a7a9d18700f10abc54aa8060774ab"
     }
   ],
-  "source_date_epoch": 1791725172,
+  "source_date_epoch": 1798018966,
   "build_user": "Luca",
   "build_host": "y2-build",
   "installed_packages": [

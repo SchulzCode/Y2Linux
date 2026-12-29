@@ -8,7 +8,7 @@
  #include <linux/buffer_head.h>
  
  #include "exfat_raw.h"
-@@ -681,10 +682,17 @@
+@@ -687,10 +688,17 @@
  
  	bh = sb_find_get_block(sb, sec);
  	if (!bh || !buffer_uptodate(bh)) {

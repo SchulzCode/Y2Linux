@@ -2026,7 +2026,7 @@
  
  	pm_runtime_get_sync(host->dev);
  
-@@ -3278,6 +4925,86 @@
+@@ -3279,6 +4926,86 @@
  		__msdc_enable_sdio_irq(host, 1);
  }
  
@@ -2113,7 +2113,7 @@
  static int msdc_runtime_suspend(struct device *dev)
  {
  	struct mmc_host *mmc = dev_get_drvdata(dev);
-@@ -3285,6 +5012,12 @@
+@@ -3286,6 +5013,12 @@
  
  	if (host->hsq_en)
  		mmc_hsq_suspend(mmc);
@@ -2126,7 +2126,7 @@
  
  	msdc_save_reg(host);
  
-@@ -3306,6 +5039,8 @@
+@@ -3307,6 +5040,8 @@
  	struct msdc_host *host = mmc_priv(mmc);
  	int ret;
  

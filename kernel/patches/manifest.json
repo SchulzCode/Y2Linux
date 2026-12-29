@@ -2,8 +2,8 @@
   "overlays": [
     {
       "path": "arch/arm/mm/Kconfig",
-      "base_sha256": "320a616f70976e6bf1544f4cebccd4f796524d7e856da6d2f053aed581d4a049",
-      "result_sha256": "57ec8dcb3b02cd5c5efc6925b921e69671add7f2db51a9c21ca72df5ec307116",
+      "base_sha256": "78330c4f700bc63a4b24ad914285c71b04bf517b4feb1bc64d7fc8ea484c5e6d",
+      "result_sha256": "b343b56a2154d1fccdc6b1a0ee439c0cc47441e84825bafa08b7fcab86f87bad",
       "patch": "0001-arm-allow-explicit-virt-ext-disable.patch"
     },
     {
@@ -33,8 +33,8 @@
     {
       "path": "drivers/gpu/drm/mediatek/mtk_drm_drv.c",
       "patch": "0012-mt6582-drm.patch",
-      "base_sha256": "9429cb523b3c02a952af171b415aafb35ce4bb7997e5d274c9a80ee58666981e",
-      "result_sha256": "85d73b49bd06d146d80fcc0972c0671b1126dbd9b16e25c77538d57bc0fb41a3"
+      "base_sha256": "6cad785aa0e7bc6587f90f85ca706b102629c7c5158a5d61f7d65ed850128f77",
+      "result_sha256": "981b93b068d816ccc85b3209c349d7bc65ba515223f328502d1b5e7ce86734d6"
     },
     {
       "path": "drivers/gpu/drm/mediatek/mtk_disp_color.c",
@@ -81,20 +81,20 @@
     {
       "path": "drivers/i2c/busses/i2c-mt65xx.c",
       "patch": "0008-mt6582-i2c.patch",
-      "base_sha256": "fc2cb20be4237685878d9abfa9028a94949d67af62a974dc61d9fff1c5de3072",
-      "result_sha256": "54ed7bddf496540a3253f1a9cf0fdeee070942b29e4ed044ade4c1059aac0196"
+      "base_sha256": "fc88644e908b7179212f316cb3f8fc06e0f2dac6198bf8533d862c22a03a868c",
+      "result_sha256": "5422f9f3b24586f7328ede907c0d206cdbebeca570f087442c8a2be5b8502777"
     },
     {
       "path": "drivers/mmc/host/mtk-sd.c",
       "patch": "0009-y2-msdc-readonly.patch",
-      "base_sha256": "8fd10e3a6f6d60e37216de79b2d7a8b8f766c7d7e5cdd5851cccfe375e2536d1",
-      "result_sha256": "743bbe98f28fdd540d73d8c8f0b2710354832bc9270850640dab7f996104940e"
+      "base_sha256": "47ae6ca2313bace2bd224b9885f736c6abd990379e0add6f571a05a59850c4a2",
+      "result_sha256": "7dd2d6168b341cf8b0e55fadcd41aa4d5cca33e7c11a455bc5ff3708a0c85e05"
     },
     {
       "path": "drivers/gpu/drm/mediatek/mtk_crtc.c",
       "patch": "0018-mt6582-crtc.patch",
-      "base_sha256": "ef3a60c738b668f546b7f241d9890d63944052d36a15df87661a13f2995db0fd",
-      "result_sha256": "b539d9e862fcf4a5bb59130fa6e7363f1179b091b35fcf9594f1f400d56ac1dc"
+      "base_sha256": "11e7c906573272feb49d5e802b3bdf2907b5a43bc87ada88690f4c0b598fe579",
+      "result_sha256": "b269176addcc41ad4a5c34c6601b3da17a6323de529dc66dc83cb5a1b105b123"
     },
     {
       "path": "drivers/phy/mediatek/phy-mtk-mipi-dsi.h",
@@ -117,8 +117,8 @@
     {
       "path": "drivers/gpu/drm/mediatek/mtk_dsi.c",
       "patch": "0017-mt6582-dsi.patch",
-      "base_sha256": "a8405967bc29d4786727389cff06f9f7129b319ecb27840ae9b4ed0fcd857476",
-      "result_sha256": "e60edaacb93b5912cbc95ef602113ba868703a047d0b13dcae003bf078557026"
+      "base_sha256": "b825160d0b62ec196e38bcf6be841ce06c1759bb6db1f794ffd04f8adad474f8",
+      "result_sha256": "772425ace15fc9df2b4b56cec71b38c32ef76238428637ea23e72ca90635ffd6"
     },
     {
       "path": "sound/soc/mediatek/Makefile",
@@ -135,8 +135,8 @@
     {
       "path": "drivers/mmc/core/block.c",
       "patch": "0023-y2-stock-emmc-capacity.patch",
-      "base_sha256": "a671a8347246591a2589e10f6f25ca5d638b30d27430bb3528d484831b44bd42",
-      "result_sha256": "10eb4e3582c58d01eec9f005cf0d0a98ff8242bd892c7865d479143a0533b39b"
+      "base_sha256": "d3f5a24355d58562ef1944fbe708051fbbb9a7abec0fe69f68580057755a57fd",
+      "result_sha256": "b628bdddaefc6e5fc1e041544f5aacfa147786b36777b4dbec00832fcf16340d"
     },
     {
       "path": "drivers/mfd/mt6397-core.c",
@@ -219,8 +219,8 @@
     {
       "path": "drivers/clocksource/timer-mediatek.c",
       "patch": "0052-y2-gpt6-counter.patch",
-      "base_sha256": "15f499b5abefc9bab004ef1a9ca55180582e48bba8dd5429b1e7a0cbdf1988e7",
-      "result_sha256": "5c5b513d69f7bb10a641afeac052f3d3a385ae76fa961fd5a21ca009698beb50"
+      "base_sha256": "29405e9fb38309fa33e9316a7fdb1caa574e9c945eeba14fc0684565674b83f8",
+      "result_sha256": "2ae82b3274a1db4cc5e4ecc540199389bc16d3485b3453e48655cef3830196d1"
     },
     {
       "path": "drivers/clocksource/arm_arch_timer.c",
@@ -249,14 +249,14 @@
     {
       "path": "drivers/usb/gadget/function/u_ether.c",
       "patch": "0057-u-ether-align-dma-tx.patch",
-      "base_sha256": "5f6cbeaa36549b244705290203dcc124a673ee6c38f1325b415e6fc08cdef2c0",
-      "result_sha256": "3c549eaf42bc94e7cab6293f968d4d05c97ecbb860c3d86b78f69145152f9aca"
+      "base_sha256": "af676583431355c339c146694511c0827b6a4a07681eb9a38a98727b2d51a465",
+      "result_sha256": "a046a428eb8bb3fd67b1d0ae27ac9359b0e83406a0f8aca6a11a3ed5d2835119"
     },
     {
       "path": "drivers/usb/musb/musb_core.c",
       "patch": "0058-y2-musb-sleep-lifecycle.patch",
-      "base_sha256": "0b8be0783e244d987284f10d6e87e6173bc29c91458cc7c5f2fe58057b0d63fc",
-      "result_sha256": "20ac95e24243fc20fcbff3241febcc6ad43058d6dbd64b138d768a1f439944dc"
+      "base_sha256": "4babd46e737d89eadf8a18758b15d5164ef44b0713e01b635b9a3049f5ec38c2",
+      "result_sha256": "f2f304a51e8085a14ef18c3b9f1ceb364f2f6ef0749fe9a5a60e6cdc575c57bf"
     },
     {
       "path": "drivers/base/power/main.c",
@@ -284,8 +284,8 @@
     },
     {
       "path": "drivers/base/regmap/regcache.c",
-      "base_sha256": "1f5c9b1e6ece8b2719ef44c9fdfd23a3923f8066a04f9cc27fa20a612ae67774",
-      "result_sha256": "3c66058dabbff1a684766cf56bdc58209fd9318e0c0c8ac0dca0319930587411",
+      "base_sha256": "00b85a6d0e13c3f6549320f7bf7e505fef2653abd1ea95d077ffeed5edb79ce5",
+      "result_sha256": "29e7f801937f5a832ea68a854c88a3e597d87053f028338d9a78446c1fd9e6df",
       "patch": "0062-y2-codec-cache-pm-trace.patch"
     },
     {
@@ -297,26 +297,26 @@
     {
       "path": "fs/exfat/dir.c",
       "patch": "0068-exfat-dir-readahead-plug.patch",
-      "base_sha256": "a6fd5c83ebf83b42a89b5ee92daf8b7d25842dfc66ac9694bd78ecfe93961979",
-      "result_sha256": "41be4f88b930b7b366b03ebfcce20a0432535d0ba7e5c00b1373f7a19a909149"
+      "base_sha256": "68ee952b7864b2e3e9bd3c706c64ca24f28a81f73843419fcd4c68a382a97733",
+      "result_sha256": "769990c85ef0e58cfc36ec42c16789c55f41adfaf9d7ff008a8ba0c4b0d28bdc"
     },
     {
       "path": "fs/fat/dir.c",
       "patch": "0069-fat-dir-readahead-plug.patch",
-      "base_sha256": "0650b329ad265be51f22de2839115a5b93b0af956743cd109abd427c1c525e84",
-      "result_sha256": "dc4803793f0974602c1dc44b9ca71e5cecb164d96b20c7af2a8c0e221defc838"
+      "base_sha256": "3cf9589f7ac7b3b07dd6a1842177dc6dfc9796b08c6d73a15e40a7bdb5eabc7d",
+      "result_sha256": "cbb0839475dc91af4c82fbef2c388526d4b28bfbe37afa4ab3b76ea78b486762"
     },
     {
       "path": "fs/ext4/inode.c",
       "patch": "0070-ext4-bread-batch-plug.patch",
-      "base_sha256": "497bb7ca8da1da0a39bcb14110d6fe5ae8016e74ad0b1a640f1bb9ecc2e02257",
-      "result_sha256": "3b188e6f471c3e4fcd47e5afaff961b6e5f46b45bcc1a89d53fab8c7414efa39"
+      "base_sha256": "7951463534df8c39514188d9c3ce26fa6a42088cdde07d9abbddbce467d8a7da",
+      "result_sha256": "725b226f4f8c47a8b4b4ad266d182f6b1e615931106ba49048f2f72917bc3d77"
     },
     {
       "path": "drivers/mmc/core/sd.c",
       "patch": "0071-y2-sd-poweroff-notify-fallback.patch",
-      "base_sha256": "70f3c63f37772a20d42e25d8e0b045f85248ce4f8f5ee273c2feedea3169f191",
-      "result_sha256": "5a73182f3562a6b707f0bd162fa8d3ea2e8d106d204250a0fb087b351d4177ea"
+      "base_sha256": "ff242c7f96fcdb1ba081e9044137cf6a91461ca7b2ad87b5c27e7515d9725b42",
+      "result_sha256": "7ac5b537402f7d3f31f932d2ada11e01d2016523c9d1d24973ab56f90f5e6d01"
     },
     {
       "path": "fs/exfat/inode.c",

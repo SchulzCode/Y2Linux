@@ -28,7 +28,7 @@
  	writel(GPT_IRQ_ACK(TIMER_CLK_EVT), timer_of_base(to) + GPT_IRQ_ACK_REG);
  	clkevt->event_handler(clkevt);
  
-@@ -316,6 +324,7 @@
+@@ -317,6 +325,7 @@
  	to.clkevt.resume = mtk_gpt_resume;
  	to.of_irq.handler = mtk_gpt_interrupt;
  
@@ -36,7 +36,7 @@
  	ret = timer_of_init(node, &to);
  	if (ret)
  		return ret;
-@@ -328,6 +337,13 @@
+@@ -329,6 +338,13 @@
  	gpt_sched_reg = timer_of_base(&to) + GPT_CNT_REG(TIMER_CLK_SRC);
  	sched_clock_register(mtk_gpt_read_sched_clock, 32, timer_of_rate(&to));
  
