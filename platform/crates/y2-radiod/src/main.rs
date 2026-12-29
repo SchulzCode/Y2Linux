@@ -1,5 +1,5 @@
 //! `y2-radiod`: the one owner of Bluetooth and of the shared radio core's power
-//! (docs/planning/BLUETOOTH-REIMPLEMENTATION-PLAN.md). Clients say what they want over
+//! (docs/design/bluetooth.md). Clients say what they want over
 //! `/run/y2/radiod.sock` (`y2p_contract::radiod`); `y2-radiod ctl …` is the command line the boot
 //! and sleep scripts use through `y2-radio`.
 // SPDX-License-Identifier: GPL-2.0-only

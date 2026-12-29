@@ -20,7 +20,7 @@ compare repeating deterministic fixtures, not arbitrary music. The snapshot
 does not capture external I2S or measure analog precision.
 
 The allowlists and the DL1 source contract are explained in
-[the completion report](../../../docs/validation/Y2-HIGHRES-AUDIO-COMPLETION.md).
+[the completion report](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/hardware.md).
 `AFE_MEMIF_MON0` exposes documented left/right 16-bit monitor fields. Their
 width does not establish the full internal bus width in every silicon mode;
 `AFE_MEMIF_PBUF_SIZE[19:16]` is the prefetch threshold, not an HD fetch mode.

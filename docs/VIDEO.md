@@ -2,7 +2,7 @@
 
 Status: **in public releases since Beta 9.3.25 (2026-11-12), as an early version: built and tried on one player;
 expect bugs.** This page says what it does and what it does not do yet. How it is built:
-[video playback plan](planning/VIDEO-PLAYBACK-PLAN.md); what the hardware decoder does:
+[video playback plan](design/video-playback.md); what the hardware decoder does:
 [MT6582 hardware video decoder](knowledge/video-decoder.md).
 
 ## Using it

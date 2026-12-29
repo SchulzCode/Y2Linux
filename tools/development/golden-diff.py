@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What a golden re-record changed in meaning (PLATFORM-RUST-IDIOMATIC-PLAN.md §2.2): every golden in the working
+"""What a golden re-record changed in meaning (docs/design/platform-rust.md): every golden in the working
 tree compared with the committed one (or `--against REV`), as parsed JSON, one line per changed value
 (`case: path: old -> new`). Formatting cannot show up here (the goldens hold parsed values); a list of the cases
 that changed, then their differences.

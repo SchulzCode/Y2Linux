@@ -1,13 +1,14 @@
 # Deep suspend (full system sleep) — developer architecture
 
-Status: **bring-up document for POWER-FINAL-06.** It describes the code as it is in the bring-up candidate and names
-what is still unproven. Experiment history lives in `docs/validation/Y2-PLATFORM-V1-SUSPEND-POWER-OPTIMIZATION.md`
-and `docs/validation/Y2-PLATFORM-V1-DEEP-SLEEP-FINAL.md`; this file is meant to be read first.
+This is how every release sleeps. Experiments behind it:
+[power optimisation](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/validation/Y2-PLATFORM-V1-SUSPEND-POWER-OPTIMIZATION.md),
+[deep sleep report](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/validation/Y2-PLATFORM-V1-DEEP-SLEEP-FINAL.md),
+[what stock does](../knowledge/stock-suspend-re-ledger.md). Open work: [power plan](../planning/POWER-PLAN-2026-12.md).
 
 ## What "deep suspend" is on the Y2
 
-MT6582 (4× Cortex-A7), MT6323 PMIC over PWRAP, 512 MB LPDDR, eMMC + SD. Full suspend is `echo mem > /sys/power/state`
-issued by the product sleep helper (`tools/platform/y2_platform/product_sleep.py`) after the screen is dark, playback
+MT6582 (4× Cortex-A7), MT6323 PMIC over PWRAP, 1 GiB LPDDR, eMMC + SD. Full suspend is `echo mem > /sys/power/state`
+issued by the product sleep helper (`platform/crates/y2-platform/src/commands/suspend/`) after the screen is dark, playback
 is paused and the radios are off. The SoC power controller **SPM** runs a small microcode program (**PCM**) that
 removes CPU power, puts DRAM into self-refresh, switches clocks off and waits for a wake source. The 32 kHz domain,
 the SPM, PWRAP, GPIO/EINT, the RGU watchdog and the GPT timers stay powered.
@@ -25,7 +26,7 @@ powered and is not touched by anything here.
 | INFRASYS power-down state (PERICFG save/restore) | `kernel/platform/infra-pdn-policy.h`, `infra-pdn.c` |
 | Retained black box + bounded RGU backstop | `kernel/platform/pm-journal.c`, `pm-journal-policy.h` |
 | Resume entry (boot ROM → Linux) | `kernel/platform/resume-vector.S` |
-| Product policy and receipts | `tools/platform/y2_platform/product_sleep.py`, `suspend_record.py` |
+| Product policy and receipts | `platform/crates/y2-platform/src/commands/suspend/` |
 
 ## Sequence
 
@@ -89,12 +90,11 @@ USB cable, Power key, RTC alarm (via PMIC EINT), battery events. The software US
 source (`no_wakeup_source`). The vendor mask additionally includes `CONN_WDT`, `CCIF_MD` and `CONN`; the modem and
 connectivity cores are off in this product.
 
-## Production diagnostics (keep) and development-only (remove at production)
+## Production diagnostics (keep) and development-only
 
 Keep: retained stage/ring, last wake reason (`/sys/firmware/y2_pm/state`), suspend/resume/abort counters
-(`/sys/firmware/y2_spm`), the RGU backstop, product receipts. Development-only and slated for removal in the
-production pass: the `WAIT`/`LOCK` ring phases and `dpm_stall` sampler (04), `/sys/firmware/y2_infra/diff` register
-dump, the suspend probe tools, external observer modules. See the POWER-FINAL-06 acceptance list.
+(`/sys/firmware/y2_spm`), the RGU backstop, product receipts. Only for development: the `WAIT`/`LOCK` ring phases and `dpm_stall` sampler (04), `/sys/firmware/y2_infra/diff` register
+dump, the suspend probe tools, external observer modules.
 
 ## Remaining hardware limits
 

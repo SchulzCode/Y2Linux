@@ -3,7 +3,7 @@
 Since Beta 9.3 one process owns Bluetooth and both radios' power. It replaced five owners that coordinated through
 lock and intent files (Reborn's D-Bus worker, `y2-platform bluetooth-power`, `y2-bt-reconnect`, the sleep helper's
 radio steps, the kernel's own recovery). Why and how it was planned:
-[BLUETOOTH-REIMPLEMENTATION-PLAN.md](../planning/BLUETOOTH-REIMPLEMENTATION-PLAN.md).
+[BLUETOOTH-REIMPLEMENTATION-PLAN.md](../design/bluetooth.md).
 
 ## Pieces
 

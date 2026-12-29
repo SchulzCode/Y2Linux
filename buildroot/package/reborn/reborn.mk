@@ -51,7 +51,7 @@ define REBORN_INSTALL_TARGET_CMDS
 	cp -a $(@D)/assets/eq/. $(TARGET_DIR)/usr/share/reborn/eq/
 	chmod 0755 $(TARGET_DIR)/usr/share/reborn/eq
 	find $(TARGET_DIR)/usr/share/reborn/eq -type f -exec chmod 0644 {} +
-	# How the session starts it (docs/planning/PROGRAMS-PLAN.md).
+	# How the session starts it (docs/design/programs.md).
 	mkdir -p $(TARGET_DIR)/usr/share/y2linux/programs
 	sed 's/@VERSION@/$(REBORN_VERSION)/' $(REBORN_PKGDIR)/reborn.json \
 		> $(TARGET_DIR)/usr/share/y2linux/programs/reborn.json

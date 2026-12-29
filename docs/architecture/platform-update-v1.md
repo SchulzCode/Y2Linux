@@ -1,19 +1,8 @@
-# Signed root-only update contract v1
+# Update signatures, policy and the release index
 
-> **Superseded by [OTA-35 over-the-air updates](platform-ota-v2.md)** (2026-10-15): full-system
-> packages installed by the Y2 recovery image. Kept as the record of the root-only design.
-
-<!-- knowledge-base-scope: source-contract -->
-> **Source-contract scope.** This page describes software ownership and
-> interface behavior. See [current state](../CURRENT_PLATFORM_STATE.md) for the exact latest image
-> and physical limits; implemented or enabled does not mean qualified.
-
-Software implementation; **PHYSICAL_GATE** for this integrated candidate. Do not
-use on Y2 until the owner installs the exact candidate and runs session G. The
-initial rescue BOOTIMG must be installed through the existing owner-controlled
-manual flow. Automatic BOOTIMG replacement is deliberately absent: this layout
-has one rescue-containing slot, so a torn write can remove recovery. No A/B,
-partition table, protected partition, NVRAM or calibration write is introduced.
+How packages are signed and checked, how the player finds a release, and how one is withdrawn. Since October 2026 an
+update replaces the whole system through the recovery image: [over-the-air updates](platform-ota-v2.md). Where this page
+speaks of root-only packages it describes the first version; the checks are the same.
 
 ## Authentication and policy
 

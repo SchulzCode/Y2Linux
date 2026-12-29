@@ -236,7 +236,6 @@ a `target/debug` that has grown past `Y2_TARGET_LIMIT_GB` (default 20).
 ## Reference
 
 - [Locked build environment](build/environment.md) (what `tools/build/prepare.py` pins and isolates)
-- [Source reconstruction](build/platform-v1-reconstruction.md) (inputs, licences, reproducibility limits)
-- [Kernel policy](build/kernel-policy.md), [overlay manifest](../kernel/patches/manifest.json)
+- [Kernel patches](../kernel/patches/manifest.json) and [configuration](../kernel/config/production.config)
 - Byte-identical rebuilds are **not** claimed: host tools, paths and timestamps can change
   bytes in the Buildroot part. Each package records the exact inputs it used.

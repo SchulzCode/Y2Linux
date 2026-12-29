@@ -17,11 +17,10 @@ EXTERNAL = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 
 
 def pages(root: Path) -> list[Path]:
-    result = [root / "readme.md", *sorted((root / "docs").rglob("*.md"))]
+    result = [root / "readme.md", root / "AGENTS.md", *sorted((root / "docs").rglob("*.md"))]
     if root.name == "Y2Linux":
-        result.extend((root / "AGENTS.md", root / "tests/README.md"))
+        result.extend((root / "tests/README.md",))
     else:
-        result.extend(sorted((root / "Reborn_Y2_Simple_UI_Asset_Pack").rglob("*.md")))
         result.extend(sorted((root / "assets").rglob("*.md")))
     return [p for p in result if p.is_file() and not p.is_symlink()]
 

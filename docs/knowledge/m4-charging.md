@@ -1,9 +1,7 @@
 # M4 production charging contract
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 2026-09-14. **Implemented candidate; active charging is not physically qualified.**
 The current owner-installed M4-ADC-01 remains inhibited. No live charger writes,
@@ -69,8 +67,8 @@ The latest read-only entry showed M4-ADC-01, battery present, Not charging,
 3414990 uV, configured 70000 uA / 4175000 uV; CPU die 40450 m°C and PMIC die
 9400 m°C. They are different sensors, not battery temperatures. Earlier 120
 BATON/ISENSE samples and the inconclusive normal-handling experiment are retained
-in [the acquisition result](m4-battery-acquisition.md#owner-deployed-adc-result--same-day).
-The [public register snapshot](../hardware-evidence/2026-09-14-stock-charge-contract/live-registers.txt)
+in [the acquisition result](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/m4-battery-acquisition.md#owner-deployed-adc-result--same-day).
+The [public register snapshot](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-14-stock-charge-contract/live-registers.txt)
 was read once through the existing read-only regmap debugfs, not a raw WACS client.
 
 | Field | Entry | Candidate policy |
@@ -178,6 +176,6 @@ No deep SPM, audio, storage, display, CPU OPP or regulator-policy change is made
   USB-triggered boot and deeply discharged recovery cannot be proved by these
   read-only live observations. No special charging OS or reset-as-poweroff hack.
 
-[Manual deployment and exact qualification](../build/y2linux-m4-charge-01-deployment.md).
+[Manual deployment and exact qualification](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/build/y2linux-m4-charge-01-deployment.md).
 M4 is not complete until the real device passes charging, removal/reconnect,
 PM/audio/display/storage regression and the other outstanding M4 criteria.

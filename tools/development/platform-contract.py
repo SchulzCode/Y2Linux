@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep platform/contract.json's argument table equal to the platform's parser (PLATFORM-RUST-PORT-PLAN.md §5).
+"""Keep platform/contract.json's argument table equal to the platform's parser (docs/design/platform-rust.md).
 
 The inventory entries in platform/contract.json (files, locks, timeouts, subprocesses, F-numbers per subcommand)
 are reviewed by hand; the argument table is the parser's own table (platform/crates/y2-platform/src/cli.rs

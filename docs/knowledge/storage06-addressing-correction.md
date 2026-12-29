@@ -1,16 +1,14 @@
 # Production stock eMMC address compatibility
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 2026-09-13, entry `d7ee4f2`; physical Storage05 BOOTIMG
 `2af64e0fe0831a038ea681e82b93209bb21360995772a54699b7f0ef6be22efa`.
 The candidate built from bea30cd and the owner flashed it. [ACM confirms internal
-boot](../hardware-evidence/2026-09-13-storage06-owner/README.md). The remaining
+boot](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-13-storage06-owner/README.md). The remaining
 owner-key mismatch was corrected through Y2DATA initialization, with no new kernel.
-[Authenticated SSH acceptance](../hardware-evidence/2026-09-13-storage06-owner/ssh-result.json)
+[Authenticated SSH acceptance](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-13-storage06-owner/ssh-result.json)
 now confirms the complete BOOTIMG hash and all three stock table hashes through
 normal Linux block reads. The integrated correction is deployed.
 
@@ -22,7 +20,7 @@ Y2ROOT/Y2DATA 4-KiB prefixes. All tables have55aa and unchanged geometry. The
 filesystem samples contain the expected ext4 magic, labels and UUIDs. This
 proves location/header identity, not whole on-device filesystem integrity.
 [Machine-readable analysis](../hardware-evidence/2026-09-13-storage05-owner/readback-corrected-analysis.json)
-and [DA command/capacity excerpt](../hardware-evidence/2026-09-13-storage05-owner/readback-corrected-log-excerpt.txt).
+and [DA command/capacity excerpt](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-13-storage05-owner/readback-corrected-log-excerpt.txt).
 The earlier21:00 batch used the wrong DA coordinates and is retained separately.
 
 The actual stock FM kernel contains a nonzero `msdc_get_offset`, unlike the
@@ -40,7 +38,7 @@ Recovered symbols identify `msdc_get_offset` at0xc04e66ec,
   then subtracts it at0xc034a108 before allocating the disk. The reserve
   includes this offset plus `(BMTPOOL sentinel & 0xffff) << 8`:0xa800 sectors.
 
-[Selected own-binary instructions](../hardware-evidence/2026-09-13-storage05-owner/stock-fm-addressing-excerpt.txt).
+[Selected own-binary instructions](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-13-storage05-owner/stock-fm-addressing-excerpt.txt).
 Full disassembly, acquired samples and SPFT logs stay in private evidence.
 This supersedes Storage05's assertion that stock only reduces the tail and that
 Linux should use raw SEC_COUNT coordinates. No physical corruption is indicated.
@@ -108,4 +106,4 @@ The storage deliverable was one BOOTIMG-only update using unchanged root/data
 images; the owner's flash and internal boot succeeded. The separately authorized
 SSH correction then changed only the initial Y2DATA public key. Both steps use
 the same production platform and are now physically observed; see the
-[completed deployment](../build/y2linux-production-v1-r6-deployment.md).
+[completed deployment](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/build/y2linux-production-v1-r6-deployment.md).

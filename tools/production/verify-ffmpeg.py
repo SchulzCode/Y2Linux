@@ -9,7 +9,7 @@ from pathlib import Path
 
 REQUIRED_DEMUXERS = {
     "flac", "mp3", "mov", "ogg", "wav", "aac", "aiff", "ape", "wv",
-    # Video (docs/planning/VIDEO-PLAYBACK-PLAN.md): Matroska/WebM, AVI, subtitle files.
+    # Video (docs/design/video-playback.md): Matroska/WebM, AVI, subtitle files.
     "matroska", "avi", "srt", "ass", "webvtt",
 }
 REQUIRED_DECODERS = {

@@ -1,6 +1,5 @@
 # Installing the Y2 recovery image (one time)
 
-<!-- knowledge-base-scope: owner-runbook -->
 Over-the-air updates ([contract](platform-ota-v2.md)) are installed by the Y2 recovery image in the
 RECOVERY partition. It replaces the stock Android recovery once. Later releases bring their own
 recovery image inside the signed update, and the player installs it by itself.

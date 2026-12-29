@@ -1,7 +1,7 @@
 # y2-platform contract inventory (Phase 0 of the Rust port)
 
 What `y2-platform` promises to its callers. Written down from the Python platform (Linux `4684423`, Beta 8.44,
-test build 165, 2026-10-28) before it was ported ([plan](../docs/planning/PLATFORM-RUST-PORT-PLAN.md), §3
+test build 165, 2026-10-28) before it was ported ([plan](../docs/design/platform-rust.md)
 principle 2: the contract does not change); since 2026-10-29 the Rust crates in this directory are the only
 implementation and the Python platform is deleted (the goldens below were recorded from it).
 
@@ -48,7 +48,7 @@ file errors): callers only show or log it, but a port must decide per command wh
 reaches the owner as `operation_failed`, e.g. every busy `media.lock`/`internal-media.lock` and
 `sleep_operation_in_progress` (D). Reborn checks `schema` for status, capabilities, health and sleep.
 
-**stdout.** One line of compact serde JSON (since 2026-10-30, docs/planning/PLATFORM-RUST-IDIOMATIC-PLAN.md P1;
+**stdout.** One line of compact serde JSON (since 2026-10-30, docs/design/platform-rust.md P1;
 it was Python's `json.dumps` with `", "`/`": "` and `ensure_ascii=True` before): UTF-8 as it is, serde/ryu float
 spelling. Sorted keys for the generic commands (status, health, capabilities, media, internal-media, space,
 bench-*, boot-stage) and for sleep, boot-evidence, cpu-idle-policy, report, update, firmware, transfer,
@@ -228,7 +228,7 @@ does; `time_t` stays 32 bits there (dates after 2038, as the rest of the 32-bit 
 
 ## Refactor (2026-10-29, test build 171)
 
-[PLATFORM-RUST-REFACTOR-PLAN.md](../docs/planning/PLATFORM-RUST-REFACTOR-PLAN.md): one shared core, typed records,
+[the platform in Rust](../docs/design/platform-rust.md): one shared core, typed records,
 split modules, tests through the root's runner and clock. Outputs stay byte-identical (checked against the build
 before it with `tools/development/platform-raw-goldens.py`, key order and spacing included) except these owner
 decisions and fixes, each a re-recorded golden:
@@ -260,7 +260,7 @@ decisions and fixes, each a re-recorded golden:
 
 ## Typed records (2026-10-30, test builds 181–185)
 
-[PLATFORM-RUST-IDIOMATIC-PLAN.md](../docs/planning/PLATFORM-RUST-IDIOMATIC-PLAN.md) (P0–P7, Q1–Q5): every record
+[the platform in Rust](../docs/design/platform-rust.md) (P0–P7, Q1–Q5): every record
 the platform owns is a Rust struct, read leniently where a field may be missing and written in its fields' types;
 the Python emulation (`pyjson`, `pyops`, `Failure::Crash`, the dict/`json.loads` error texts) is gone. Owner rules:
 - **/data stays rollback-safe:** a struct keeps the field names and types an earlier build wrote (new fields are

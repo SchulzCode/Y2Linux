@@ -1,4 +1,4 @@
-//! `/usr/sbin/y2-platform`, the platform service's command line (docs/planning/PLATFORM-RUST-PORT-PLAN.md).
+//! `/usr/sbin/y2-platform`, the platform service's command line (docs/design/platform-rust.md).
 //! The arguments are parsed first (cli.rs): `--help` prints that subcommand's help (exit 0), an argument
 //! error its usage and message on stderr (exit 2). A parsed command goes to its Rust implementation in
 //! its canonical spelling (`cli::Outcome::Parsed`); every command line the parser takes has a route (the

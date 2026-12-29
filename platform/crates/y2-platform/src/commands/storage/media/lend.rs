@@ -1,4 +1,4 @@
-//! The SD card lent to a computer as a USB drive (owner 2026-11-26, docs/planning/SD-DISK-MODE-PLAN.md): the
+//! The SD card lent to a computer as a USB drive (owner 2026-11-26, docs/design/sd-card-usb-drive.md): the
 //! owner's switch, the lend record and the steps the USB service takes. While the record exists nothing on
 //! the player touches the card: the computer owns its blocks.
 // SPDX-License-Identifier: GPL-2.0-only

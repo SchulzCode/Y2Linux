@@ -1,11 +1,9 @@
 # Y2 donor audit and Linux 6.18 integration decision
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
-> 2026-09-10: [additional reverse-engineering audit](reverse-engineering-audit.md)
+> 2026-09-10: [additional reverse-engineering audit](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/reverse-engineering-audit.md)
 > supplies experiment history and selected captures for this exact donor.
 > It resolves the stale 368-line claim, explains cold display/audio failures and
 > identifies two fixes already covered by 6.18. Power-key and Bluetooth
@@ -29,11 +27,11 @@ record of donor hardware tests. Referenced donor test notes, configurations,
 firmware and ROMs are not included. Do not equate comments saying "confirmed"
 with a result on our older Y2.
 
-[Inventory](donor-files.tsv) covers every changed path, hash, size, line count
+[Inventory](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/donor-files.tsv) covers every changed path, hash, size, line count
 and whether that path exists in our locked upstream v6.18 tree. 314 paths are
 absent in v6.18; 50 exist with different contents. Those differences include
 ordinary 6.12→6.18 evolution: they are **not** all donor changes to import.
-[Commit metadata](donor-commits.tsv) retains the complete supplied history.
+[Commit metadata](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/donor-commits.tsv) retains the complete supplied history.
 All source files were inventoried and read for structural/source comparison;
 M2 controllers, board DT, audio and integration changes received focused review.
 The 296 connectivity/Bluetooth paths account for 7,496,956 bytes (87% of source

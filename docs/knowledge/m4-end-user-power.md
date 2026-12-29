@@ -1,9 +1,7 @@
 # M4 end-user power completion
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 ## POWER-03 correction of observed failures — 2026-09-15
 
@@ -70,8 +68,8 @@ The current production BOOTIMG is the only deployment target. Y2ROOT/Y2DATA,
 stock loaders, partition layout, audio architecture and protected calibration
 remain preserved. New source regression cases cover cutoff/recharge, real
 faults, original fault snapshots, stock RTC years/alarm/spares, efuse byte lanes
-and runtime-PM failure during reconnect. [Host results and artifact identities](../build/evidence/y2linux-m4-power-03/README.md)
-now accompany the [manual handoff](../build/y2linux-m4-power-03-deployment.md):
+and runtime-PM failure during reconnect. [Host results and artifact identities](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/build/evidence/y2linux-m4-power-03/README.md)
+now accompany the [manual handoff](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/build/y2linux-m4-power-03-deployment.md):
 74 production/M4 tests and 12 package rejection cases pass. They do not close M4.
 
 ## POWER-02 history
@@ -83,15 +81,15 @@ commits are retained. **M4 #30 remains ACTIVE/PARTIAL. M5 is not started.**
 The integrated candidate is now built from `83d475e`; 72 production/M4 host
 tests pass and the BOOTIMG-only package is validated. Hardware bytes stayed
 identical through host packaging corrections. The owner has been given the
-[manual offline-charge deployment sequence](../build/y2linux-m4-power-02-deployment.md).
-The owner has since deployed it; the [post-reinstall SSH inspection](../hardware-evidence/2026-09-14-m4-power02-charge-fault/README.md)
+[manual offline-charge deployment sequence](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/build/y2linux-m4-power-02-deployment.md).
+The owner has since deployed it; the [post-reinstall SSH inspection](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-14-m4-power02-charge-fault/README.md)
 records a charging failure. The historical entry commit/remote above describe
 session entry, not the current candidate source.
 
 ## Current hardware evidence takes precedence
 
 **2026-09-15, fresh M5 entry inspection:** [complete POWER-02 BOOTIMG readback
-and current failure](../hardware-evidence/2026-09-15-m5-entry/README.md)
+and current failure](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-15-m5-entry/README.md)
 confirm the installed image and working internal root/data/SSH. After the earlier
 short reconnect/wall test, PC charging reached 4.200073 V at uptime 747.328296 s
 and latched voltage fault `0x8`; it remains stopped at the 1363.10-s inspection.
@@ -100,7 +98,7 @@ No fault clear or limit change was performed. SPM entries/resumes are zero on
 this boot; RTC reports 2082 and thermal accuracy remains unresolved. These are
 substantial M4 gates. The requested M5 platform cannot assume M4 completion.
 
-**2026-09-15, M4-POWER-02:** [new physical evidence](../hardware-evidence/2026-09-15-usb-reconnect/README.md)
+**2026-09-15, M4-POWER-02:** [new physical evidence](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-15-usb-reconnect/README.md)
 shows PC charging active without a fault on the inspected boots. The USB
 reconnect blocker is reproduced as an interrupt-storm shutdown (-75).
 A tested runtime-PM workaround passes two same-boot reconnects and is installed
@@ -135,7 +133,7 @@ The owner confirmed yesterday's latest flash and explicitly confirmed the new
 SSH host key. Strictly pinned SSH observation now succeeds. ACM host device
 permissions remain unrelated to charger correctness or issue #27.
 
-The [new baseline](../hardware-evidence/2026-09-14-m4-70ma-baseline/result.json)
+The [new baseline](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/hardware-evidence/2026-09-14-m4-70ma-baseline/result.json)
 supersedes the initial no-fault charging report: on this same boot, Charging
 began at 3.439819 V and stopped after about 1016 s at 3.399829 V with the
 3.4-V voltage guard (`fault=0x8`). There were 907 watchdog services and no
@@ -264,7 +262,7 @@ This explains the warning path; final filesystem qualification is still needed.
 The source pass implements the decisions above in the production kernel and
 production rescue image. It was subsequently owner-deployed; the latest
 charging failure above supersedes the source-only deployment status. The
-[source reconciliation receipt](evidence/m4-power-source.json) binds the exact
+[source reconciliation receipt](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/evidence/m4-power-source.json) binds the exact
 597-word suspend and 28-word normal PCM programs to the retained FM Y2 binary;
 the host sequence comes from the pinned BSP and actual Y2 CPU power functions.
 

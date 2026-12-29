@@ -1,9 +1,7 @@
 # Partition map and acquisition boundary
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 **2026-09-13 clarification:** the actual FM kernel implements a23552-sector
 translation from this stock logical disk to native EMMC_USER. Corrected owner

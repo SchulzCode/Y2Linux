@@ -1,9 +1,7 @@
 # Headphone output: level, equalizer profiles, DAC filter and measurement
 
-Status 2026-10-25: released in Beta 8.5 (Baseline 93), review fixes in Beta 8.6 (Baseline 94); device results in the
-[Beta 8.5](validation/Y2-LINUX-1.0-BETA-8.5.md) and [Beta 8.6](validation/Y2-LINUX-1.0-BETA-8.6.md) reports. Louder
-levels, the dB volume scale and the safe-volume warning are in Beta 8.35 (Baseline 136) ([headphone drive plan](planning/HEADPHONE-DRIVE-PLAN.md), report F45). No output has been measured yet. Audit
-row HP-LEVEL-EQ in [roadmap-gap-audit](planning/roadmap-gap-audit.md).
+In every release since Beta 8.5; the louder levels, the volume scale in decibels and the safe-volume warning since Beta 8.35
+([why these levels](knowledge/headphone-drive.md)). No output has been measured with instruments.
 
 ## What the hardware does
 

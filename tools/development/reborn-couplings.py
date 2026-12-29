@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How often the platform's own code still names Reborn's files (docs/planning/PROGRAMS-PLAN.md): lines of
+"""How often the platform's own code still names Reborn's files (docs/design/programs.md): lines of
 production Rust with a path of Reborn in a string. The count may only fall; `--update` records a lower one.
 
 What is left are places that read or clean Reborn's files (error reports, resets, free space). Nothing that

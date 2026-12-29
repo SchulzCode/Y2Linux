@@ -11,7 +11,7 @@ change, and what waits until after 1.0. Contributions are measured against it; h
 played well, with a battery that lasts. Everything else (radio, audiobooks, Last.fm, video, skins) serves that or
 stays out of its way. A feature belongs in Reborn when it makes listening to your own library better for most
 people, works without a network, and costs no battery while it is not used. Things only some people want are for
-skins now and for plugins after 1.0 ([plugins plan](planning/PLUGINS-PLAN.md)), not for the core.
+skins and [apps](APPS.md), not for the core.
 
 ## The four kinds of change
 
@@ -119,7 +119,7 @@ features that are in releases but tried on few players; they get Fixes, not grow
 
 Not rejected, just not now. Issues for these stay open with the label `after-1.0`; pull requests for them are
 closed with a link here, so keep the branch in your fork. Each needs the maintainer's yes before work on it
-starts again, and most of it is meant for plugins rather than the core.
+starts again, and some of it fits an app better than the core.
 
 | Area | What waits | Open issues and pull requests |
 |---|---|---|

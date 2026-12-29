@@ -1,9 +1,7 @@
 # M4 power platform
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 Historical checkpoint. The owner’s later charging authorization and the reconstructed
 stock protection architecture are recorded in [M4 charging](m4-charging.md).
@@ -210,7 +208,7 @@ still require the single physical qualification session.
 
 The locked Linux 6.18 tree supplies the MFD/regulator/key/RTC/poweroff, NVMEM,
 thermal, cpufreq-dt, cpuidle, ASoC and PM frameworks. Pinned BSP paths and SHA256
-are in [m4-power-sources.json](m4-power-sources.json). Key primary references:
+are in [m4-power-sources.json](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/m4-power-sources.json). Key primary references:
 
 - [MT6582 cpufreq, normal OPPs and switch sequence](https://android.googlesource.com/kernel/mediatek/+/d53dd75c3ff77cac3f5be58fddfe660e94f94d64/arch/arm/mach-mt6582/mt_cpufreq.c)
 - [MT6582 CPU thermal calibration and sampling](https://android.googlesource.com/kernel/mediatek/+/d53dd75c3ff77cac3f5be58fddfe660e94f94d64/drivers/misc/mediatek/thermal/mt6582/mtk_ts_cpu.c)

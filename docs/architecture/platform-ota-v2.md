@@ -1,6 +1,5 @@
 # Over-the-air updates through the Y2 recovery image (OTA-35)
 
-<!-- knowledge-base-scope: source-contract -->
 > **Source-contract scope.** This page describes software ownership and interface behavior. See
 > [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result; implemented
 > does not mean qualified. Supersedes the root-only [signed update contract v1](platform-update-v1.md).
@@ -8,7 +7,7 @@
 A player on Wi-Fi checks for a new release, downloads it and installs **the whole system**: kernel,
 device tree, modules and rescue (BOOTIMG), the root file system with Reborn (Y2ROOT) and, when it
 changed, the installer itself (RECOVERY). Y2DATA (settings, library, music) is kept. Scope audit:
-[OTA-35](../planning/roadmap-gap-audit.md#ota-35-full-over-the-air-updates-through-a-y2-recovery-image-scope-audit--2026-10-15).
+[OTA-35](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/planning/roadmap-gap-audit.md#ota-35-full-over-the-air-updates-through-a-y2-recovery-image-scope-audit--2026-10-15).
 
 ## Why a recovery image
 

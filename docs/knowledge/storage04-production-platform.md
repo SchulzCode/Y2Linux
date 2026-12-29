@@ -1,9 +1,7 @@
 # Storage04: one production platform
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 Storage03 was manually flashed but failed internal-root discovery and USB startup.
 Its latest owner photograph shows rescue alive, no partition rows and USB recovery

@@ -1,4 +1,4 @@
-# Y2Linux error report receiver (docs/planning/ERROR-REPORTS-PLAN.md, R3).
+# Y2Linux error report receiver (docs/design/error-reports.md, R3).
 # Deploy: see tools/reports/README.md.
 name = "y2linux-reports"
 main = "src/index.js"

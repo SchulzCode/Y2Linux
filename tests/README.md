@@ -1,71 +1,18 @@
-# Y2Linux host test profiles
+# Tests
 
-The production release check also runs `python3 -m unittest
-tests.test_reborn_splash -v` on the packaging host with native libdrm development
-files and Pillow. The minimal locked kernel container does not include those
-dependencies. This separate pass is mandatory when packaging the splash helper;
-a container dependency error is not a passing protocol test. Product PM
-single-write error handling is covered by `the suspend helper's Rust tests (platform/crates/y2-platform/src/commands/suspend/helper_tests.rs)` in
-`tools/production/tests.sh`.
+| What | How | Notes |
+| --- | --- | --- |
+| Before every commit | `tools/development/platform-gate.sh` | Must print `GATE OK`. Rust tests, formatting, clippy, code quality, record compatibility, contract with Reborn, host tests |
+| Host tests alone | `tools/development/host-tests.sh` | The same module list as the release check, on your computer |
+| Release check | `tools/production/tests.sh`, run through `tools/build/run.py` ([building](../docs/BUILDING.md)) | In the locked container, without network or access to a player |
+| One module | `PYTHONPATH=.:tests python3 -m unittest tests.test_filesystems -v` | From the repository root |
+| Documentation | `python3 tools/development/check-docs.py` | Links, headings and catalogs of both repositories |
 
-<!-- knowledge-base-scope: maintained-test-guide; baseline02-sync 2026-10-03 -->
-
-## Retained Baseline02 validation
-
-Fresh kernel/config/DT/module/ABI, Buildroot ARM and Reborn ARM checks pass.
-The integrated suite has **391 cases: 386 passed and 5 dependency skips**;
-27 native filesystem/GIO and 3 ALSA checks plus installed ARM checks cover the
-missing minimal-environment dependencies. All **125 focused source tests** and
-**238 Reborn tests**, formatting/lint, Cortex-A7 QEMU, installed ARM applications,
-ELF/dependencies and preserving-package checks pass. These are retained build
-receipts, not tests rerun by this documentation update.
-
-The boot-policy fault tests are Rust (`platform/crates/y2-platform/src/commands/cpu_idle_tests.rs`); exact
-MT6582 UART admission/ACK cases are in `tests/test_cpu_c3_uart.py`. Existing CPU,
-cpuidle, timer, hotplug, CIRQ/SPM, clock, MMC and USB guards remain in their
-production/source suites. No implementation tests are rerun for documentation
-alone: use `python3 tools/development/check-docs.py`, JSON/matrix/manifest consistency
-checks and `git diff --check` for this synchronization.
-
-Physical acceptance is separate. UART01 already passed 21 guarded real C3
-reset-and-return trials and normal-policy residency. The packaged SSH harness
-must verify Baseline02's exact identity and automatic cold-boot receipt before
-foundation checks and bounded C3 trials. See
-[Baseline02](../docs/validation/Y2-BASELINE-02.md) and
-[UART01 hardware](../docs/validation/Y2-CPU-C3-UART-PHYSICAL.md).
-
-
-`tools/production/tests.sh` is the release-facing production-profile runner. `tools/development/host-tests.sh`
-runs the same module list on the host for a quick check (it does not replace the container run).
-Run it inside the locked, device-isolated environment with
-`tools/build/prepare.py` and `tools/build/run.py`. It generates the pinned
-Linux UAPI headers needed by native host checks, runs the curated production
-manifest/storage and source-contract tests, then checks ARM shell scripts and
-the target ABI with Buildroot's ARM tools. Its QEMU checks do not access a Y2.
-
-The explicitly listed `tests.test_*` modules are the current production gate;
-the module list is intentional and new correctness tests belong there when
-they validate the package path. The retained top-level test modules outside
-that list are subsystem or historical/profile-specific regression tests. They
-remain available for focused runs, but are not treated as a current production
-qualification result merely because broad unittest discovery collected them.
-`test_system_update_fallback` uses a real temporary ext4 image to check the
-root-overlay fallback's kernel, filesystem, version and preservation contract.
-It requires native e2fsprogs and blkid on the packaging host. The locked kernel
-environment lacks these tools; its explicit skip must be accompanied by a
-passing packaging-host run, plus validation of the actual fallback image.
-In particular, `test_baseline*`, `test_dev*`, and profile-named hardware
-contracts preserve evidence for their named source/profile boundaries.
-
-Host prerequisites are explicit: pinned source/header inputs, Buildroot's ARM
-rootfs and `qemu-arm`, and the production test environment marker. A missing
-prerequisite is an environment result, not a passing test and not a reason to
-silently skip the associated assertions. Physical-device tests are not part of
-this runner.
-
-`test_filesystems` adds scratch-image checks for ext4, FAT32 and exFAT. It needs
-native e2fsprogs, dosfstools, exfatprogs and mtools (`mcopy`). Missing tools are
-explicit dependency skips and require a packaging-host run. The storage pass
-ran all three on new host images; it did not format or repair device media.
-Actual card mounts, UTF-8 names and large-file behavior remain separate physical
-checks; see [the storage receipt](../docs/validation/Y2-PLATFORM-V1-STORAGE.md).
+- The release check runs the modules listed in `tools/production/tests.sh`. Add a new test there when it guards what ships;
+  other modules are for a single subsystem and are run by hand.
+- A missing tool is a skip or an environment error, not a pass. `test_filesystems` needs e2fsprogs, dosfstools, exfatprogs and
+  mtools. `test_system_update_fallback` needs e2fsprogs and blkid. `test_reborn_splash` needs libdrm's headers and Pillow and
+  runs on the packaging computer, not in the container.
+- Recorded answers of the platform are in `platform_goldens/`. A change to one is reviewed like a change to the interface.
+- Nothing here touches a player. What was tried on one is in the release's
+  [report](../docs/DOCUMENTATION_CATALOG.md#release-reports).

@@ -80,5 +80,5 @@ y2-platform report status
 y2-platform report work                    # what the platform service runs: triggers, then the upload queue
 ```
 
-Design and privacy rules: [ERROR-REPORTS-PLAN](planning/ERROR-REPORTS-PLAN.md); the receiver, its limits and
+Design and privacy rules: [ERROR-REPORTS-PLAN](design/error-reports.md); the receiver, its limits and
 costs: [tools/reports](../tools/reports/README.md).

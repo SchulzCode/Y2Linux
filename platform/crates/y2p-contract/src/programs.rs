@@ -1,5 +1,5 @@
 //! Programs: what a manifest says (`manifest.json`), which one is in front (`front.json`), the
-//! owner's choice of home, and what `y2-platform app` answers (docs/planning/PROGRAMS-PLAN.md).
+//! owner's choice of home, and what `y2-platform app` answers (docs/design/programs.md).
 // SPDX-License-Identifier: MIT
 use crate::lenient;
 use crate::power::ProcessIdentity;
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 pub const API: u32 = 3;
 
 /// What an app may use beyond the screen, the buttons and its own folder. The owner reads it before
-/// installing; the session enforces it (docs/planning/APP-PLATFORM-PLAN.md).
+/// installing; the session enforces it (docs/design/app-isolation.md).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Permission {

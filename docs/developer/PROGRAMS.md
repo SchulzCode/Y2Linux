@@ -1,8 +1,7 @@
 # Writing a program for Y2Linux
 
-<!-- knowledge-base-scope: source-contract -->
 > **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1, 2 and 3). The
-> design and its reasons: [PROGRAMS-PLAN.md](../planning/PROGRAMS-PLAN.md), [APP-PLATFORM-PLAN.md](../planning/APP-PLATFORM-PLAN.md). Code: `platform/crates/y2p-contract/src/programs.rs`,
+> design and its reasons: [PROGRAMS-PLAN.md](../design/programs.md), [APP-PLATFORM-PLAN.md](../design/app-isolation.md). Code: `platform/crates/y2p-contract/src/programs.rs`,
 > `platform/crates/y2-platform/src/commands/session/`.
 
 Reborn is one program on Y2Linux, and yours is another. An **app** is opened from the home and ends again; a **home**

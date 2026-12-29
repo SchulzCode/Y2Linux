@@ -1,4 +1,4 @@
-/* y2-app-run: starts an app with nothing but what it was given (docs/planning/APP-PLATFORM-PLAN.md).
+/* y2-app-run: starts an app with nothing but what it was given (docs/design/app-isolation.md).
  *
  *   y2-app-run USER GROUPS NETWORK PROGRAM [ARGUMENT…]
  *

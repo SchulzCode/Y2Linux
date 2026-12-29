@@ -8,7 +8,7 @@
 //!
 //! Mounting only ever accepts that exact identity. Creating the filesystem replaces only the stock
 //! FAT storage: either the explicit `provision` (names its serial) or `setup`, which every player runs
-//! at start (STORAGE-SETUP, docs/planning/INTERNAL-STORAGE-SETUP-PLAN.md). `setup` decides from a
+//! at start (STORAGE-SETUP, docs/design/internal-storage-setup.md). `setup` decides from a
 //! read-only look at the old storage: nothing worth keeping, or a few files (kept on Y2DATA meanwhile
 //! and moved to "Old Player Files"), set up at once; a real library waits for the listener. Every step
 //! is recorded on Y2DATA and resumes after a power loss.

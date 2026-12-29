@@ -230,5 +230,4 @@ for it, and stock Android cannot read Internal Storage): **copy your music to a 
 stock Android then has to format that storage ([Storage](STORAGE.md#going-back-to-stock)).
 
 **This full restore has not yet been tested by the project.** The partitions it writes are the
-same ones the install wrote, and the bootloaders are never changed. The detailed procedure and
-its caveats: [production recovery](architecture/production-recovery.md).
+same ones the install wrote, and the bootloaders are never changed.

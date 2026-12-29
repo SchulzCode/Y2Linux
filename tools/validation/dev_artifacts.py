@@ -43,7 +43,7 @@ def userspace_config(config):
             require(config.get(key)=='y','missing product USB prerequisite '+key)
         require(config.get('CONFIG_USB_CDC_COMPOSITE') not in ('y','m'),'configfs owns product and developer gadget')
         # The SD card's drive is a configfs function the platform fills only with an unmounted FAT/exFAT
-        # card (docs/planning/SD-DISK-MODE-PLAN.md); the legacy gadget that exports a fixed block device stays out.
+        # card (docs/design/sd-card-usb-drive.md); the legacy gadget that exports a fixed block device stays out.
         require(config.get('CONFIG_USB_MASS_STORAGE') not in ('y','m'),'no legacy block storage gadget')
     else:
         require(config.get('CONFIG_USB_CDC_COMPOSITE')=='y','missing development prerequisite CONFIG_USB_CDC_COMPOSITE')

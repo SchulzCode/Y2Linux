@@ -1,5 +1,5 @@
 ################################################################################
-# y2-platform: the platform service in Rust (docs/planning/PLATFORM-RUST-PORT-PLAN.md),
+# y2-platform: the platform service in Rust (docs/design/platform-rust.md),
 # vendored and pinned like Reborn; Buildroot provides the C toolchain.
 ################################################################################
 # The git tree of platform/ (builds start from committed source): a changed crate is a new version and so a

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Can an older build still read what this one writes on /data (PLATFORM-RUST-IDIOMATIC-PLAN.md §1.3, §2.3)?
+"""Can an older build still read what this one writes on /data (docs/design/platform-rust.md)?
 
 Every golden case's /data records (files it added or changed below /data) are compared with the same case at
 `--against REV` (default: the last test build's release commit, `git log -1 --grep '^release:'`): each field the

@@ -1,4 +1,4 @@
-//! What stands between an app and the player (docs/planning/APP-PLATFORM-PLAN.md): a user of its own,
+//! What stands between an app and the player (docs/design/app-isolation.md): a user of its own,
 //! device groups by permission, closed folders around it, and nothing left of it once it ends.
 //! `y2-app-run` (buildroot/package/y2-session) takes the privileges away and sets the system call filter.
 // SPDX-License-Identifier: GPL-2.0-only

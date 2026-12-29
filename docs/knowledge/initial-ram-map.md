@@ -1,16 +1,14 @@
 # Initial Linux RAM policy
 
-<!-- knowledge-base-scope: retained-research-/-scoped-evidence -->
-> **Historical record.** The dates, candidate identity, "current" claims,
-> next steps and permissions below belong to this recorded boundary. See
-> [current state](../CURRENT_PLATFORM_STATE.md) for the latest physically observed result.
+> Written while the hardware was being brought up and kept because the code still refers to it. What holds today is in
+> the [current state](../CURRENT_PLATFORM_STATE.md) and in [hardware](hardware.md).
 
 > DEV-01 supersedes D08 for the owner-authorized integrated development candidate.
-> See [practical RAM reconciliation](development-memory.md) for the built 992 MiB
+> See [practical RAM reconciliation](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/development-memory.md) for the built 992 MiB
 > bank, explicit reservations, HIGHMEM and remaining physical qualification.
 > Dated D08 constraints below remain historical provenance.
 
-> 2026-09-10: [additional history](reverse-engineering-audit.md) records a stock
+> 2026-09-10: [additional history](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/reverse-engineering-audit.md) records a stock
 > modem load overwriting an excluded HYP trace/stub region at be000000/be800000.
 > This strengthens the containment warning, not a heap bound or new free interval.
 > #22 still needs LK lifetime, DMA and ARM lowmem/HIGHMEM reconciliation; D08 stays.
@@ -21,15 +19,15 @@
 > now guide #22. D08 remains the current implementation until loader/DMA and
 > ARM lowmem/HIGHMEM validation establish its successor.
 
-> Current hardware result: [owner-observed M1 runtime success](m1-runtime-hardware-result.md) confirms Linux 6.18, native PID1, increasing BEAT/uptime, working sleep, proc/sysfs mounts, CPU0, D08 RAM visibility, framebuffer diagnostics and stopped-watchdog status. **M1 core achieved.** Exact flashed hash and unreported diagnostic fields remain unverified. Earlier dated statements below are historical.
+> Current hardware result: [owner-observed M1 runtime success](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/m1-runtime-hardware-result.md) confirms Linux 6.18, native PID1, increasing BEAT/uptime, working sleep, proc/sysfs mounts, CPU0, D08 RAM visibility, framebuffer diagnostics and stopped-watchdog status. **M1 core achieved.** Exact flashed hash and unreported diagnostic fields remain unverified. Earlier dated statements below are historical.
 
-> D13 diagnostic scope clarification: ordinary DT RAM, reservations and every D08 artifact cap remain unchanged. The owner additionally authorized a strictly guarded write-only pixel aperture [0xbfb00000,0xbfb54600) inside the excluded high framebuffer. It is mapped as I/O, never offered to the allocator; no display scratch or other high RAM is reclaimed. See [D13](risk-accepted-diagnostic.md).
+> D13 diagnostic scope clarification: ordinary DT RAM, reservations and every D08 artifact cap remain unchanged. The owner additionally authorized a strictly guarded write-only pixel aperture [0xbfb00000,0xbfb54600) inside the excluded high framebuffer. It is mapped as I/O, never offered to the allocator; no display scratch or other high RAM is reclaimed. See [D13](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/risk-accepted-diagnostic.md).
 
 Date: 2026-09-08. [Y2E-130](https://github.com/SchulzCode/Y2Linux/issues/7), following [Y2E-125](https://github.com/SchulzCode/Y2Linux/issues/6). **D08: static DT memory, 24.5 MiB initially; no LK ATAG import.** This closes U07a's offline memory-policy decision. It is a conservative design supported by package analysis and retained runtime observations, **not a tested Linux RAM map or permission to boot**. Inherited DMA/secure state remains a launch gate (U07c). All intervals below are physical, hexadecimal and half-open: `[start, end)`.
 
 ## Evidence and confidence
 
-Private capture group `20260908-ram-map` is pinned in [capture-index.tsv](capture-index.tsv); upstream source hashes in [linux-6.18-sources.tsv](linux-6.18-sources.tsv). No device command, Linux build, DTS/kernel implementation, image modification or flasher execution occurred. The [boot-chain](boot-chain.md) identifies the exact FM inputs and original loader offsets.
+Private capture group `20260908-ram-map` is pinned in [capture-index.tsv](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/capture-index.tsv); upstream source hashes in [linux-6.18-sources.tsv](linux-6.18-sources.tsv). No device command, Linux build, DTS/kernel implementation, image modification or flasher execution occurred. The [boot-chain](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/knowledge/boot-chain.md) identifies the exact FM inputs and original loader offsets.
 
 FM wrapped kernel SHA-256 `8f250f5ce97ffd2d2a59455c0fb9eceff7e32b0e1ba34de84ae0d551a9f9e48e`; independently decompressed 10,544,516 bytes, SHA-256 `7287acf1b397d243c927dde5c6ef9d5d871c9c158207cdd98e0e820923f4c197`. Kallsyms recovered **54,692 symbols from these FM bytes**, with addresses at decompressed offset `0x7649b0`, names `0x79a050`, token table `0x82d4b0`, token index `0x82d890`. Function addresses below are FM virtual addresses; file offset in the decompressed kernel is VA minus `0xc0008000`.
 
@@ -139,4 +137,4 @@ For LK payload staging, let `K=512+Z+D`, `W=512+R`, `P=2048`. LK reads `T=align_
 
 ## M1 implementation cross-reference
 
-The owner subsequently authorized offline implementation. [Actual validated intervals and hashes](../build/first-boot-result.md) now instantiate the formulas above without changing D08. [D09](../build/kernel-policy.md) adds only a Kconfig visibility patch to make ARM_VIRT_EXT=n selectable. The dated Y2E-130 statements about no existing build remain the historical research result; no hardware boot or RAM-safety observation has since been made.
+The owner subsequently authorized offline implementation. [Actual validated intervals and hashes](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/build/first-boot-result.md) now instantiate the formulas above without changing D08. [D09](https://github.com/SchulzCode/Y2Linux/blob/docs-archive-2026-12/docs/build/kernel-policy.md) adds only a Kconfig visibility patch to make ARM_VIRT_EXT=n selectable. The dated Y2E-130 statements about no existing build remain the historical research result; no hardware boot or RAM-safety observation has since been made.
