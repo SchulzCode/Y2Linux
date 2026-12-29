@@ -3,7 +3,7 @@
 Y2Linux is in public beta. The version of today is named in the [readme](../readme.md), with ready-made images on the
 [GitHub releases](https://github.com/SchulzCode/Y2Linux/releases): installed once, then updated over Wi-Fi by the player
 itself. No image carries MediaTek's radio firmware; each player takes it from its owner's Innioasis package
-([INSTALL](INSTALL.md)). Every release has a report in plain words: [the newest](validation/Y2-LINUX-1.0-BETA-9.3.81.md),
+([INSTALL](INSTALL.md)). Every release has a report in plain words: [the newest](validation/Y2-LINUX-1.0-BETA-10.md),
 and all of them in the [catalog](DOCUMENTATION_CATALOG.md).
 
 **Using the player:** [Storage](STORAGE.md) · [Wi-Fi Share](WIFI-SHARE.md) · [Buttons](BUTTONS.md) ·

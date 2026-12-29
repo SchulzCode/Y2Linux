@@ -1,6 +1,13 @@
 # Current Y2Linux platform state
 
-## Y2Linux 1.0 Beta 9.3.81, Baseline 344 — 2026-12-29 (latest, published)
+## Y2Linux 1.0 Beta 10, Baseline 351 — 2026-12-29 (latest, published)
+
+Release `1.0.0-beta.10`, tag `baseline-351`, Linux `6c2bb993`, Reborn `2bf05d47`, sequence 25600, root v1.374. The app drawer
+(Apps is off Home), Skins as a gallery, Settings in two halves, videos, audiobooks and podcasts browsed like music, and more
+functions in the SDK. No kernel, partition or `/data` schema change. Not tried on a player: updating an app with a real
+update, more than one page of apps. Details: [Beta 10 report](validation/Y2-LINUX-1.0-BETA-10.md).
+
+## Y2Linux 1.0 Beta 9.3.81, Baseline 344 — 2026-12-29 (published)
 
 Release `1.0.0-beta.9.3.81`, tag `baseline-344`, sequence 24900, root v1.367. A start screen that was given up starts
 again when the owner chooses it (#207), checked on the developer's player; Manage in the app drawer says why Reborn took over.

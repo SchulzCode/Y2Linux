@@ -33,7 +33,13 @@ Not tested on a player: holding the real Back button on Home, Update All and Upd
 page of apps.
 
 **Gate decision.** Source work, a test build and its installation on the owner's player are admitted once the player is
-free. Milestones stay as they are. Pushing, publishing and the name Beta 10 wait for the owner.
+free. Milestones stay as they are.
+
+**Release, 2026-12-29.** The owner approved the name Beta 10, pushing and publishing. 9.3.87 (build 350) added Settings in
+two halves on every page; the release build 351 (Linux `6c2bb993`, Reborn `2bf05d47`) was installed over the air and looked
+through on the owner's player: state files unchanged, 31 ms a frame in Settings and the gallery, no missed frame, an app
+opened as a user of its own and left. Still open, and named in the release notes: Update and Update All with a real update,
+more than one page of apps.
 
 ## One way to browse every kind of media — admission, 2026-12-29
 
