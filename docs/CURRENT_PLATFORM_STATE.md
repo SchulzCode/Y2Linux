@@ -3,7 +3,7 @@
 ## Y2Linux 1.0 Beta 9.3.81, Baseline 344 — 2026-12-29 (latest, published)
 
 Release `1.0.0-beta.9.3.81`, tag `baseline-344`, sequence 24900, root v1.367. A start screen that was given up starts
-again when the owner chooses it (#207), checked on the developer's player; Home > Apps says why Reborn took over.
+again when the owner chooses it (#207), checked on the developer's player; Manage in the app drawer says why Reborn took over.
 Details: [Beta 9.3.81 report](validation/Y2-LINUX-1.0-BETA-9.3.81.md).
 
 ## Y2Linux 1.0 Beta 9.3.80, Baseline 343 — 2026-12-29 (published)

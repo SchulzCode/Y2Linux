@@ -75,7 +75,7 @@ SHA256SUMS before using the separately documented owner flash procedure.
 
 Use a microSD card or **Settings → PC Transfer**. Copy music into the
 card's music folders, safely eject the card from the computer, then insert it in
-the player and choose **Settings → Library → Scan for New Music**. Do not remove
+the player and choose **Settings → Music & Storage → Scan for New Music**. Do not remove
 a card while it is being written.
 
 For internal storage, connect USB and use the transfer tool on your computer:
@@ -135,7 +135,7 @@ BOOTIMG/Y2ROOT pair is not A/B OTA, and a checksum is not an update signature.
 | --- | --- |
 | Reborn fails but the platform boots | Export diagnostics; restart through the existing service recovery workflow. Restore the paired fallback if persistent. Preserve Y2DATA. |
 | Bad settings | Use Settings → System → Reset & Maintenance → Reset Reborn Settings; it preserves music and the library. Avoid full-user reset unless you intend that loss. |
-| Corrupt library database | Use Settings → Library → Rebuild Library if Reborn starts. Existing corrupt DB evidence is retained according to recovery policy; music files are the source of truth. Storage/I/O errors must be resolved first. |
+| Corrupt library database | Use Settings → Music & Storage → Rebuild Library if Reborn starts. Existing corrupt DB evidence is retained according to recovery policy; music files are the source of truth. Storage/I/O errors must be resolved first. |
 | Bad root or failed root update | Use the documented rescue/rollback workflow or owner-install the supplied paired fallback. Do not initialize data. |
 | Bad BOOTIMG or no Linux boot | The owner installs the known matched BOOTIMG/Y2ROOT fallback through the established recovery procedure. There is no automatic A/B boot fallback. |
 | Changed/missing SSH identity | Verify the host key through a trusted observation. Restore your own public-key authorization; never borrow maintainer credentials. |

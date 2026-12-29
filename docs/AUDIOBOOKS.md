@@ -32,7 +32,7 @@ see its books in series order. Two or more books make a series when they share e
 
 Inside a series, books play in their `SERIES-PART` order (`1`, `2`, `2.5`, `10`), else by name
 with `2` before `10`. The series row stands where its most recently heard book would. Switch it
-off under **Settings → Library → Browsing → Audiobook Series** to list every book on its own.
+off under **Settings → Home & Lists → Sorting → Audiobook Series** to list every book on its own.
 The tags are read once after the update: only audiobook files are read again, not your music.
 
 Books are not songs: they stay out of Songs, Albums, Artists, Genres, Folders, Cover Flow,
@@ -41,7 +41,7 @@ search's music results, Shuffle and the counts, and they are never scrobbled to 
 ## Listening
 
 **Home → Audiobooks** appears once your library holds a book (switch it off and on under
-**Settings → Library → Home Menu**). Books you are listening to come first, the last one you
+**Settings → Home & Lists → Home Menu**). Books you are listening to come first, the last one you
 listened to at the top, with *Chapter 3 of 12 · 45 %*; new books follow A to Z, finished books
 come last.
 

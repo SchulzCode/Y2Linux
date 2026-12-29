@@ -7,7 +7,7 @@ later.
 
 ## Set up
 
-1. **Settings → Library → Last.fm → Connect with Your Phone.** The player shows a QR code.
+1. **Settings → Music & Storage → Last.fm → Connect with Your Phone.** The player shows a QR code.
 2. Scan it with your phone's camera. Last.fm's own page opens and asks whether **Y2Reborn** may
    scrobble for you (log in there first if needed). Choose **Allow**.
 3. The player notices by itself within a few seconds: *Scrobbling to Last.fm as …*.
@@ -15,7 +15,7 @@ later.
 No phone at hand? **Sign In with Password** types your Last.fm username and password on the
 player's keyboard instead (see [Your password](#your-password) for how it is handled).
 
-Settings → Library → Last.fm then shows your account and:
+Settings → Music & Storage → Last.fm then shows your account and:
 
 | Setting | What it does |
 | --- | --- |

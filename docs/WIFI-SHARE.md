@@ -10,7 +10,7 @@ program to install, and it works on an iPhone, which cannot open the player over
 
 ## Using it
 
-1. On the player: **Settings → Library → Wi-Fi Share**. The page shows a QR code, an address such as
+1. On the player: **Settings → Music & Storage → Wi-Fi Share**. The page shows a QR code, an address such as
    `192.168.1.23`, and a six-digit code.
 2. On the phone or computer, on the same Wi-Fi: scan the QR code with the camera, or type the address into the
    browser. Enter the six-digit code once.

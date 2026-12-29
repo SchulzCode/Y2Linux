@@ -43,7 +43,8 @@ firmware package v3.2.0). Y2Linux may not hand them out.
 On a player that receives nothing, FM Radio is only in the way.
 
 - The page of a search that found no station has **Hide FM Radio**.
-- **Settings → Library → Browsing → FM Radio** is the switch for it, and brings FM back.
+- Holding Select on **FM Radio** in Radio offers **Hide FM Radio** too.
+- While it is hidden, Radio's last row, **Show FM Radio**, brings it back.
 
 ## What was checked, and what was not
 

@@ -170,7 +170,7 @@ its corners. Without one the app shows the first letter of its name.
 y2app install my-app --to /media/you/SDCARD
 ```
 
-Then on the player: **Home > Apps > My App > Install** (or hold Back on Home, then **All Apps**), and **Open**. `y2app pack` makes a zip to give to others
+Then on the player: hold **Back** on Home, choose **My App**, **Install**, then open it. `y2app pack` makes a zip to give to others
 instead; its `Apps` folder goes onto Internal Storage or the SD card.
 
 If it ends by itself, the last lines it wrote to `stderr` are on the player in

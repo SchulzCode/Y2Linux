@@ -39,6 +39,12 @@ define REBORN_INSTALL_TARGET_CMDS
 	cp -a $(@D)/skins/. $(TARGET_DIR)/usr/share/reborn/skins/
 	find $(TARGET_DIR)/usr/share/reborn/skins -type d -exec chmod 0755 {} +
 	find $(TARGET_DIR)/usr/share/reborn/skins -type f -exec chmod 0644 {} +
+	# What they and Reborn's own looks look like, for the player's Skins page.
+	rm -rf $(TARGET_DIR)/usr/share/reborn/skin-pictures
+	mkdir -p $(TARGET_DIR)/usr/share/reborn/skin-pictures
+	cp $(@D)/skin-pictures/*.webp $(TARGET_DIR)/usr/share/reborn/skin-pictures/
+	chmod 0755 $(TARGET_DIR)/usr/share/reborn/skin-pictures
+	chmod 0644 $(TARGET_DIR)/usr/share/reborn/skin-pictures/*.webp
 	# Shipped headphone profiles (AutoEq); more go in EQ on the media storage.
 	rm -rf $(TARGET_DIR)/usr/share/reborn/eq
 	mkdir -p $(TARGET_DIR)/usr/share/reborn/eq

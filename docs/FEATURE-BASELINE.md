@@ -51,8 +51,9 @@ cannot test. They stay as they are; only Fixes for a proven fault are accepted, 
 - Skins: existing skins keep drawing the same. The skin format may only grow (new optional keys).
 
 **Shape of the player**
-- The eight Settings places and the rules in Reborn's `docs/ui/REBORN-SETTINGS-MAP.md` (at most six rows a page,
+- The nine Settings places (since Beta 10) and the rules in Reborn's `docs/ui/REBORN-SETTINGS-MAP.md` (at most five rows a page,
   every row explained). A new setting is a Change, not an Improve.
+- Apps in the app drawer (hold Back on Home) and nowhere in the music player's own menus; Skins as a place of Settings.
 - The places on Home, the Quick Menu's six tiles, the button and wheel defaults (Reborn Default layout).
 
 ## The feature set
@@ -64,7 +65,7 @@ features that are in releases but tried on few players; they get Fixes, not grow
 - Music from Internal Storage and the microSD card (FAT32, exFAT, ext4); automatic quick scans and Scan for Music;
   libraries up to 120 000 songs.
 - Artists, albums, songs, genres, folders; Cover Flow or grid; covers from the folder or the file; sort orders as
-  in Settings → Library → Browsing; fast scrolling by speed and by letter.
+  in Settings → Home & Lists; fast scrolling by speed and by letter.
 - Search with live results and See All.
 - Up Next (Play Next, Add to Queue, move, remove, history).
 - Playlists (`.m3u`/`.m3u8`), made on the player or copied, written back to the file; Favorites.

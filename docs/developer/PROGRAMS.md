@@ -18,7 +18,7 @@ Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is
 
 1. Make a folder with the program and its `manifest.json`, and copy it into **Apps** on Internal Storage or the SD
    card: `Apps/hello/hello`, `Apps/hello/manifest.json`.
-2. On the player: **Home > Apps**, choose it, **Install** (in the launcher: **Install Hello**).
+2. On the player: hold **Back** on Home, choose it, **Install** (in the launcher: **Install Hello**).
 
 The player copies the folder to its own storage (at most 128 MB and 2 000 files). A new version installs over the
 old one and keeps what the program saved; Remove deletes both. From a shell:
