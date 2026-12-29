@@ -37,6 +37,34 @@ full verification boundary. Do not rehash the unchanged entire source tree or
 redo ROM/SPFT provenance without relevant cause. A documentation-only request
 never triggers a build or hardware operation to fill a missing audit datum.
 
+## Version updates: Linux 6.18.71, Buildroot 2026.08.3 and the libraries — admission, 2026-12-29
+
+**Boundary.** Kernel and userspace versions. The kernel stays on the 6.18 long-term branch; the memory map, partitions,
+`/data` schema, features and hardware scope do not change. The owner chose the list and asked for a test build on their
+player.
+
+**Evidence.** Source at Y2Linux `c33bb685` and Y2Reborn `08763705` (Beta 10.1, `baseline-353`). The owner's player, read
+over SSH on 2026-12-29, runs 1.0.0-beta.10.1 with kernel 6.18.56. Results on the player are added below.
+
+| Area | Before | Now in source |
+|---|---|---|
+| Kernel | 6.18.56 | 6.18.71; 54 patches, 39 unchanged, 14 merged by the tool, `0058` (USB sleep) by hand |
+| Buildroot | 2026.08 | 2026.08.3 |
+| USB file transfer | uMTP-Responder before 2.0 | 2.0.0; our eight patches ported, emoji names now upstream's |
+| Security and network | OpenSSL 4.0.3, curl 8.22, D-Bus 1.16.2, Dropbear 2026.94, OpenSSH 10.6p1 | 4.0.4, 8.24.0, 1.16.6, 2026.95, 10.6p2 |
+| Media and Bluetooth | FFmpeg 9.0.2, BlueZ 5.87, Mesa 26.2.4 | 9.0.3, 5.88, 26.2.8 |
+| Libraries and tools | GLib 2.90.1, SQLite 3.54.0, zlib 1.3.2, expat 2.9.0, PCRE2 10.49, libffi 3.8.0, exfatprogs 1.4.3, procps-ng 4.0.7, iperf3 3.22 | 2.90.3, 3.55.0, 1.4, 2.11.0, 10.50, 3.8.3, 1.4.5, 4.0.8, 3.22.2 |
+| Rust crates | tar, serde, serde_json, libc, regex, flate2, dbus | their newest release in the same major version |
+
+**Left out on purpose.** Linux 7.4, FFmpeg 9.1, OpenSSL 4.1, Mesa 26.3, fdk-aac 3, Rust 1.101, Buildroot 2026.11 and
+Alpine 3.25: larger steps without a gain for the player now.
+
+**Risk.** The kernel changed in files our patches touch: the MediaTek timer, display (CRTC, DSI), I2C, MUSB and the USB
+network gadget. Those need a player: screen off and on, sleep and wake, USB network, file transfer and the touch wheel.
+
+**Gate decision.** Source work, a test build and its installation on the owner's player are admitted. Publishing needs the
+owner's word. Milestones stay as they are.
+
 ## Beta 10: apps in their own drawer, Skins as a gallery, Settings with room — admission, 2026-12-29
 
 **Boundary.** Production scope, Y2Reborn: the feature baseline's "shape of the player" changes (owner's word,

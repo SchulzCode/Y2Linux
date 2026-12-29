@@ -17,7 +17,7 @@ Storage → SD Card as a USB Stick on, an SD card (FAT32/exFAT) is unmounted by 
 computer as a removable LUN, never shared with the player
 ([plan](../design/sd-card-usb-drive.md)). The following authenticated SFTP contract remains.
 
-Dropbear 2026.94 is restricted to both that address and usb0 using SO_BINDTODEVICE.
+Dropbear 2026.95 is restricted to both that address and usb0 using SO_BINDTODEVICE.
 Its existing warning-and-continue failure is patched to close the socket instead.
 Password authentication and forwarding remain disabled. The supervised listener
 waits for owner authorization, exact USB address and successful nonblocking

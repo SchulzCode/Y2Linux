@@ -266,6 +266,7 @@ def build(args):
     builder = ['python3', 'tools/build/run.py', '--output', folder.relative_to(PROJECT), '--']
     legal_env = dict(os.environ, PATH=str(PROJECT / '.cache/host-tools') + os.pathsep + os.environ['PATH'],
                      BR2_DL_DIR=str(PROJECT / '.cache/buildroot-dl'), Y2_ARTIFACT_DIR=str(folder), LC_ALL='C', TZ='UTC')
+    buildroot = json.loads((PROJECT / 'buildroot/inputs.lock.json').read_text())['version']
     moment = time.monotonic()
 
     def legal(name, argv, log=None):
@@ -289,7 +290,7 @@ def build(args):
         futures = [pool.submit(lambda lane=lane: [steps.run(*step) for step in lane]) for lane in lanes]
         # Buildroot's make must not run twice on one output folder at a time.
         futures[3] = pool.submit(lambda inventory=futures[3]: (inventory.result(), legal(
-            'legal-info', ['make', '-C', PROJECT / '.cache/sources/buildroot-2026.08', f'O={folder / "buildroot"}',
+            'legal-info', ['make', '-C', PROJECT / f'.cache/sources/buildroot-{buildroot}', f'O={folder / "buildroot"}',
                            f'BR2_EXTERNAL={PROJECT / "buildroot"}', 'legal-info'])))
         for future in futures:
             future.result()

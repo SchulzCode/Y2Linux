@@ -51,7 +51,7 @@ owner qualification tooling; it must not be run before a scoped wake procedure.
 
 BusyBox seedrng persists unique device seeds under private /data/system/entropy
 after data validation, never in the distributable root image. Its standard credit
-handling is preserved. Pinned Dropbear 2026.94 config has HAVE_GETRANDOM=1 and
+handling is preserved. Pinned Dropbear 2026.95 config has HAVE_GETRANDOM=1 and
 src/dbrandom.c retries blocking getrandom after EAGAIN; key generation cannot fall
 back to weak early urandom on this kernel. Status probes getrandom(GRND_NONBLOCK)
 and reports CRNG readiness separately from entropy_avail. No custom RNG is added.

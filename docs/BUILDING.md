@@ -105,11 +105,11 @@ newest build of each package, so every release since Beta 9.3.73 also carries th
 On the first run the build then:
 
 1. Downloads and hash-checks the locked inputs (`tools/build/inputs.lock.json`:
-   Linux 6.18.56 and the Alpine 3.24 build userspace with LLVM 22; `buildroot/inputs.lock.json`:
-   Buildroot 2026.08) into `.cache/`. Buildroot uses the Bootlin GCC 15.3 cross toolchain.
+   Linux 6.18.71 and the Alpine 3.24 build userspace with LLVM 22; `buildroot/inputs.lock.json`:
+   Buildroot 2026.08.3) into `.cache/`. Buildroot uses the Bootlin GCC 15.3 cross toolchain.
 2. Builds the kernel inside bubblewrap with the overlays in `kernel/patches/`.
 3. Builds the Buildroot toolchain and root filesystem on the host, including FFmpeg
-   9.0.2 and Y2Reborn (offline, from its vendored crates).
+   9.0.3 and Y2Reborn (offline, from its vendored crates).
 4. Builds the initramfs and device tree, and validates the artifacts.
 
 A first build takes about 8–10 minutes on a 16-thread machine (kernel ≈2 min, Buildroot ≈6 min

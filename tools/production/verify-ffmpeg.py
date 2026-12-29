@@ -35,9 +35,11 @@ REQUIRED_FILTERS = {
     # Audiobook speed (Beta 8.19).
     "atempo",
 }
+# The version pinned in ffmpeg9.py (read, not imported: that module needs a Reborn checkout of the same version).
+VERSION = re.search(r'^VERSION = "([0-9.]+)"$', Path(__file__).with_name("ffmpeg9.py").read_text(), re.M).group(1)
 EXPECTED_LIBRARIES = {
-    "libavcodec": "63.1.102", "libavformat": "63.1.102", "libavutil": "61.1.102",
-    "libavfilter": "12.1.102", "libswresample": "7.1.102", "libswscale": "10.1.102",
+    "libavcodec": "63.1.103", "libavformat": "63.1.103", "libavutil": "61.1.103",
+    "libavfilter": "12.1.103", "libswresample": "7.1.103", "libswscale": "10.1.103",
 }
 EXPECTED_DEMUXERS = REQUIRED_DEMUXERS
 EXPECTED_PARSERS = REQUIRED_PARSERS
@@ -49,8 +51,8 @@ ALLOWED_ARTWORK_DEPENDENCY_DECODERS = {"vp8", "webp_anim"}
 
 def check(value: dict) -> list[str]:
     failures: list[str] = []
-    if "9.0.2" not in value.get("version", ""):
-        failures.append(f"runtime version is {value.get('version')!r}, expected FFmpeg 9.0.2")
+    if VERSION not in value.get("version", ""):
+        failures.append(f"runtime version is {value.get('version')!r}, expected FFmpeg {VERSION}")
     libraries = value.get("libraries", {})
     for name, version in EXPECTED_LIBRARIES.items():
         if libraries.get(name) != version:
@@ -114,7 +116,7 @@ def reborn_failures(target: Path) -> list[str]:
             direct = sorted(name for name in player_needed if name.startswith("libav"))
             if direct:
                 failures.append(f"Reborn directly loads FFmpeg libraries: {', '.join(direct)}")
-            # FFmpeg installs the full 9.0.2 filename in the target, but the
+            # FFmpeg installs the full version in the filename in the target, but the
             # ELF SONAME intentionally contains only the ABI major version.
             # Verify both boundaries instead of comparing those two names as
             # if they were interchangeable.
@@ -141,11 +143,11 @@ def check_buildroot(output: Path, reborn: bool = True) -> list[str]:
     """Verify the generated FFmpeg build itself before image packaging.
 
     This is intentionally independent of the Buildroot .config: it reads the
-    FFmpeg 9.0.2 generated component header and the target rootfs libraries.
+    generated FFmpeg component header and the target rootfs libraries.
     The ARM runtime manifest is checked separately by the Reborn QEMU test.
     """
     failures: list[str] = []
-    source = output / "build/ffmpeg-9.0.2"
+    source = output / f"build/ffmpeg-{VERSION}"
     components = source / "config_components.h"
     config = source / "config.h"
     if not components.is_file() or not config.is_file():

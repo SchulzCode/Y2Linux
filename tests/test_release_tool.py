@@ -113,15 +113,16 @@ class ReleaseTool(unittest.TestCase):
 
     def test_toolchain_library_sources_ship_with_every_release(self):
         # V1 readiness A7: glibc and the GCC runtime come from the prebuilt Bootlin
-        # toolchain; their sources are pinned by Buildroot's own hashes.
+        # toolchain; the hashes of their sources are pinned with it, not taken from the
+        # Buildroot release, which moves on to newer versions.
         from tools.production import toolchain_sources as sources
-        for package, (hash_file, _, licence) in sources.SOURCES.items():
-            self.assertTrue((sources.BUILDROOT / hash_file).is_file(), hash_file)
-            self.assertTrue(licence)
-        algorithm, digest = sources.pinned('package/glibc/glibc.hash',
-                                           'glibc-2.44-36-g2d5421ffca8893534d5e02ad38c28acd8e778fa3-git4.tar.gz')
-        self.assertEqual((algorithm, len(digest)), ('sha256', 64))
-        self.assertEqual(sources.pinned('package/gcc/gcc.hash', 'gcc-15.3.0.tar.xz')[0], 'sha512')
+        _, rows = sources.summary()
+        for package, (mirrors, licence) in sources.SOURCES.items():
+            algorithm, digest = sources.pinned(rows[package]['SOURCE ARCHIVE'])
+            self.assertEqual(len(digest), {'sha256': 64, 'sha512': 128}[algorithm])
+            self.assertTrue(mirrors and licence)
+        with self.assertRaises(SystemExit):
+            sources.pinned('glibc-0.tar.gz')
         text = Path(release.__file__).read_text()
         build = text[text.index('def build('):text.index('def publish(')]
         self.assertLess(build.index('toolchain_sources()'),
