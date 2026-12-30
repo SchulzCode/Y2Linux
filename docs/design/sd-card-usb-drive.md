@@ -8,13 +8,13 @@ ext4 and on MTP, and is **not** reformatted.
 
 ## What the listener gets
 
-Settings → Library → Storage → **SD Card as a USB Stick** (a switch, off by default). With it on, connecting a
+Settings → Library → Storage → **Use SD card as a USB drive** (a switch, off by default). With it on, connecting a
 computer:
 
 - Internal Storage appears as before (MTP, "Y2"), and music on it keeps playing.
 - The SD card appears as a **USB drive** (a card reader, "Y2Linux SD Card"), on Windows, macOS and Linux without
   any app. While the computer has it, the player cannot read the card: songs on it stop, the SD card leaves the
-  library views, and Storage says "On the computer".
+  library views, and Storage says "Eject the card on your computer".
 - **Eject** the drive on the computer (or unplug the cable): the player checks the card as on every insertion,
   mounts it again and scans what changed.
 
@@ -57,7 +57,7 @@ Reborn:
 
 - `storage::sources` leaves the SD card out while the receipt says Lending or Lent; the observation reports the
   card as not present, so a song on it pauses as when the card is pulled.
-- `SdCard::OnComputer` (Storage: "On the computer · Eject it there"); the computer page names it too.
+- `SdCard::OnComputer` (Storage: "Eject the card on your computer"); the computer page names it too.
 - The switch on Storage runs `usb-sd-disk on|off`; shown only when the platform reports `sd_disk`.
 
 ## Not in this step

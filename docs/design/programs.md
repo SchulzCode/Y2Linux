@@ -59,7 +59,7 @@ An image without Reborn starts, draws, sleeps, shuts down and confirms an update
 | Update from 9.3.72 to 327 to 328 | Both Acknowledged; with the launcher as the chosen home the check still ran with Reborn |
 | Reborn under the session | First frame 8.9 s after the kernel started; music plays; queue and position survive an app |
 | App: offer, install, open, wheel, screen off and on, close, remove | Works; drawn 1.6 s after Open, Reborn back 1.8 s after Close |
-| Launcher as the home | Starts with the player (first frame 7.5 s), opens apps, installs from Apps, gives the player back to Reborn |
+| Launcher as the home | Opens at startup (first frame 7.5 s), opens apps, installs from Apps, gives the player back to Reborn |
 | Sleep and wake (RTC, 20-23 s) | `restored` with the launcher and with Reborn. 327 reported a failed wake for the launcher; fixed in 328 |
 | Holding Back (by the owner, by hand) | Leaves an app; held while the player starts, it starts Reborn |
 | A home that crashes | Three tries, then Reborn, with the reason in `app list` |

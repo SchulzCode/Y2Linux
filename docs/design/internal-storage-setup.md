@@ -3,7 +3,7 @@
 Built and released in Beta 7.9. The player turns the stock firmware's own storage into Internal Storage at its first
 start. For owners: [Storage](../STORAGE.md). Today's layout and rules: [internal storage](../knowledge/internal-storage.md).
 Code: `platform/crates/y2-platform/src/commands/storage/internal/`. Two things differ from the text below: the start screen
-shows progress in words, and the player restarts after *Set Up Now*.
+shows progress in words, and the player restarts after *Erase and Set Up*.
 
 ## Why
 
@@ -49,7 +49,7 @@ The platform mounts the stock FAT **read-only** (after the #44 read-only check) 
 | --- | --- | --- |
 | 1 | nothing, or only stock leftovers | set up at once, no question |
 | 2 | user files ≤ 400 MB, and Y2DATA keeps ≥ 150 MB free after a copy | files copied to Y2DATA (hash-checked), set up, files moved to *Internal Storage → Old Player Files* (hash-checked); the library finds old music at once |
-| 3 | more, or the old storage cannot be read | nothing is changed; Reborn asks once (*Set Up Now* erases / *Later*); over USB the old files are shown **read-only** as *Old Storage* to copy off; Settings → Storage keeps *Set Up Internal Storage* |
+| 3 | more, or the old storage cannot be read | nothing is changed; Reborn asks once (*Erase and Set Up* erases / *Later*); over USB the old files are shown **read-only** as *Old Storage* to copy off; Settings → Storage keeps *Set Up Internal Storage* |
 
 **Stock leftovers** (never kept): empty folders; `.android_secure`, `Android/data/com.android.providers.media/albumthumbs`
 (thumbnail cache), `.thumbnails` folders, `.nomedia`; computer clutter (`System Volume Information`, `.Spotlight-V100`,

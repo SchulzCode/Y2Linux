@@ -83,7 +83,7 @@ The recovery that installs an update is always the one built with that update.
    (Y2Reborn #192). The download screen and *Ready to Install* name the version.
 3. **Install**: right after the check the normal system writes the new recovery image into
    RECOVERY, reads it back, sets `boot-recovery` in MISC and restarts by itself.
-4. **In the recovery** (the screen shows *Installing Update*, step and time left):
+4. **In the recovery** (the screen shows *Installing update*, step and time left):
    - verifies the package again;
    - keeps the radio firmware on the data partition (players that ran an image before 49 had it
      inside the system partition);

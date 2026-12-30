@@ -13,7 +13,7 @@ provisioned owner public key. Linux/macOS OpenSSH and Windows OpenSSH/WinSCP are
 client options. The normal way for music is MTP; the USB network (ECM) is always part of the device.
 No writable Linux filesystem is
 exported as USB mass storage, with one owner-approved exception since 2026-11-26: with Settings → Music & Storage →
-Storage → SD Card as a USB Stick on, an SD card (FAT32/exFAT) is unmounted by the platform and lent to the
+Storage → Use SD card as a USB drive on, an SD card (FAT32/exFAT) is unmounted by the platform and lent to the
 computer as a removable LUN, never shared with the player
 ([plan](../design/sd-card-usb-drive.md)). The following authenticated SFTP contract remains.
 

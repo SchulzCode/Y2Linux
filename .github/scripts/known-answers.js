@@ -101,11 +101,11 @@ const ANSWERS = [
       '',
       '| Way | Reaches | What you need |',
       '| --- | --- | --- |',
-      '| **SD Card as a USB Stick** | SD card (FAT32 or exFAT) | nothing: it opens in Finder or Explorer like a USB stick |',
+      '| **Use SD card as a USB drive** | SD card (FAT32 or exFAT) | nothing: it opens in Finder or Explorer like a USB stick |',
       '| **USB cable (MTP)** | Internal Storage and SD card | Windows and Linux: nothing. Mac: an app such as [OpenMTP](https://openmtp.ganeshrvel.com/) |',
       '| **Wi-Fi Share** | Internal Storage and SD card | a browser on the same Wi-Fi |',
       '',
-      '- **On a Mac, the SD card is the easiest way.** Turn on **Settings → Music & Storage → Storage → SD Card as a USB Stick**, '
+      '- **On a Mac, the SD card is the easiest way.** Turn on **Settings → Music & Storage → Storage → Use SD card as a USB drive** (*SD Card as a USB Stick* before Beta 10.2.2), '
         + 'then unplug the cable and plug it in again. Eject the drive on the computer before you unplug it.',
       "- **Internal Storage never shows up in Finder.** It uses ext4, which survives a sudden power loss but which macOS can't "
         + "read, and Finder doesn't support MTP.",

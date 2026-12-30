@@ -157,7 +157,7 @@ class SimilarIssues(unittest.TestCase):
 
     def test_one_comment_with_the_answer_and_what_is_similar(self):
         [body] = posted('How to easily add music on a Mac?')
-        self.assertIn('SD Card as a USB Stick', body)
+        self.assertIn('Use SD card as a USB drive', body)
         self.assertIn('automatic answer', body)
         self.assertNotIn('look similar', body)
         [body] = posted('Option for the apps on the home menu')

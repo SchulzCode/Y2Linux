@@ -103,13 +103,13 @@ automatically.
 **Experimental, and for the SD card only for now** (since Beta 9.3.42): Internal Storage is always reached
 through Music Transfer (MTP).
 
-Settings → Music & Storage → Storage → **SD Card as a USB Stick** (off by default). With it on, a connected
+Settings → Music & Storage → Storage → **Use SD card as a USB drive** (off by default; *SD Card as a USB Stick* before Beta 10.2.2). With it on, a connected
 computer gets the SD card as an ordinary **USB drive** ("Y2Linux SD Card"), like a card reader: Windows,
 macOS and Linux open it without any app, and tools that need a drive (rsync, beets, foobar2000's sync)
 work. Internal Storage stays as it is (Music Transfer, below), and music on it keeps playing.
 
 - While the computer has the card, the player can't read it: a song from it stops, its music leaves the
-  library until it is back, and Storage says *On the computer*.
+  library until it is back, and Storage says *Eject the card on your computer*.
 - **Eject the drive on the computer** when you are done. The player checks the card, as on every insertion,
   and the new songs appear. Unplugging without ejecting works too, but the computer may not have finished
   writing: the check then finds the damage and offers Repair SD Card.
@@ -123,7 +123,7 @@ work. Internal Storage stays as it is (Music Transfer, below), and music on it k
 ## Copying music: USB
 
 Connect the player to a computer: it appears like a phone (MTP) with **Internal Storage** and
-**SD Card** (or the SD card as a drive of its own: [SD Card as a USB Stick](#the-sd-card-as-a-usb-drive)). It works with Windows Explorer, Linux file managers (Dolphin, Nautilus) and MTP apps
+**SD Card** (or the SD card as a drive of its own: [Use SD card as a USB drive](#the-sd-card-as-a-usb-drive)). It works with Windows Explorer, Linux file managers (Dolphin, Nautilus) and MTP apps
 on macOS (for example OpenMTP). Music apps that read a device's song list over MTP (Strawberry and other
 libmtp programs) see the songs of both storages with the title, artist, album and length the player's library
 read; a song just copied shows its file name until the player has scanned it.

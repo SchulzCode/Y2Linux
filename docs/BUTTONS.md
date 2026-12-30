@@ -21,7 +21,7 @@ music they skip a song (Y2Reborn #177). They work with the screen off too.
    press Previous, Next, Play/Pause or a volume button: it lights up.
 2. Press Select. The button's page shows what a **Press** and a **Hold** do (the wheel: a **Turn**).
 3. Choose one and pick the new command from the list.
-4. Back on **Buttons**, choose **Save Changes**. The player checks the layout, then asks **Keep These Buttons?**
+4. Back on **Buttons**, choose **Save Changes**. The player checks the layout, then asks **Keep this button layout?**
    Choose **Keep** with the new buttons. If you don't (or can't) within 15 seconds, the old buttons come back by
    themselves.
 

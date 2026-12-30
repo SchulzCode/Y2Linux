@@ -6,7 +6,7 @@ Beta 8.10 the player can send them over Wi-Fi if you turn that on, and you can a
 
 ## Send reports over Wi-Fi (Beta 8.10 and later)
 
-After updating to Beta 8.10 the player asks once: **Help Improve Y2Linux?** Choose **Send Reports** or **No Thanks**.
+After updating to Beta 8.10 the player asks once: **Send error reports?** Choose **Send Reports** or **No Thanks**.
 You can change it any time under Settings → **System** → **Error Reports** → **Send Error Reports**.
 
 With it on:
