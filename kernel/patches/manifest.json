@@ -118,7 +118,7 @@
       "path": "drivers/gpu/drm/mediatek/mtk_dsi.c",
       "patch": "0017-mt6582-dsi.patch",
       "base_sha256": "b825160d0b62ec196e38bcf6be841ce06c1759bb6db1f794ffd04f8adad474f8",
-      "result_sha256": "772425ace15fc9df2b4b56cec71b38c32ef76238428637ea23e72ca90635ffd6"
+      "result_sha256": "f245ad01ad5655090fd187c08f47700cf2c11d609610f7667fd04f2d11156e9a"
     },
     {
       "path": "sound/soc/mediatek/Makefile",

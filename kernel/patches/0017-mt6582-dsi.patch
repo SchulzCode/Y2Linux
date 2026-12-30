@@ -59,7 +59,7 @@
  	struct device *dev;
  	struct mipi_dsi_host host;
  	struct drm_encoder encoder;
-@@ -229,6 +253,160 @@
+@@ -229,6 +253,171 @@
  	const struct mtk_dsi_driver_data *driver_data;
  };
  
@@ -96,8 +96,8 @@
 + * Component registers are the same retained MT6582 map used by their owners. */
 +/* OTA-35 follow-up: a software restart leaves the pipeline without frames
 + * (OVL never completes, vblank stays 1) although the DSI registers equal a
-+ * cold start. Keep two whole-block snapshots of the display path, taken by
-+ * the sampler below while DSI is powered, for a cold/warm diff over debugfs.
++ * cold start. Keep two whole-block snapshots of the display path, taken at the
++ * handover from LK, for a cold/warm diff over debugfs.
 + * Read-only; M4U is not read (its INFRA clock is normally gated). */
 +struct y2_block { const char *name; unsigned base, first, last; };
 +static const struct y2_block y2_blocks[] = {
@@ -111,15 +111,18 @@
 +    {"MIPITX", 0x10010000, 0x000, 0x0fc}, {"APMIXED", 0x10209000, 0x000, 0x2fc},
 +};
 +#define Y2_SNAP_WORDS 2048
-+/* Slots 0/1: the sampler after Linux's modeset. Slot 2: probe, before Linux
-+ * touches LK's live pipeline (LK's clocks are protected from the unused
-+ * sweep). Slot 3: right after the inherited DSI is parked (POWER-FINAL-40:
-+ * is SMI larb0 already busy when Linux takes over after a restart?). */
-+#define Y2_SNAP_SLOTS 4
++/* Slot 0: probe, before Linux touches LK's live pipeline (LK's clocks are
++ * protected from the unused sweep). Slot 1: right after the inherited DSI is
++ * parked (POWER-FINAL-40: is SMI larb0 already busy when Linux takes over
++ * after a restart?). The sampler took two more after every enable until F96:
++ * CPU0 locked up for good on boots with lagging DSI reads (0f6faacd,
++ * be137e74), each time within the seconds in which such a dump of 1 400
++ * registers in ten blocks was due. The restart defect they were for is solved. */
++#define Y2_SNAP_SLOTS 2
 +static u32 y2_snap[Y2_SNAP_SLOTS][Y2_SNAP_WORDS];
 +static unsigned y2_snap_taken;
 +static u64 y2_snap_vblank[Y2_SNAP_SLOTS];
-+static const char *const y2_snap_names[Y2_SNAP_SLOTS] = {"after-modeset-0", "after-modeset-1", "handover", "parked"};
++static const char *const y2_snap_names[Y2_SNAP_SLOTS] = {"handover", "parked"};
 +static void __iomem *y2_block_base(struct mtk_dsi *dsi, unsigned base)
 +{
 +    switch (base) {
@@ -141,7 +144,7 @@
 +static void y2_snapshot(struct mtk_dsi *dsi, unsigned slot, u64 vblank)
 +{
 +    unsigned i, n = 0, off;
-+    if (slot >= 2 && (y2_snap_taken & (1U << slot)))
++    if (y2_snap_taken & (1U << slot))
 +        return; /* keep the first handover of this boot (probe may repeat) */
 +    for (i = 0; i < ARRAY_SIZE(y2_blocks); i++) {
 +        void __iomem *b = y2_block_base(dsi, y2_blocks[i].base);
@@ -168,14 +171,21 @@
 +
 +static void y2_dsi_restart(struct mtk_dsi *dsi);
 +
++/* What mtk_dsi_set_interrupt_enable() sets. */
++#define Y2_DSI_INTS (LPRX_RD_RDY_INT_FLAG | CMD_DONE_INT_FLAG | VM_DONE_INT_FLAG)
++
 +static void y2_scanout_sample(struct work_struct *work)
 +{
 +    struct mtk_dsi *dsi = container_of(to_delayed_work(work), struct mtk_dsi, y2_sample);
 +    void __iomem *o=dsi->y2_ovl, *r=dsi->y2_rdma, *c=dsi->y2_color;
 +    void __iomem *m=dsi->y2_mm, *u=dsi->y2_mutex, *g=dsi->y2_pins, *p=dsi->y2_phy;
 +    if (!dsi->refcount) return;
-+    if (dsi->y2_samples < 2)
-+        y2_snapshot(dsi, dsi->y2_samples, dsi->y2_vblank ? drm_crtc_vblank_count(dsi->y2_crtc) : 0);
++    /* F97 (fe5f3d55, 09026308, 6bbe272b): the interrupt enable was still 0 from
++     * the handover, so the first screen-off waited in vain for its commands. */
++    if (dsi->enabled && readl(dsi->regs + DSI_INTEN) != Y2_DSI_INTS) {
++        dev_warn(dsi->dev, "Y2SCAN DSI interrupts were off (%08x), enabled again\n", readl(dsi->regs + DSI_INTEN));
++        writel(Y2_DSI_INTS, dsi->regs + DSI_INTEN);
++    }
 +    dev_info(dsi->dev, "Y2SCAN sample=%u vblank=%llu DSI irq=%u mode=%08x start=%08x con=%08x inten=%08x status=%08x txrx=%08x ps=%08x vactive=%u lcc=%08x ld0=%08x\n",
 +        dsi->y2_samples, (unsigned long long)(dsi->y2_vblank ? drm_crtc_vblank_count(dsi->y2_crtc) : 0), READ_ONCE(dsi->y2_irqs), readl(dsi->regs+0x14),
 +        readl(dsi->regs), readl(dsi->regs+0x10), readl(dsi->regs+8),
@@ -209,7 +219,8 @@
 +    if (!dsi->y2_samples && dsi->y2_restarts && dsi->y2_vblank)
 +        dev_info(dsi->dev, "Y2SCAN after %u DSI restart(s): %llu frames in 250 ms\n", dsi->y2_restarts,
 +                 (unsigned long long)(drm_crtc_vblank_count(dsi->y2_crtc) - dsi->y2_vblank_start));
-+    if (++dsi->y2_samples < 4) {
++    /* F96: on a boot with lagging reads only what the repair above needs. */
++    if (++dsi->y2_samples < (READ_ONCE(y2_dsi_twice) ? 1 : 4)) {
 +        schedule_delayed_work(&dsi->y2_sample, msecs_to_jiffies(1000));
 +    } else if (dsi->y2_vblank) {
 +        drm_crtc_vblank_put(dsi->y2_crtc);
@@ -220,7 +231,7 @@
  static inline struct mtk_dsi *bridge_to_dsi(struct drm_bridge *b)
  {
  	return container_of(b, struct mtk_dsi, bridge);
-@@ -269,6 +447,22 @@
+@@ -269,6 +458,22 @@
  	timing->clk_hs_zero = timing->clk_hs_trail * 4;
  	timing->clk_hs_exit = 2 * timing->clk_hs_trail;
  
@@ -243,12 +254,10 @@
  	timcon0 = FIELD_PREP(LPX, timing->lpx) |
  		  FIELD_PREP(HS_PREP, timing->da_hs_prepare) |
  		  FIELD_PREP(HS_ZERO, timing->da_hs_zero) |
-@@ -291,6 +485,25 @@
- 	writel(timcon1, dsi->regs + DSI_PHY_TIMECON1);
- 	writel(timcon2, dsi->regs + DSI_PHY_TIMECON2);
+@@ -293,6 +498,25 @@
  	writel(timcon3, dsi->regs + DSI_PHY_TIMECON3);
-+}
-+
+ }
+ 
 +/* POWER-FINAL-44: on some boots (archive 20261016/143, the restart-entered
 + * recovery after 43's install) the DSI register port answers every read with
 + * the data of the previous read: the whole register file reads shifted by one
@@ -266,10 +275,12 @@
 +	dev_warn(dsi->dev, "Y2SCAN DSI read-back ps=%08x vact=%08x expected vact=%08x dcm1=%08x\n",
 +		 ps, vact, dsi->vm.vactive, dsi->y2_mm ? readl(dsi->y2_mm + 0x12c) : 0xdeadbeef);
 +	return true;
- }
- 
++}
++
  static void mtk_dsi_enable(struct mtk_dsi *dsi)
-@@ -646,13 +859,24 @@
+ {
+ 	mtk_dsi_mask(dsi, DSI_CON_CTRL, DSI_EN, DSI_EN);
+@@ -646,13 +870,24 @@
  	u32 status, tmp;
  	u32 flag = LPRX_RD_RDY_INT_FLAG | CMD_DONE_INT_FLAG | VM_DONE_INT_FLAG;
  
@@ -294,11 +305,11 @@
  
  		mtk_dsi_mask(dsi, DSI_INTSTA, status, 0);
  		mtk_dsi_irq_data_set(dsi, status);
-@@ -680,14 +904,17 @@
+@@ -680,14 +915,17 @@
  	struct device *dev = dsi->host.dev;
  	int ret;
  	u32 bit_per_pixel;
-+	unsigned attempt = 0;
++	unsigned attempt = 0, unset = 0;
 +	bool lag;
  
  	if (++dsi->refcount != 1)
@@ -313,7 +324,7 @@
  	}
  	bit_per_pixel = ret;
  
-@@ -700,7 +927,10 @@
+@@ -700,7 +938,10 @@
  		goto err_refcount;
  	}
  
@@ -325,7 +336,7 @@
  
  	ret = clk_prepare_enable(dsi->engine_clk);
  	if (ret < 0) {
-@@ -714,6 +944,7 @@
+@@ -714,6 +955,7 @@
  		goto err_disable_engine_clk;
  	}
  
@@ -333,7 +344,7 @@
  	mtk_dsi_enable(dsi);
  
  	if (dsi->driver_data->has_shadow_ctl)
-@@ -727,6 +958,30 @@
+@@ -727,6 +969,44 @@
  	mtk_dsi_set_vm_cmd(dsi);
  	mtk_dsi_config_vdo_timing(dsi);
  	mtk_dsi_set_interrupt_enable(dsi);
@@ -358,13 +369,27 @@
 +	} else if (attempt > 3) {
 +		dev_info(dev, "modeset: DSI register read-back correct with every register read twice\n");
 +	}
++	/* F97: on 1 boot in 40 the writes above did not land. The timing check
++	 * cannot tell, as LK left the same values there; the interrupt enable is
++	 * 0 since the handover and shows it. */
++	if (dsi->driver_data->mt6582 && !lag && readl(dsi->regs + DSI_INTEN) != Y2_DSI_INTS) {
++		dev_warn(dev, "modeset: DSI register writes were lost (con=%08x inten=%08x), attempt %u\n",
++			 readl(dsi->regs + DSI_CON_CTRL), readl(dsi->regs + DSI_INTEN), ++unset);
++		if (unset <= 3) {
++			clk_disable_unprepare(dsi->digital_clk);
++			clk_disable_unprepare(dsi->engine_clk);
++			phy_power_off(dsi->phy);
++			usleep_range(2000, 3000);
++			goto y2_retry;
++		}
++	}
 +	if (dsi->driver_data->mt6582)
 +		dsi->y2_regs_lag = lag;
 +	if (dsi->driver_data->mt6582) dev_info(dev, "modeset: DSI command engine ready\n");
  
  	return 0;
  err_disable_engine_clk:
-@@ -801,6 +1056,37 @@
+@@ -801,6 +1081,37 @@
  	dsi->enabled = true;
  }
  
@@ -402,7 +427,7 @@
  static void mtk_output_dsi_disable(struct mtk_dsi *dsi)
  {
  	if (!dsi->enabled)
-@@ -834,6 +1120,11 @@
+@@ -834,6 +1145,11 @@
  {
  	struct mtk_dsi *dsi = bridge_to_dsi(bridge);
  
@@ -414,7 +439,7 @@
  	mtk_output_dsi_disable(dsi);
  }
  
-@@ -846,6 +1137,17 @@
+@@ -846,6 +1162,17 @@
  		return;
  
  	mtk_output_dsi_enable(dsi);
@@ -432,7 +457,7 @@
  }
  
  static void mtk_dsi_bridge_atomic_pre_enable(struct drm_bridge *bridge,
-@@ -1127,12 +1429,62 @@
+@@ -1127,12 +1454,62 @@
  	u32 dsi_mode;
  	int ret, i;
  
@@ -496,7 +521,7 @@
  	}
  
  	if (MTK_DSI_HOST_IS_READ(msg->type))
-@@ -1192,6 +1544,88 @@
+@@ -1192,6 +1569,88 @@
  	.transfer = mtk_dsi_host_transfer,
  };
  
@@ -585,7 +610,7 @@
  static int mtk_dsi_probe(struct platform_device *pdev)
  {
  	struct mtk_dsi *dsi;
-@@ -1233,26 +1667,78 @@
+@@ -1233,26 +1692,78 @@
  	if (irq_num < 0)
  		return irq_num;
  
@@ -636,7 +661,7 @@
 +  if (!dsi->y2_mm || !dsi->y2_mutex || !dsi->y2_ovl || !dsi->y2_rdma ||
 +      !dsi->y2_color || !dsi->y2_pins || !dsi->y2_phy) return -ENOMEM;
 +  if (dsi->y2_larb && dsi->y2_smi && dsi->y2_infra && dsi->y2_top && dsi->y2_spm && dsi->y2_apmixed) {
-+   y2_snapshot(dsi, 2, 0);
++   y2_snapshot(dsi, 0, 0);
 +   dev_info(dev, "handoff: snapshot larb0 stat=%08x greq=%08x OVL sta=%08x rdma0=%08x RDMA irq=%08x\n",
 +            readl(dsi->y2_larb), readl(dsi->y2_larb + 0x450), readl(dsi->y2_ovl),
 +            readl(dsi->y2_ovl + 0xc0), readl(dsi->y2_rdma + 4));
@@ -663,7 +688,7 @@
 +  }
 +  ret = mt6582_dsi_park(dsi);
 +  if (dsi->y2_larb && dsi->y2_smi && dsi->y2_infra && dsi->y2_top && dsi->y2_spm && dsi->y2_apmixed) {
-+   y2_snapshot(dsi, 3, 0);
++   y2_snapshot(dsi, 1, 0);
 +   dev_info(dev, "handoff: parked larb0 stat=%08x greq=%08x OVL sta=%08x rdma0=%08x RDMA irq=%08x\n",
 +            readl(dsi->y2_larb), readl(dsi->y2_larb + 0x450), readl(dsi->y2_ovl),
 +            readl(dsi->y2_ovl + 0xc0), readl(dsi->y2_rdma + 4));
@@ -684,7 +709,7 @@
  
  	return 0;
  }
-@@ -1261,6 +1747,11 @@
+@@ -1261,6 +1772,11 @@
  {
  	struct mtk_dsi *dsi = platform_get_drvdata(pdev);
  
@@ -696,19 +721,19 @@
  	mtk_output_dsi_disable(dsi);
  	mipi_dsi_host_unregister(&dsi->host);
  }
-@@ -1275,6 +1766,11 @@
- 	.reg_cmdq_off = 0x180,
- 	.reg_vm_cmd_off = 0x130,
+@@ -1277,6 +1793,11 @@
  	.reg_shadow_dbg_off = 0x190
-+};
-+
+ };
+ 
 +static const struct mtk_dsi_driver_data mt6582_dsi_driver_data = {
 + .mt6582 = true, .reg_cmdq_off = 0x180, .reg_vm_cmd_off = 0x130,
 + .reg_shadow_dbg_off = 0x190,
- };
- 
++};
++
  static const struct mtk_dsi_driver_data mt8183_dsi_driver_data = {
-@@ -1304,6 +1800,7 @@
+ 	.reg_cmdq_off = 0x200,
+ 	.reg_vm_cmd_off = 0x130,
+@@ -1304,6 +1825,7 @@
  };
  
  static const struct of_device_id mtk_dsi_of_match[] = {

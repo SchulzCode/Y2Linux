@@ -261,6 +261,26 @@ int main(void)
         self.assertLess(guard, transfer.index('dsi_mode = readl(dsi->regs + DSI_MODE_CTRL);'))
         self.assertIn('return -EIO;', transfer[guard:guard + 400])
 
+    def test_lost_dsi_writes_are_noticed_and_written_again(self):
+        # F97: the timing check passes on LK's old values; the interrupt enable stays 0 and
+        # every first screen-off of such a boot failed (-62).
+        dsi = (ROOT / 'kernel/patches/0017-mt6582-dsi.patch').read_text()
+        poweron = dsi[dsi.index('+	lag = dsi->driver_data->mt6582 && y2_dsi_reads_lag(dsi);'):]
+        poweron = poweron[:poweron.index('+		dsi->y2_regs_lag = lag;')]
+        lost = poweron[poweron.index('!lag && readl(dsi->regs + DSI_INTEN) != Y2_DSI_INTS'):]
+        self.assertLess(lost.index('if (unset <= 3) {'), lost.index('goto y2_retry;'))
+        sample = dsi[dsi.index('+static void y2_scanout_sample('):]
+        sample = sample[:sample.index('\n+}\n')]
+        self.assertIn('writel(Y2_DSI_INTS, dsi->regs + DSI_INTEN);', sample)
+
+    def test_the_sampler_dumps_no_register_blocks(self):
+        # F96: CPU0 locked up on double-read boots about when such a dump was due.
+        dsi = (ROOT / 'kernel/patches/0017-mt6582-dsi.patch').read_text()
+        sample = dsi[dsi.index('+static void y2_scanout_sample('):]
+        sample = sample[:sample.index('\n+}\n')]
+        self.assertNotIn('y2_snapshot(', sample)
+        self.assertIn('READ_ONCE(y2_dsi_twice) ? 1 : 4', sample)
+
     def test_an_enabled_dsi_without_frames_is_restarted_at_most_twice(self):
         # F17 (3e55b45e): DSI idle (status 0) and vblank stuck at 1 from the
         # first modeset; no screen-off ever cycled it, which cleared 51f3b06d.
