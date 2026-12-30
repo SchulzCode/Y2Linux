@@ -28,7 +28,7 @@ use std::{
     process::{Child, Command, ExitStatus, Stdio},
     time::Duration,
 };
-use y2p_contract::programs::Permission;
+use y2p_contract::programs::{self as manifest, Permission};
 use y2p_core::{command, front::ProcessIdentity, sys, Root};
 
 /// A chosen home that has not drawn by then is given up.
@@ -209,7 +209,10 @@ impl<'s> Running<'s> {
             space_at: now + session.scaled(LOOK_AT_SPACE),
         });
         let running = Self {
-            policy: managed.then(|| Policy::new(!entry.is_home(), session.unscaled(now))),
+            policy: managed.then(|| {
+                Policy::new(!entry.is_home(), session.unscaled(now))
+                    .for_game(entry.manifest.buttons == manifest::Buttons::Game)
+            }),
             buttons: if managed {
                 Buttons::open(&session.root)
             } else {
@@ -345,6 +348,7 @@ impl<'s> Running<'s> {
             }
             Act::PowerOff => return Some(End::PowerOff),
             Act::Leave => return Some(End::Apps),
+            Act::Menu => self.tell("menu"),
         }
         None
     }
@@ -365,6 +369,11 @@ impl<'s> Running<'s> {
             Request::ScreenIsOff => {
                 if let Some(policy) = &mut self.policy {
                     policy.screen_is_off(now);
+                }
+            }
+            Request::MenuTaken => {
+                if let Some(policy) = &mut self.policy {
+                    policy.menu_taken();
                 }
             }
             Request::KeepAwake(on) => {

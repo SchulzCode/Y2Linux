@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 use std::path::{Component, Path};
 use y2p_contract::programs::{
-    HomeChoice, LastFailure, Manifest, Permission, Place, PowerOwner, Program, Programs, Rejected,
-    Role, StoreReceipt, API,
+    Buttons, HomeChoice, LastFailure, Manifest, Permission, Place, PowerOwner, Program, Programs,
+    Rejected, Role, StoreReceipt, API,
 };
 use y2p_core::Root;
 
@@ -169,6 +169,10 @@ fn check(manifest: &Manifest, place: Place) -> Result<(), &'static str> {
         || manifest.logs.is_some();
     if own_only {
         return Err("manifest_image_only_field");
+    }
+    // A home has no other program to go back to.
+    if manifest.buttons == Buttons::Game && (manifest.api < 4 || manifest.role == Role::Home) {
+        return Err("manifest_buttons");
     }
     check_permissions(manifest)
 }

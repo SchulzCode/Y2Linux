@@ -262,7 +262,7 @@ y2_program *y2_open(void) {
         }
         SDL_RenderSetLogicalSize(s->renderer, WIDTH, HEIGHT);
         fprintf(stderr, "simulator: arrows up/down or the mouse wheel: the wheel; Enter: Select; Esc: Back (hold: leave); "
-                        "left/right: Previous/Next; Space: Play; Page Up/Down: the volume buttons; F1: the screen off and on\n");
+                        "left/right: Previous/Next; Space: Play; Page Up/Down: the volume buttons; F1: the screen off and on; in an app with \"buttons\": \"game\" the arrows are the four buttons, F2 is Power held\n");
     }
 #else
     if (!s->script) {
@@ -320,7 +320,7 @@ static int button(const char *name, size_t length) {
         if (strlen(all[i].name) == length && !strncmp(all[i].name, name, length)) return all[i].button;
     return 0;
 }
-/* The next step: "select; wheel 3; wheel -1; wait 500; shot list; dark; light; end". Its end ends the app. */
+/* The next step: "select; wheel 3; wheel -1; wait 500; shot list; dark; light; menu; hold next; let next; end". Its end ends the app. */
 static bool step(simulator *s, y2_event *event) {
     if (s->release) {
         *event = (y2_event){.kind = Y2_RELEASED, .button = s->release};
@@ -346,10 +346,18 @@ static bool step(simulator *s, y2_event *event) {
         *event = (y2_event){.kind = Y2_PRESSED, .button = which};
         return true;
     }
+    bool hold = word == 4 && !strncmp(at, "hold", 4);
+    if ((hold || (word == 3 && !strncmp(at, "let", 3))) && button(with, length)) {
+        *event = (y2_event){.kind = hold ? Y2_PRESSED : Y2_RELEASED, .button = button(with, length)};
+        return true;
+    }
     if (word == 5 && !strncmp(at, "wheel", 5)) s->repeat = length ? atoi(with) : 1;
     else if (word == 4 && !strncmp(at, "wait", 4)) s->due = y2_ms() + atoi(with);
     else if (word == 4 && !strncmp(at, "shot", 4)) shot(&s->p, with, length);
-    else if (word == 4 && !strncmp(at, "dark", 4)) s->p.lit = false;
+    else if (word == 4 && !strncmp(at, "menu", 4)) {
+        *event = (y2_event){.kind = Y2_MENU};
+        return true;
+    } else if (word == 4 && !strncmp(at, "dark", 4)) s->p.lit = false;
     else if (word == 5 && !strncmp(at, "light", 5)) {
         s->p.lit = true;
         *event = (y2_event){.kind = Y2_REDRAW};
@@ -372,10 +380,12 @@ static bool window_event(simulator *s, int wait, y2_event *event) {
     }
     if (e.type != SDL_KEYDOWN && e.type != SDL_KEYUP) return false;
     bool down = e.type == SDL_KEYDOWN;
+    const char *buttons = getenv("Y2_SIM_BUTTONS");
+    bool game = buttons && !strcmp(buttons, "game");          /* the arrows are the four buttons around Select */
     int which = 0;
     switch (e.key.keysym.sym) {
-    case SDLK_DOWN: which = Y2_WHEEL_ON; break;
-    case SDLK_UP: which = Y2_WHEEL_BACK; break;
+    case SDLK_DOWN: which = game ? Y2_PLAY : Y2_WHEEL_ON; break;
+    case SDLK_UP: which = game ? Y2_BACK : Y2_WHEEL_BACK; break;
     case SDLK_LEFT: which = Y2_PREVIOUS; break;
     case SDLK_RIGHT: which = Y2_NEXT; break;
     case SDLK_RETURN: which = Y2_SELECT; break;
@@ -383,6 +393,9 @@ static bool window_event(simulator *s, int wait, y2_event *event) {
     case SDLK_PAGEUP: which = Y2_VOLUME_UP; break;
     case SDLK_PAGEDOWN: which = Y2_VOLUME_DOWN; break;
     case SDLK_ESCAPE: case SDLK_BACKSPACE: which = Y2_BACK; break;
+    case SDLK_F2:
+        *event = (y2_event){.kind = Y2_MENU};
+        return down && !e.key.repeat && game;
     case SDLK_F1:
         if (!down || e.key.repeat) return false;
         s->p.lit = !s->p.lit;
@@ -393,7 +406,7 @@ static bool window_event(simulator *s, int wait, y2_event *event) {
     }
     bool wheel = which == Y2_WHEEL_ON || which == Y2_WHEEL_BACK;
     if (!s->p.lit || (e.key.repeat && !wheel)) return false;
-    if (which == Y2_BACK) s->back_since = down ? y2_ms() : 0;
+    if (which == Y2_BACK && !game) s->back_since = down ? y2_ms() : 0;
     *event = (y2_event){.kind = down ? Y2_PRESSED : Y2_RELEASED, .button = which};
     return true;
 }

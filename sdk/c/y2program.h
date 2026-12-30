@@ -6,7 +6,8 @@
  *
  * One program is in front and has the screen and the buttons to itself. The player owns Power: it
  * tells the program when the screen goes dark and comes back (y2_wait handles both), puts the
- * player to sleep, and ends the program with SIGTERM. Holding Back leaves an app. */
+ * player to sleep, and ends the program with SIGTERM. Holding Back leaves an app, unless its manifest says
+ * "buttons": "game" ("api": 4): then every button is its own, and holding Power sends Y2_MENU. */
 #ifndef Y2PROGRAM_H
 #define Y2PROGRAM_H
 #include <stdbool.h>
@@ -37,7 +38,8 @@ typedef enum {
     Y2_PRESSED,   /* `button` went down, or the wheel moved one step */
     Y2_RELEASED,
     Y2_REDRAW,    /* the screen is back: draw and y2_present() */
-    Y2_END        /* leave now (SIGTERM) */
+    Y2_END,       /* leave now (SIGTERM) */
+    Y2_MENU       /* Power was held in an app with "buttons": "game": show a menu that also leaves the app */
 } y2_event_kind;
 
 typedef struct { y2_event_kind kind; int button; } y2_event;

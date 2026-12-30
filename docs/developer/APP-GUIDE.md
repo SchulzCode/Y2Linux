@@ -1,6 +1,6 @@
 # Make an app
 
-> **Source-contract scope.** Interface 2 is supported from Beta 9.3.80. Interface 3 adds the `music` permission in Beta 10.1. The tool:
+> **Source-contract scope.** Interface 2 is supported from Beta 9.3.80. Interface 3 adds the `music` permission in Beta 10.1, interface 4 `"buttons": "game"` in Beta 10.3. The tool:
 > [`sdk/y2app`](../../sdk/y2app). The library: [`sdk/c`](../../sdk/c). What happens underneath:
 > [Programs on Y2Linux](PROGRAMS.md).
 
@@ -65,9 +65,12 @@ int main(void) {
 }
 ```
 
-Two rules matter:
+These rules matter:
 
 - **On `Y2_END`, leave within five seconds.** After that the player ends the app.
+- **A game that needs Back held** (as a direction) says `"api": 4, "buttons": "game"` in its manifest. Then all buttons are
+  its own, and holding Power sends `Y2_MENU`: show a menu there, with a way to leave the app. In the window the arrow keys are
+  the four buttons around Select, and F2 is Power held.
 - **Wait with `y2_wait`, never with a loop or `sleep`.** An app that waits costs no battery. For a clock or an animation
   give it a time (`y2_wait(p, 1000)`), and stop the animation while `y2_lit(p)` is false.
 
@@ -217,7 +220,7 @@ end
 ```
 
 Steps: `select`, `back`, `play`, `next`, `previous`, `louder`, `quieter`, `wheel N` (minus: back), `wait MS`, `shot NAME`, `dark`, `light`,
-`end`. The store takes its pictures this way too.
+`hold NAME` and `let NAME` (a button that stays down), `menu` (Power held), `end`. The store takes its pictures this way too.
 
 ## 10. Into the store
 

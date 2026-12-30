@@ -30,7 +30,7 @@ typedef struct {
     struct drm_mode_modeinfo mode;
     buffer buffers[2];
     int shown;                       /* the buffer on the screen */
-    bool set, ready;
+    bool set, ready, menu;            /* menu: Power was held, the app has yet to hear it */
     char line[512];
     size_t used;
 } player;
@@ -446,7 +446,7 @@ static bool told(player *y, const char *line) {
         y->p.lit = true;
         show(y, y->shown);   /* the last picture at once, a new one when the program draws */
         return true;
-    }
+    } else if (strstr(line, "\"menu\"")) y->menu = true;
     return false;
 }
 static bool hear(player *y) {
@@ -470,6 +470,11 @@ y2_event y2_wait(y2_program *p, int ms) {
     int64_t until = y2_ms() + ms;
     for (;;) {
         if (y2i_ended) return (y2_event){.kind = Y2_END};
+        if (y->menu) {
+            y->menu = false;
+            say(y, "{\"op\":\"menu_taken\"}\n");      /* without it the player takes the app for hung, and leaves it */
+            return (y2_event){.kind = Y2_MENU};
+        }
         for (int i = 0; i < y->button_count; i++) {
             struct input_event e;
             while (read(y->buttons[i], &e, sizeof(e)) == (ssize_t)sizeof(e))

@@ -1,7 +1,8 @@
 //! The session's socket (`/run/y2/session.sock`), JSON lines both ways:
 //!
 //! - the program in front keeps a connection and says `ready`, `screen_is_off` and `keep_awake`; it is
-//!   told `screen_off` and `screen_on` (its end is SIGTERM);
+//!   told `screen_off` and `screen_on` (its end is SIGTERM), and `menu` when it has every button, which
+//!   it answers with `menu_taken`;
 //! - `y2-platform app` and any program ask `open`, `close` and `home`, answered `{"ok": …}`;
 //! - an isolated app has a socket of its own (`/run/y2-app/session.sock`): the first line's requests,
 //!   `close`, and `file`, `music_…`, `sound` and `volume` by its permissions, answered; nothing about other programs
@@ -49,6 +50,7 @@ pub struct Answer {
 pub enum Request {
     Ready,
     ScreenIsOff,
+    MenuTaken,
     KeepAwake(bool),
     Open(String),
     Close,
@@ -115,6 +117,7 @@ impl Request {
         match (line.op.as_str(), line.id) {
             ("ready", _) => Request::Ready,
             ("screen_is_off", _) => Request::ScreenIsOff,
+            ("menu_taken", _) => Request::MenuTaken,
             ("keep_awake", _) => Request::KeepAwake(line.on),
             ("open", Value::String(id)) => Request::Open(id),
             ("close", _) => Request::Close,
@@ -136,7 +139,7 @@ impl Request {
     pub fn only_from_program(&self) -> bool {
         matches!(
             self,
-            Request::Ready | Request::ScreenIsOff | Request::KeepAwake(_)
+            Request::Ready | Request::ScreenIsOff | Request::MenuTaken | Request::KeepAwake(_)
         )
     }
 
@@ -155,7 +158,9 @@ impl Request {
             | Request::SleepPrepare(_)
             | Request::SleepRestore { .. }
             | Request::Unknown => false,
-            Request::Ready | Request::ScreenIsOff | Request::KeepAwake(_) => true,
+            Request::Ready | Request::ScreenIsOff | Request::MenuTaken | Request::KeepAwake(_) => {
+                true
+            }
         }
     }
 }

@@ -6,6 +6,10 @@
 const IDLE: f64 = 60.0;
 const HOLD_POWER: f64 = 3.0;
 const HOLD_BACK: f64 = 0.8;
+/// Power held in an app that has every button: its menu.
+const HOLD_MENU: f64 = 1.0;
+/// An app that has not taken the wish for its menu by then hangs: it is left.
+const MENU_ANSWER: f64 = 1.5;
 /// From a dark screen (or a program that no longer needs the player awake) to asking for sleep.
 const SETTLE: f64 = 3.0;
 /// Between two sleep requests while the player stays dark (the platform refused, or woke briefly).
@@ -29,15 +33,23 @@ pub enum Act {
     PowerOff,
     /// To the home, with its apps open.
     Leave,
+    /// The app shows its menu.
+    Menu,
 }
 
 #[derive(Debug)]
 pub struct Policy {
     app: bool,
+    /// Every button is the app's, also Back held.
+    game: bool,
     lit: bool,
     last_use: f64,
     power_since: Option<f64>,
     back_since: Option<f64>,
+    /// This hold of Power asked for the menu.
+    menu_asked: bool,
+    /// The app is left then, unless it takes the wish.
+    menu_due: Option<f64>,
     /// Power presses before this belong to the wake.
     awake_press_until: f64,
     /// The program said its screen is off (nothing sleeps before).
@@ -51,15 +63,29 @@ impl Policy {
     pub fn new(app: bool, now: f64) -> Self {
         Self {
             app,
+            game: false,
             lit: true,
             last_use: now,
             power_since: None,
             back_since: None,
+            menu_asked: false,
+            menu_due: None,
             awake_press_until: now,
             screen_confirmed: false,
             keep_awake: false,
             sleep_at: None,
         }
+    }
+
+    /// For an app that has every button.
+    pub fn for_game(mut self, game: bool) -> Self {
+        self.game = game;
+        self
+    }
+
+    /// The app took the wish for its menu.
+    pub fn menu_taken(&mut self) {
+        self.menu_due = None;
     }
 
     pub fn lit(&self) -> bool {
@@ -96,15 +122,17 @@ impl Policy {
                 }
                 if now >= self.awake_press_until {
                     self.power_since = Some(now);
+                    self.menu_asked = false;
                 }
                 None
             }
             (Key::Power, false) => {
                 let pressed = self.power_since.take()?;
-                (self.lit && now - pressed < HOLD_POWER).then(|| self.darken())
+                let short = now - pressed < HOLD_POWER && !self.menu_asked;
+                (self.lit && short).then(|| self.darken())
             }
             (Key::Back, true) => {
-                self.back_since = (self.app && self.lit).then_some(now);
+                self.back_since = (self.app && !self.game && self.lit).then_some(now);
                 None
             }
             (Key::Back, false) => {
@@ -149,6 +177,16 @@ impl Policy {
             self.power_since = None;
             return Some(Act::PowerOff);
         }
+        let menu = self.game && self.lit && !self.menu_asked;
+        if menu && self.power_since.is_some_and(|at| now - at >= HOLD_MENU) {
+            self.menu_asked = true;
+            self.menu_due = Some(now + MENU_ANSWER);
+            return Some(Act::Menu);
+        }
+        if self.menu_due.is_some_and(|at| now >= at) {
+            self.menu_due = None;
+            return Some(Act::Leave);
+        }
         if self.back_since.is_some_and(|at| now - at >= HOLD_BACK) {
             self.back_since = None;
             return Some(Act::Leave);
@@ -165,6 +203,10 @@ impl Policy {
     pub fn deadline(&self) -> Option<f64> {
         [
             self.power_since.map(|at| at + HOLD_POWER),
+            self.power_since
+                .filter(|_| self.game && self.lit && !self.menu_asked)
+                .map(|at| at + HOLD_MENU),
+            self.menu_due,
             self.back_since.map(|at| at + HOLD_BACK),
             self.sleep_at,
             self.lit.then_some(self.last_use + IDLE),

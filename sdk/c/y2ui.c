@@ -26,6 +26,8 @@ static void line(y2_program *p, int x, int y, const char *text, int width, uint3
     memcpy(cut + fits, "…", sizeof("…"));
     y2_text_sized(p, x, y, cut, colour, size);
 }
+/* In an app that has every button, Power held leaves these pages too. */
+static bool went_back(y2_event e) { return e.kind == Y2_MENU || (e.kind == Y2_RELEASED && e.button == Y2_BACK); }
 static void page(y2_program *p, const char *title) {
     y2_fill(p, 0, 0, y2_width(p), y2_height(p), y2_style.background);
     line(p, EDGE, 16, title, y2_width(p) - 2 * EDGE, y2_style.text, Y2_NORMAL);
@@ -63,7 +65,7 @@ int y2_menu(y2_program *p, const char *title, const y2_item *items, int count, i
         y2_event e = y2_wait(p, -1);
         draw = e.kind == Y2_REDRAW;
         if (e.kind == Y2_END) return Y2_MUST_END;
-        if (e.kind == Y2_RELEASED && e.button == Y2_BACK) return Y2_WENT_BACK;
+        if (went_back(e)) return Y2_WENT_BACK;
         if (e.kind != Y2_PRESSED) continue;
         if (e.button == Y2_WHEEL_ON && at + 1 < count) { at++; draw = true; }
         if (e.button == Y2_WHEEL_BACK && at > 0) { at--; draw = true; }
@@ -93,7 +95,7 @@ int y2_message(y2_program *p, const char *title, const char *text) {
         y2_event e = y2_wait(p, -1);
         draw = e.kind == Y2_REDRAW;
         if (e.kind == Y2_END) return Y2_MUST_END;
-        if (e.kind == Y2_RELEASED && e.button == Y2_BACK) return Y2_WENT_BACK;
+        if (went_back(e)) return Y2_WENT_BACK;
         if (e.kind != Y2_PRESSED) continue;
         if (e.button == Y2_WHEEL_ON && first + shown < count) { first++; draw = true; }
         if (e.button == Y2_WHEEL_BACK && first > 0) { first--; draw = true; }
@@ -125,7 +127,7 @@ int y2_confirm(y2_program *p, const char *title, const char *text, const char *y
         y2_event e = y2_wait(p, -1);
         draw = e.kind == Y2_REDRAW;
         if (e.kind == Y2_END) return Y2_MUST_END;
-        if (e.kind == Y2_RELEASED && e.button == Y2_BACK) return Y2_WENT_BACK;
+        if (went_back(e)) return Y2_WENT_BACK;
         if (e.kind != Y2_PRESSED) continue;
         if (e.button == Y2_WHEEL_ON && at == 0) at = draw = 1;
         if (e.button == Y2_WHEEL_BACK && at == 1) { at = 0; draw = 1; }
@@ -161,7 +163,7 @@ int y2_enter_text(y2_program *p, const char *title, char *text, size_t size) {
         y2_event e = y2_wait(p, -1);
         draw = e.kind == Y2_REDRAW;
         if (e.kind == Y2_END) return Y2_MUST_END;
-        if (e.kind == Y2_RELEASED && e.button == Y2_BACK) return Y2_WENT_BACK;
+        if (went_back(e)) return Y2_WENT_BACK;
         if (e.kind != Y2_PRESSED) continue;
         draw = true;
         size_t length = strlen(text);

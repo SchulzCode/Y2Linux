@@ -6,7 +6,7 @@ use crate::power::ProcessIdentity;
 use serde::{Deserialize, Serialize};
 
 /// The version of the program interface: a manifest asking for a newer one is refused.
-pub const API: u32 = 3;
+pub const API: u32 = 4;
 
 /// What an app may use beyond the screen, the buttons and its own folder. The owner reads it before
 /// installing; the session enforces it (docs/design/app-isolation.md).
@@ -58,6 +58,23 @@ pub enum PowerOwner {
     Program,
 }
 
+/// Who gets the buttons of an app.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Buttons {
+    /// Holding Back leaves the app.
+    #[default]
+    Standard,
+    /// Every button is the app's, also held. Holding Power asks it for its menu (since interface 4).
+    Game,
+}
+
+impl Buttons {
+    fn is_standard(&self) -> bool {
+        *self == Self::Standard
+    }
+}
+
 /// `manifest.json`: strict, so a mistake is told to its author instead of being ignored.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +96,9 @@ pub struct Manifest {
     /// Since interface 2.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub permissions: Vec<Permission>,
+    /// Since interface 4.
+    #[serde(default, skip_serializing_if = "Buttons::is_standard")]
+    pub buttons: Buttons,
     // The rest is for programs of the image only.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub default: bool,

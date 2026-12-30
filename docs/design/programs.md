@@ -14,7 +14,7 @@ and know no program by name.
 | Role | What it is |
 |---|---|
 | `home` | What starts at boot and what an app returns to. Reborn is the image's default home. |
-| `app` | Opened from the home, ends on its own or by holding Back; then the home starts again. |
+| `app` | Opened from the home, ends on its own or by holding Back (one with `"buttons": "game"` from its own menu); then the home starts again. |
 
 Programs never share the screen. Opening an app stops the home cleanly and starts it again afterwards. This was
 chosen over lending the display (`drmSetMaster`, revoked input descriptors): nothing new is asked of the kernel, a

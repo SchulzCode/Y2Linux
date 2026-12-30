@@ -1,6 +1,6 @@
 # Writing a program for Y2Linux
 
-> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1, 2 and 3). The
+> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1 to 4). The
 > design and its reasons: [programs](../design/programs.md), [app isolation](../design/app-isolation.md). Code: `platform/crates/y2p-contract/src/programs.rs`,
 > `platform/crates/y2-platform/src/commands/session/`.
 
@@ -11,7 +11,7 @@ the sound to itself.
 **Want to make an app? [Make an app](APP-GUIDE.md) is the guide.** This page is the contract underneath, for other
 languages, for homes, and for the curious. The owner's side: [Apps](../APPS.md).
 
-Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later.
+Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later, interface 3 (`music`) in Beta 10.1, interface 4 (`buttons`) in Beta 10.3.
 
 ## Install it
 
@@ -46,6 +46,7 @@ y2-platform app home --id launcher     # starts with the player from now on; --i
 | `role` | `app` or `home`. |
 | `exec`, `args` | The program inside its folder, and its arguments (may be left out). |
 | `permissions` | Since interface 2: `sound`, `network`, `files`, `vibration`, `full_access`; since interface 3: `music`. May be left out. |
+| `buttons` | Since interface 4, for an app: `game` gives it every button, also Back held ([below](#an-app-with-every-button)). Left out or `standard`: holding Back leaves it. |
 
 `icon.png` beside the manifest, a square PNG of 80 to 512 pixels and at most 256 KB, is its picture.
 
@@ -56,9 +57,9 @@ An unknown field is refused, so a typing mistake shows at once. `default`, `powe
 
 | Manifest | Runs |
 |---|---|
-| An app with `api` 2 or 3 | Isolated, with the permissions it names |
+| An app with `api` 2 to 4 | Isolated, with the permissions it names |
 | An app with `api` 1 | Isolated, with `sound`, `network`, `files` and `vibration` |
-| `full_access` (`api` 2 or 3), or a home with `api` 1 | As root, with everything. A home needs it: it installs and opens programs. Never in the store. |
+| `full_access` (`api` 2 to 4), or a home with `api` 1 | As root, with everything. A home needs it: it installs and opens programs. Never in the store. |
 
 An isolated app has a user of its own, no capabilities and no way to get any (`no_new_privs`), a system call filter,
 and limits on memory, processes and open files. It is in the groups of the devices it may open:
@@ -93,6 +94,8 @@ JSON lines over a Unix stream socket. The SDK does all of this.
 | player | `{"event":"screen_off"}` | Release the display (`DRM_IOCTL_MODE_SETCRTC` with no buffer) and stop drawing. |
 | program | `{"op":"screen_is_off"}` | It has. |
 | player | `{"event":"screen_on"}` | Show the picture again. |
+| player | `{"event":"menu"}` | Power was held in an app with `"buttons": "game"`: show your menu. |
+| program | `{"op":"menu_taken"}` | It will. Without this line within 1.5 seconds the player takes the app for hung and leaves it. |
 | program | `{"op":"keep_awake","on":true}` | Dark, but do not sleep: it plays or copies something. |
 | program | `{"op":"close"}` | End me and go home. Better than ending by itself: the last picture stays on until Reborn has drawn (`y2_close` does it). |
 
@@ -126,7 +129,15 @@ when the app is removed.
 **SIGTERM means: end now.** Save, close the display and exit; after five seconds the player ends the program.
 
 The player owns Power, the idle screen, sleep, low battery and shutdown, and holding Back (0.8 s) leaves an app. Do not act
-on Power. With full access, everything else about the player comes from `y2-platform` as JSON ([inventory](../../platform/CONTRACT.md)).
+on Power.
+
+### An app with every button
+
+A game may need Back as a direction that is held. With `"api": 4, "buttons": "game"` the player leaves Back alone, and holding
+Power for one second asks the app for its menu. **The app must have a menu then, with a way to leave**: the owner has no other
+one. A short press of Power still turns the screen off, and three seconds turn the player off, as everywhere.
+
+ With full access, everything else about the player comes from `y2-platform` as JSON ([inventory](../../platform/CONTRACT.md)).
 
 ## The player's own devices
 

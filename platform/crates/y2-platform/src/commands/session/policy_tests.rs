@@ -25,6 +25,34 @@ fn back_leaves_an_app_only_when_held_and_never_a_home() {
 }
 
 #[test]
+fn a_game_has_back_to_itself_and_power_held_asks_for_its_menu() {
+    let mut p = Policy::new(true, 0.0).for_game(true);
+    assert_eq!(press(&mut p, Key::Back, 1.0, 9.0), []);
+    assert_eq!(press(&mut p, Key::Power, 10.0, 10.5), [Act::ScreenOff]);
+    assert_eq!(press(&mut p, Key::Power, 11.0, 11.1), [Act::ScreenOn]);
+    p.key(Key::Power, true, 20.0);
+    assert_eq!(p.deadline(), Some(21.0));
+    assert_eq!(p.due(21.0), Some(Act::Menu));
+    p.menu_taken();
+    assert_eq!(p.key(Key::Power, false, 21.5), None, "the screen stays on");
+    assert_eq!(p.due(30.0), None);
+    p.key(Key::Power, true, 40.0);
+    assert_eq!(p.due(41.0), Some(Act::Menu));
+    p.menu_taken();
+    assert_eq!(p.due(43.0), Some(Act::PowerOff), "held on");
+}
+
+#[test]
+fn a_game_that_does_not_answer_is_left() {
+    let mut p = Policy::new(true, 0.0).for_game(true);
+    p.key(Key::Power, true, 1.0);
+    assert_eq!(p.due(2.0), Some(Act::Menu));
+    p.key(Key::Power, false, 2.1);
+    assert_eq!(p.deadline(), Some(3.5));
+    assert_eq!(p.due(3.5), Some(Act::Leave));
+}
+
+#[test]
 fn sleep_waits_for_the_program_and_is_asked_again() {
     let mut p = Policy::new(false, 0.0);
     p.key(Key::Other, true, 10.0);

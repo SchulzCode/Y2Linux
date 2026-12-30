@@ -102,6 +102,25 @@ impl Player {
         install::install(&self.fixture.root, &folder).unwrap();
     }
 
+    /// A device with one key: a pipe stands in for its node.
+    fn button(&self, code: u32) -> fs::File {
+        let word = code / libc::c_ulong::BITS;
+        let bit = 1u64 << (code % libc::c_ulong::BITS);
+        let bitmap = format!("{bit:x}{}", " 0".repeat(word as usize));
+        self.fixture
+            .put("/sys/class/input/event0/device/capabilities/key", &bitmap)
+            .mkdir("/dev/input");
+        let node = self.fixture.path("/dev/input/event0");
+        let made = std::process::Command::new("mkfifo").arg(&node).status();
+        assert!(made.unwrap().success());
+        // Open for both, so that neither end waits for the other.
+        fs::File::options()
+            .read(true)
+            .write(true)
+            .open(&node)
+            .unwrap()
+    }
+
     fn start(&mut self, stop: OwnedFd) {
         let root = self.fixture.root.clone();
         let mut session = Session::new(&root, stop, self.scale).unwrap();
@@ -423,7 +442,8 @@ fn a_program_is_checked_before_it_is_copied() {
     refused("exec", json!("bin/other"), "no_program_file");
     refused("id", json!("../x"), "manifest_id");
     refused("id", json!("player"), "part_of_the_system");
-    refused("api", json!(4), "needs_newer_player");
+    refused("api", json!(5), "needs_newer_player");
+    refused("buttons", json!("game"), "manifest_buttons"); // since interface 4
     refused(
         "permissions",
         json!(["sound"]),
@@ -431,7 +451,7 @@ fn a_program_is_checked_before_it_is_copied() {
     );
     // One for a newer player says so, whatever else in it is unknown here.
     let mut newer = written.clone();
-    newer["api"] = json!(4);
+    newer["api"] = json!(5);
     newer["permissions"] = json!(["telepathy"]);
     player.fixture.put_json(&manifest, &newer);
     let refusal = install::install(root, &folder).unwrap_err();
@@ -682,26 +702,7 @@ fn holding_back_in_an_app_starts_the_home_with_its_apps_open() {
         "echo \"apps=$Y2_SESSION_APPS\" >> {log}\nwhile :; do sleep 0.02; done"
     ));
     player.install("tool", "app", "time.sleep(60)");
-    // Bit 158 (Back) of the device's keys; a pipe stands in for its node.
-    let word = 158 / libc::c_ulong::BITS;
-    let bitmap = format!(
-        "{:x}{}",
-        1u64 << (158 % libc::c_ulong::BITS),
-        " 0".repeat(word as usize)
-    );
-    player
-        .fixture
-        .put("/sys/class/input/event0/device/capabilities/key", &bitmap)
-        .mkdir("/dev/input");
-    let node = player.fixture.path("/dev/input/event0");
-    let made = std::process::Command::new("mkfifo").arg(&node).status();
-    assert!(made.unwrap().success());
-    // Open for both, so that neither end waits for the other.
-    let mut button = fs::File::options()
-        .read(true)
-        .write(true)
-        .open(&node)
-        .unwrap();
+    let mut button = player.button(158); // Back
     player.start(stop);
     player.wait("the home", |p| p.count("apps=") == 1);
     player.ask("open", Some("tool")).unwrap();
@@ -710,6 +711,46 @@ fn holding_back_in_an_app_starts_the_home_with_its_apps_open() {
     press.extend([1, 0, 158, 0, 1, 0, 0, 0]);
     std::io::Write::write_all(&mut button, &press).unwrap();
     player.wait("the home with its apps", |p| p.count("apps=tool") == 1);
+    player.stop().unwrap();
+}
+
+#[test]
+fn power_held_asks_a_game_for_its_menu_and_leaves_one_that_hangs() {
+    let (mut player, stop) = Player::new();
+    player.image_home(&waiting(&player));
+    let talk = TALK.replace("os.environ['LOG']", &format!("{:?}", player.log_path()));
+    // It answers the first time only.
+    let body = "s.recv(100); log.write('menu\\n'); say('{\"op\":\"menu_taken\"}'); time.sleep(60)";
+    let folder = player.offer(
+        "game",
+        "app",
+        &format!("#!/usr/bin/env python3\n{talk}{body}\n"),
+    );
+    let manifest = json!({"schema": 1, "id": "game", "name": "Game", "version": "1", "api": 4,
+        "role": "app", "exec": "bin/run", "buttons": "game"});
+    player
+        .fixture
+        .put_json(&format!("{folder}/manifest.json"), &manifest);
+    install::install(&player.fixture.root, &folder).unwrap();
+    let mut power = player.button(116);
+    player.start(stop);
+    player.wait("the home", |p| p.count("player") == 1);
+    player.ask("open", Some("game")).unwrap();
+    player.wait("the game", |p| p.front().as_deref() == Some("game"));
+    let mut press = |down: u8| {
+        let mut event = vec![0u8; 2 * std::mem::size_of::<libc::c_long>()];
+        event.extend([1, 0, 116, 0, down, 0, 0, 0]);
+        std::io::Write::write_all(&mut power, &event).unwrap();
+    };
+    press(1);
+    player.wait("its menu", |p| p.count("menu") == 1);
+    press(0);
+    std::thread::sleep(Duration::from_secs_f64(SCALE * 4.0));
+    assert_eq!(player.front().as_deref(), Some("game"), "it answered");
+    press(1);
+    std::thread::sleep(Duration::from_secs_f64(SCALE * 1.5));
+    press(0);
+    player.wait("the home again", |p| p.count("player") == 2);
     player.stop().unwrap();
 }
 
