@@ -13,6 +13,7 @@ import argparse
 import concurrent.futures
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -22,10 +23,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 # platform-gate.sh runs these.
 IN_THE_GATE = {f'test_platform_{name}' for name in
-               ('differential', 'devices', 'reports', 'observation', 'suspend', 'power_rpc')}
+               ('differential', 'devices', 'reports', 'observation', 'suspend', 'power_rpc', 'argparse')}
 # Long modules whose tests need nothing of each other: each test runs in a process of its own.
 SPLIT = {'test_sdk_music', 'test_sdk'}
 LIMIT_S = 300
+SKIPPED = re.compile(r'^OK \(skipped=(\d+)\)$', re.M)
 
 
 def needs_build():
@@ -96,6 +98,10 @@ def main():
         if failed:
             bad += 1
             print(f'--- {name}\n' + '\n'.join(output.splitlines()[-40:]))
+    # A missing tool or build skips a test; that is not a pass, so name them.
+    skipped = [(name, int(found[1])) for name, _, output, _ in results if (found := SKIPPED.search(output))]
+    if skipped:
+        print('skipped: ' + ', '.join(f'{name.removeprefix("tests.")} ({count})' for name, count in skipped))
     slowest = max(results, key=lambda result: result[3])
     print(f'{len(results)} runs, {bad} failed, the longest {slowest[3]:.0f} s ({slowest[0]})')
     print('TOOLS FAIL' if bad else 'TOOLS OK')

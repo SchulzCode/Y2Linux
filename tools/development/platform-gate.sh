@@ -100,7 +100,7 @@ cargo build --offline --locked -q || { echo "GATE FAIL build"; exit 1; }
 part tests cargo test --offline --locked -q
 if [ -z "$baseline" ]; then
     cd "$project" || exit 1
-    suites="differential devices reports observation suspend power_rpc"
+    suites="differential devices reports observation suspend power_rpc argparse"
     for suite in $suites; do
         part "goldens-$suite" env Y2_PLATFORM_RUST="$project/platform/target/debug/y2-platform" PYTHONPATH=.:tests \
             python3 -m unittest "tests.test_platform_$suite"

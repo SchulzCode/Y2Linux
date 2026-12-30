@@ -35,7 +35,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends build-essential clang pkg-config \
             gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf libc6-dev-armhf-cross libsdl2-dev libdrm-dev \
-            python3-pil python3-cryptography python3-fonttools libsodium23 bubblewrap \
+            python3-pil python3-cryptography python3-fonttools python3-pyelftools qemu-user \
+            libjson-c-dev libsodium-dev zlib1g-dev bubblewrap \
             e2fsprogs dosfstools exfatprogs mtools device-tree-compiler bc
           # Ubuntu closes the sandbox tools need; the SDK builds inside one.
           sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
