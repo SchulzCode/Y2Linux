@@ -51,7 +51,7 @@ show whether recording, speed and sleep are right; it can't show whether the mix
 | --- | --- | --- |
 | Data in `/data/reborn` | `state/play-stats.json`: a count for each file | The same file, and `state/listening.db` beside it. An older version ignores it |
 | Settings | | Three new switches with defaults; an older version ignores them |
-| Network | Last.fm receives plays | Last.fm is also asked for similar music, only after a switch was turned on |
+| Network | Last.fm receives plays | The same. Asking Last.fm for similar music is built but hidden: it refuses keys without a Pro account since 1 December 2026 (error 33, seen on the player) |
 | Privacy | | The history is refused in images and is in no error report |
 | Energy | | One small write when a song ends, on a worker that finishes before sleep; no new wake-up |
 

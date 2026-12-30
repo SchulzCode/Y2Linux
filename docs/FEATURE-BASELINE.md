@@ -71,8 +71,8 @@ features that are in releases but tried on few players; they get Fixes, not grow
 - Playlists (`.m3u`/`.m3u8`), made on the player or copied, written back to the file; Favorites.
 - CJK, Cyrillic and Greek text.
 
-- **Early:** For You: a listening history on the player, daily mixes, Start Mix, Keep Playing, and suggestions from Last.fm
-  for music that is not on the player (off at first). Added before 1.0 by the owner's decision of 2026-12-30
+- **Early:** For You: a listening history on the player, daily mixes, Start Mix, Keep Playing, and suggestions for music
+  that is not on the player (built, waiting for a source). Added before 1.0 by the owner's decision of 2026-12-30
   ([how it works](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/ui/REBORN-FOR-YOU-PLAN.md)). No streaming and no
   downloads.
 

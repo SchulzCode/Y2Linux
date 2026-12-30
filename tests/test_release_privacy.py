@@ -52,6 +52,10 @@ class Privacy(unittest.TestCase):
             self.assertTrue(lastfm_key(out, source))
             self.assertEqual(oct((out / 'lastfm-api.json').stat().st_mode & 0o777), '0o600')
             self.assertEqual(json.loads((out / 'lastfm-api.json').read_text())['api_key'], key)
+            self.assertIs(json.loads((out / 'lastfm-api.json').read_text())['reads'], False)
+            source.write_text(json.dumps({'api_key': key, 'shared_secret': key, 'reads': True}))
+            self.assertTrue(lastfm_key(out, source))
+            self.assertIs(json.loads((out / 'lastfm-api.json').read_text())['reads'], True)
             source.write_text(json.dumps({'api_key': key, 'shared_secret': key, 'extra': 1}))
             with self.assertRaisesRegex(SystemExit, 'exactly'):
                 lastfm_key(out, source)

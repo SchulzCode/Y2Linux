@@ -49,9 +49,13 @@ def lastfm_key(out, source=None):
     if source.stat().st_mode & 0o077:
         raise SystemExit('lastfm: %s must be readable by its owner only (chmod 600)' % source)
     value = json.loads(source.read_text())
-    if set(value) != {'api_key', 'shared_secret'} or not all(
+    # `"reads": true`: the key's owner has Last.fm Pro, so Last.fm answers more than plays (For You's suggestions).
+    reads = value.pop('reads', False)
+    if set(value) != {'api_key', 'shared_secret'} or not isinstance(reads, bool) or not all(
             isinstance(v, str) and re.fullmatch(r'[0-9a-f]{32}', v) for v in value.values()):
-        raise SystemExit('lastfm: %s must hold exactly api_key and shared_secret (32 hex digits)' % source)
+        raise SystemExit('lastfm: %s must hold exactly api_key and shared_secret (32 hex digits), and may hold reads'
+                         % source)
+    value['reads'] = reads
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, 'w') as f:
         json.dump(value, f)
