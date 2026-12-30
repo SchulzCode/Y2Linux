@@ -71,6 +71,11 @@ features that are in releases but tried on few players; they get Fixes, not grow
 - Playlists (`.m3u`/`.m3u8`), made on the player or copied, written back to the file; Favorites.
 - CJK, Cyrillic and Greek text.
 
+- **Early:** For You: a listening history on the player, daily mixes, Start Mix, Keep Playing, and suggestions from Last.fm
+  for music that is not on the player (off at first). Added before 1.0 by the owner's decision of 2026-12-30
+  ([how it works](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/ui/REBORN-FOR-YOU-PLAN.md)). No streaming and no
+  downloads.
+
 **Playback**
 - FLAC, ALAC, MP3, AAC/M4A, Opus, Ogg Vorbis, WAV, AIFF, APE, WavPack.
 - Gapless, crossfade (up to 12 s), shuffle by song or album, repeat, sleep timer, lyrics (`.lrc` and tags).
@@ -128,7 +133,7 @@ starts again, and some of it fits an app better than the core.
 | Other software on the player | Sockets into Reborn, import APIs, plugins inside Reborn (separate programs: [PROGRAMS.md](developer/PROGRAMS.md), owner decision 2026-12-27) | [Y2Linux #168](https://github.com/SchulzCode/Y2Linux/issues/168) (PR), [Y2Reborn #243](https://github.com/SchulzCode/Y2Reborn/issues/243) (PR), [Y2Reborn #226](https://github.com/SchulzCode/Y2Reborn/issues/226) |
 | Video beyond what plays today | Downloads, streaming, new sources | [Y2Reborn #230](https://github.com/SchulzCode/Y2Reborn/issues/230) (PR) |
 | New listening services | ListenBrainz and other scrobblers, podcast feeds and downloads | [Y2Reborn #211](https://github.com/SchulzCode/Y2Reborn/issues/211), [Y2Reborn #19](https://github.com/SchulzCode/Y2Reborn/issues/19) |
-| New library features | Ratings, smart mixes and suggestions, CUE sheets | [Y2Reborn #184](https://github.com/SchulzCode/Y2Reborn/issues/184), [Y2Reborn #229](https://github.com/SchulzCode/Y2Reborn/issues/229), [Y2Reborn #136](https://github.com/SchulzCode/Y2Reborn/issues/136) |
+| New library features | Ratings, CUE sheets, Y2Wrapped (a year of listening to look back on and share) | [Y2Reborn #184](https://github.com/SchulzCode/Y2Reborn/issues/184), [Y2Reborn #136](https://github.com/SchulzCode/Y2Reborn/issues/136) |
 | Beyond music | E-books | [Y2Linux #151](https://github.com/SchulzCode/Y2Linux/issues/151) |
 | Translations of the player's own text | A Language setting (Czech first) | [Y2Reborn #146](https://github.com/SchulzCode/Y2Reborn/issues/146) |
 | Developer access | SSH over Wi-Fi | [Y2Linux #159](https://github.com/SchulzCode/Y2Linux/issues/159) |

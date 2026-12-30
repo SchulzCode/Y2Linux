@@ -63,7 +63,8 @@ starts a new one.
 
 ## Your data and privacy
 
-- **Nothing is recorded until you choose it**: connect Last.fm or switch on the log.
+- **Nothing is sent or logged for Last.fm until you choose it**: connect Last.fm or switch on the log. (The player keeps its
+  own listening history for [For You](FOR-YOU.md); it stays on the player and has a switch.)
 - What is sent per play: **artist, song title, album, album artist (when different), track
   number, length and the start time**. Nothing else: no file names, no location, no device data.
   Now Playing sends the same for the current song. A song tagged with several artists

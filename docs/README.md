@@ -9,7 +9,7 @@ Y2Linux is in public beta. The [readme](../readme.md) names the current version;
 | --- | --- |
 | Install it, connect it, go back to stock | [Installation](INSTALL.md) |
 | Copy music, use an SD card | [Storage](STORAGE.md), [Wi-Fi Share](WIFI-SHARE.md) |
-| Listen | [Audiobooks](AUDIOBOOKS.md), [Videos](VIDEO.md), [FM radio](FM-RADIO.md), [Headphone output](HEADPHONE-OUTPUT.md), [Last.fm](LASTFM.md) |
+| Listen | [Audiobooks](AUDIOBOOKS.md), [Videos](VIDEO.md), [FM radio](FM-RADIO.md), [Headphone output](HEADPHONE-OUTPUT.md), [For You](FOR-YOU.md), [Last.fm](LASTFM.md) |
 | Change what the buttons do | [Buttons](BUTTONS.md) |
 | Add apps, or start something other than Reborn | [Apps](APPS.md) |
 | Update, or undo an update | [Recovery and updates](RECOVERY-AND-UPDATES.md) |

@@ -29,6 +29,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | [Videos on the Y2](VIDEO.md) | Films: formats, folders, subtitles |
 | [FM radio on the Y2](FM-RADIO.md) | FM on units that receive it |
 | [Headphone output: level, equalizer profiles, DAC filter and measurement](HEADPHONE-OUTPUT.md) | Levels, profiles, filters, safe volume |
+| [For You: mixes from what you play](FOR-YOU.md) | Mixes, suggestions, what is recorded and how to clear it |
 | [Last.fm scrobbling](LASTFM.md) | Scrobbling |
 | [Apps: other programs on your player](APPS.md) | Installing apps, permissions, start screens |
 | [Cartridge: Game Boy games and their controls](CARTRIDGE.md) | Which button does what, leaving a game, why the buttons are as they are |
