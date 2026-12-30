@@ -1,7 +1,6 @@
-//! The controller against a fake BlueZ and BlueALSA on a private bus (`bus::TEST_BUS`; the scenarios
-//! run one after another in one test). Each scenario is
-//! a field failure the old stack mishandled: a stuck page (F65, #92), headphones switched off, a
-//! remote end, the owner's own disconnect, a codec the headphones refuse, a stream that never came,
+//! The controller against a fake BlueZ and BlueALSA on a private bus (`bus::TEST_BUS`; one test
+//! runs the scenarios side by side, each in its own process). Each scenario is a field failure the
+//! old stack mishandled: a stuck page (F65, #92), headphones switched off, a remote end, the owner's own disconnect, a codec the headphones refuse, a stream that never came,
 //! a codec change that ends the link (#94), a car that pairs from its own side (#116); and the
 //! owner's name for the player (Y2Reborn #217).
 use super::*;
@@ -1156,25 +1155,103 @@ fn the_owner_renames_the_player() {
     .expect("the standard name is published again");
 }
 
+/// Every scenario waits for real deadlines (seconds each) and none needs another's outcome.
+const SCENARIOS: &[(&str, fn())] = &[
+    (
+        "power_on_adoption_in_progress_and_sleep",
+        power_on_adoption_in_progress_and_sleep,
+    ),
+    (
+        "switched_off_parks_then_returns_by_itself",
+        switched_off_parks_then_returns_by_itself,
+    ),
+    (
+        "remote_end_one_look_and_owners_disconnect_none",
+        remote_end_one_look_and_owners_disconnect_none,
+    ),
+    (
+        "refused_codec_falls_back_and_stays_playable",
+        refused_codec_falls_back_and_stays_playable,
+    ),
+    (
+        "codec_change_waits_for_the_link",
+        codec_change_waits_for_the_link,
+    ),
+    (
+        "a_change_that_ends_the_link_is_not_repeated",
+        a_change_that_ends_the_link_is_not_repeated,
+    ),
+    (
+        "a_codec_change_keeps_a_headset_that_came_by_itself",
+        a_codec_change_keeps_a_headset_that_came_by_itself,
+    ),
+    (
+        "missing_stream_asks_a2dp_then_restarts_bluealsa",
+        missing_stream_asks_a2dp_then_restarts_bluealsa,
+    ),
+    (
+        "codec_reload_reconnects_cleanly",
+        codec_reload_reconnects_cleanly,
+    ),
+    ("quick_drops_park_the_headset", quick_drops_park_the_headset),
+    (
+        "a_refused_absolute_volume_falls_back_to_the_players",
+        a_refused_absolute_volume_falls_back_to_the_players,
+    ),
+    (
+        "pair_on_paired_headphones_pairs_them_again",
+        pair_on_paired_headphones_pairs_them_again,
+    ),
+    ("a_car_pairs_from_its_side", a_car_pairs_from_its_side),
+    ("a_car_asks_for_a_pin", a_car_asks_for_a_pin),
+    ("the_owner_renames_the_player", the_owner_renames_the_player),
+];
+
+/// Names the scenario a child process runs; without it the test starts one child for each.
+const SCENARIO: &str = "Y2_RADIOD_SCENARIO";
+
+/// The scenarios side by side, each in a process of its own: the bus address (`TEST_BUS`) and the CPU
+/// time one of them measures belong to a process. One after another they took three minutes.
 #[test]
 fn field_failures_against_a_fake_bluez() {
+    if let Ok(name) = std::env::var(SCENARIO) {
+        let (_, run) = SCENARIOS
+            .iter()
+            .find(|(scenario, _)| *scenario == name)
+            .expect("a scenario of this list");
+        return run();
+    }
     if private_bus().is_none() {
         eprintln!("no dbus-daemon on this host: skipped");
         return;
     }
-    power_on_adoption_in_progress_and_sleep();
-    switched_off_parks_then_returns_by_itself();
-    remote_end_one_look_and_owners_disconnect_none();
-    refused_codec_falls_back_and_stays_playable();
-    codec_change_waits_for_the_link();
-    a_change_that_ends_the_link_is_not_repeated();
-    a_codec_change_keeps_a_headset_that_came_by_itself();
-    missing_stream_asks_a2dp_then_restarts_bluealsa();
-    codec_reload_reconnects_cleanly();
-    quick_drops_park_the_headset();
-    a_refused_absolute_volume_falls_back_to_the_players();
-    pair_on_paired_headphones_pairs_them_again();
-    a_car_pairs_from_its_side();
-    a_car_asks_for_a_pin();
-    the_owner_renames_the_player();
+    let program = std::env::current_exe().expect("this test program");
+    let children: Vec<_> = SCENARIOS
+        .iter()
+        .map(|(name, _)| {
+            let child = Command::new(&program)
+                .args([
+                    "--exact",
+                    "bt::fake_tests::field_failures_against_a_fake_bluez",
+                ])
+                .arg("--nocapture")
+                .env(SCENARIO, name)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("a child for the scenario");
+            (*name, child)
+        })
+        .collect();
+    let mut failed = Vec::new();
+    for (name, child) in children {
+        let output = child.wait_with_output().expect("the scenario's result");
+        // A filter that matches nothing also succeeds: the child must have run its one test.
+        let ran = String::from_utf8_lossy(&output.stdout).contains("1 passed");
+        if !output.status.success() || !ran {
+            eprintln!("--- {name}\n{}", String::from_utf8_lossy(&output.stderr));
+            failed.push(name);
+        }
+    }
+    assert!(failed.is_empty(), "scenarios failed: {failed:?}");
 }

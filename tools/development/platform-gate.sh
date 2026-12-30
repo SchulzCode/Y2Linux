@@ -3,10 +3,16 @@
 # cargo fmt, clippy (no warning), the armv7 type check, the code-quality ratchet over the platform and
 # Y2Reborn (tools/development/code-quality.py), cargo test (no failure) and the byte comparison of
 # every golden case's stdout and files against a baseline (tools/development/platform-raw-goldens.py).
+# Y2Reborn beside it gets the same: cargo fmt, clippy and all its tests.
 #
 #   tools/development/platform-gate.sh                         # gate a change (semantic, the default)
 #   tools/development/platform-gate.sh <baseline dir>          # gate a change byte for byte (critical code)
 #   tools/development/platform-gate.sh --baseline <new dir>    # record the byte baseline from the current tree
+#   Y2_GATE_REBORN=contract tools/development/platform-gate.sh # of Y2Reborn only the contract test (GitHub checks
+#                                                              # the rest in a job of its own; needs no FFmpeg)
+#
+# Everything that waits for nothing else runs side by side; the slowest part, a golden case that waits 45 s
+# for the clock, sets the length. A new check goes in as a `part`.
 #
 # The default (docs/design/platform-rust.md): the golden suite (parsed JSON; text exactly), the /data
 # record compatibility check against the last release (tools/development/record-compat.py) and Reborn's
@@ -64,7 +70,25 @@ clean_build() { # no warning and no error in what cargo prints
     [ "$result" = 0 ] && ! echo "$out" | grep -qE '^(warning|error)'
 }
 cd platform || exit 1
-cargo fmt
+reborn="$project/../Y2Reborn"
+[ -d "$reborn" ] || reborn=
+# rustfmt rewrites; say so, or the commit misses it.
+formatted() { # formatted FOLDER CARGO-FMT-OPTIONS…
+    folder=$1; shift
+    (cd "$folder" && cargo fmt "$@" -- --check -l 2>/dev/null | grep '^/' | sort -u && cargo fmt "$@") |
+        sed 's/^/note: formatted, stage it again: /'
+}
+formatted . --all
+[ -z "$reborn" ] || formatted "$reborn" --all
+# Y2Reborn builds in its own folder, so it runs beside the platform.
+reborn_checks() {
+    cd "$reborn" || return 1
+    if [ "${Y2_GATE_REBORN:-all}" = contract ]; then
+        cargo test --offline -q -p reborn-platform reborn_reads_the_platform
+        return
+    fi
+    cargo clippy --offline --workspace --all-targets -q -- -D warnings && cargo test --offline --workspace -q --no-fail-fast
+}
 part quality python3 "$project/tools/development/code-quality.py"
 part couplings python3 "$project/tools/development/reborn-couplings.py"
 clean_build cargo clippy --offline --locked --all-targets -q >"$logs/clippy" 2>&1 || failed clippy '^(warning|error)'
@@ -82,12 +106,11 @@ if [ -z "$baseline" ]; then
             python3 -m unittest "tests.test_platform_$suite"
     done
     part records python3 tools/development/record-compat.py
-    reborn="$project/../Y2Reborn"
-    reborn_contract() {
-        python3 tools/development/reborn-contract.py "$reborn" >/dev/null || return 1
-        cd "$reborn" && cargo test --offline -q -p reborn-platform reborn_reads_the_platform
-    }
-    [ ! -d "$reborn" ] || part contract reborn_contract
+    # The contract file first: Y2Reborn's tests read it.
+    if [ -n "$reborn" ]; then
+        python3 tools/development/reborn-contract.py "$reborn" >"$logs/contract" 2>&1 || failed contract
+        part reborn reborn_checks
+    fi
 fi
 wait
 passed quality || { head -30 "$logs/quality"
@@ -101,9 +124,11 @@ if [ -z "$baseline" ]; then
     done
     cat "$logs/records"
     passed records || { echo "GATE FAIL /data records"; exit 1; }
-    if [ -d "$reborn" ]; then
-        passed contract && grep -q 'test result: ok. 1 passed' "$logs/contract" ||
-            failed contract 'differences:|^error'
+    if [ -n "$reborn" ]; then
+        # The contract test by name, so a filter that matches nothing cannot pass for it.
+        (cd "$reborn" && cargo test --offline -q -p reborn-platform reborn_reads_the_platform) >"$logs/contract" 2>&1
+        grep -q 'test result: ok. 1 passed' "$logs/contract" || failed contract 'differences:|^error'
+        passed reborn || failed reborn 'FAILED|panicked|differences:|^(warning|error)'
     fi
     echo "GATE OK"
     exit 0

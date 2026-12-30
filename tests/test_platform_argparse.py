@@ -14,7 +14,7 @@ abbreviations (and ambiguous prefixes), short-option clusters (`-hx`), Python's 
 underscores, non-ASCII digits, `inf`/`nan`) and values beyond 64 bits, and arguments that are not UTF-8 are
 refused now. `reasons` names which of these a list uses (from platform/contract.json's argument table). A list
 that uses none must reach the same outcome as under Python: the same exit code, the same canonical form, the same
-help (with `y2-platform` for `main.py`, rewrapped) or an error. A list that uses one either still has Python's
+help (with `y2-platform` for `main.py`, rewrapped; it may list newer commands and options) or an error. A list that uses one either still has Python's
 outcome or is refused (exit 2); it shows help instead only where it holds an exact -h/--help that Python's refusal
 of the dropped spelling came before.
 """
@@ -38,13 +38,17 @@ ARGUMENTS = json.loads((REPOSITORY / 'platform/contract.json').read_text())['arg
 HELP = ['-h', '--help']
 PLAIN_INT = re.compile(r'[+-]?[0-9]+\Z')
 PLAIN_FLOAT = re.compile(r'[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?\Z')
+# The page a help line points at; pages move.
+DOCUMENT = re.compile(r'\(docs/[^)]*\)')
 ERROR = re.compile(r'y2-platform( [a-z-]+)?: error: .+\Z')
 # What the decision dropped, as `reasons` names it.
 REASONS = ['not UTF-8', 'abbreviation', 'ambiguous prefix', 'short-option cluster', 'int spelling',
-           'int beyond 64 bits', 'float spelling', 'float out of range', 'removed command']
+           'int beyond 64 bits', 'float spelling', 'float out of range', 'removed command', 'removed value']
 # Commands the platform no longer has: `bluetooth-power` went with the radio daemon (y2-radiod owns
 # Bluetooth's power since Beta 9.3). Python's help still lists them.
 REMOVED = ['bluetooth-power']
+# Values an option no longer takes.
+REMOVED_VALUES = ['xq', 'xq+']
 
 
 def golden():
@@ -164,13 +168,9 @@ def reasons(argv):
                 at += 1
             found.add(number_reason(argument['type'], value))
     found.update('removed command' for token in argv if token in REMOVED)
+    found.update('removed value' for token in argv if token.rpartition('=')[2] in REMOVED_VALUES)
     found.discard(None)
     return found
-
-
-def words(text):
-    """Help text as words: the same content however it is wrapped (a hyphenated word may break at a line end)."""
-    return re.sub(r'-\n\s+', '-', text).split()
 
 
 def same_outcome(python, now):
@@ -179,10 +179,12 @@ def same_outcome(python, now):
     if python['canonical'] is not None:
         return now['canonical'] == python['canonical']
     if python['exit'] == 0:
-        was = python['stdout'].replace('main.py', 'y2-platform')
-        for name in REMOVED:
-            was = was.replace(name + ',', '')
-        return now['stdout'].startswith('usage: y2-platform') and words(now['stdout']) == words(was)
+        # Help grew with the platform (new commands and options): what it said then is still there, in the same
+        # order. Its exact text of today is held by `rust` in the golden.
+        was = DOCUMENT.sub('', python['stdout'].replace('main.py', 'y2-platform'))
+        now_words = iter(re.split(r'[\s,{}]+', now['stdout']))
+        return now['stdout'].startswith('usage: y2-platform') and all(
+            word in now_words for word in re.split(r'[\s,{}]+', was) if word not in REMOVED + REMOVED_VALUES)
     return now['stdout'] == '' and now['canonical'] is None and refused(now)
 
 
