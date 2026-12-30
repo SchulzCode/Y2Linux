@@ -113,7 +113,20 @@ diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
  			tmpstr = malloc (strlen(folder) + strlen(d->d_name) + 4 );
  			if( tmpstr )
  			{
-@@ -268,7 +273,7 @@ void deinit_fs_db(fs_handles_db * fsh)
+@@ -177,8 +182,10 @@ DIR * fs_find_first_file(char *folder, filefoundinfo* fileinfo)
+ 			}
+ 		}
+ 
+-		closedir(dir);
+-		dir = NULL;
++		// Nothing in it : an empty folder, not a refused one. The caller skips ".".
++		memset(fileinfo, 0, sizeof(*fileinfo));
++		fileinfo->isdirectory = 1;
++		strcpy(fileinfo->filename, ".");
+ 	}
+ 
+ 	return dir;
+@@ -268,7 +275,7 @@ void deinit_fs_db(fs_handles_db * fsh)
  			free(fsh->hash_table_by_handle[i].entries);
  		}
  
@@ -122,7 +135,7 @@ diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
  
  		// Free pool memory
  		fs_entry_pool_block *current = fsh->pool_head;
-@@ -312,6 +317,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
+@@ -312,6 +319,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
  
  	entry = &db->pool_head->entries[--db->pool_free_count];
  	memset(entry, 0, sizeof(fs_entry));
@@ -130,7 +143,7 @@ diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
  
  	entry->handle = db->next_handle;
  	db->next_handle++;
-@@ -322,6 +328,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
+@@ -322,6 +330,7 @@ fs_entry * alloc_entry(fs_handles_db * db, filefoundinfo *fileinfo, uint32_t par
  	if( !entry->name )
  	{
  		memset(entry, 0, sizeof(fs_entry));
@@ -138,7 +151,7 @@ diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
  		db->pool_free_count++;
  		db->next_handle--;
  
-@@ -365,6 +372,7 @@ fs_entry * alloc_root_entry(fs_handles_db * db, uint32_t storage_id)
+@@ -365,6 +374,7 @@ fs_entry * alloc_root_entry(fs_handles_db * db, uint32_t storage_id)
  
  	entry = &db->pool_head->entries[--db->pool_free_count];
  	memset(entry, 0, sizeof(fs_entry));
@@ -146,7 +159,7 @@ diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
  
  	entry->handle = 0x00000000;
  	entry->parent = 0x00000000;
-@@ -456,7 +464,7 @@ int scan_and_add_folder(fs_handles_db * db, char * base, uint32_t parent, uint32
+@@ -456,7 +466,7 @@ int scan_and_add_folder(fs_handles_db * db, char * base, uint32_t parent, uint32
  			// No path : symbolic link to a file located outside of the storage.
  			ret = -1;
  			if(path)
@@ -155,7 +168,7 @@ diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
  
  			if(ret)
  			{
-@@ -827,10 +835,7 @@ int entry_open(fs_handles_db * db, fs_entry * entry, int flags, mode_t mode)
+@@ -827,10 +837,7 @@ int entry_open(fs_handles_db * db, fs_entry * entry, int flags, mode_t mode)
  	{
  		if(!set_storage_giduid(db->mtp_ctx, entry->storage_id))
  		{
@@ -167,7 +180,7 @@ diff --git a/src/fs_handles_db.c b/src/fs_handles_db.c
  		}
  
  		restore_giduid(db->mtp_ctx);
-@@ -867,6 +872,7 @@ void entry_close(fs_handles_db * db, fs_entry * entry)
+@@ -867,6 +874,7 @@ void entry_close(fs_handles_db * db, fs_entry * entry)
  	if(!entry || !db)
  		return;
  

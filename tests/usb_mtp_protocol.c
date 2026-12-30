@@ -218,6 +218,15 @@ int main(int argc, char **argv)
         memcpy(cjk+80,u".flac",6*sizeof(uint16_t)); memcpy(utf8+p,".flac",6);
         named_copy(&ctx,channel[1],store,argv[1],cjk,utf8);  /* 245 bytes of UTF-8 */
     }
+    /* Y2Reborn #388: an empty folder lists as empty. Refused, Windows could copy nothing into it. */
+    {
+        char path[4200]; snprintf(path,sizeof path,"%s/Skins",argv[1]); assert(!mkdir(path,0700));
+        assert(!scan_and_add_folder(ctx.fs_db,argv[1],0,store));
+        fs_entry *skins=child(ctx.fs_db,0,store,"Skins"); assert(skins);
+        assert(!scan_and_add_folder(ctx.fs_db,path,skins->handle,store));
+        init_search_handle(ctx.fs_db,skins->handle,store); assert(!get_next_child_handle(ctx.fs_db));
+        assert(!rmdir(path)); assert(scan_and_add_folder(ctx.fs_db,path,skins->handle,store)<0); /* gone is not empty */
+    }
     /* MoveObject and CopyObject (Windows Explorer, libmtp hosts). */
     {
         int move=0, copy=0;
