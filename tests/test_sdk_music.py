@@ -177,7 +177,7 @@ class MusicTest(unittest.TestCase):
                                 'internal 1 internal/2.FLAC=5', 'usb -1No such device', '0 1', 'sd 0', '1'])
         self.assertTrue((self.work / 'files/internal/App Music/tool/2.FLAC').is_file())
         self.assertEqual(self.lines(ADD, Y2_SIM_CARD='missing')[0], 'internal 1 good; ')
-        self.assertIn('sd 1 The SD card has errors', self.lines(ADD, Y2_SIM_CARD='damaged')[0])
+        self.assertIn('sd 1 SD card errors', self.lines(ADD, Y2_SIM_CARD='damaged')[0])
 
     def test_loading_leaves_a_whole_file_or_none(self):
         web = 'http://' + serving(self, http.server.ThreadingHTTPServer(('127.0.0.1', 0), Web))
@@ -254,7 +254,7 @@ class MusicTest(unittest.TestCase):
         # y2_open() needs the player's screen; none of these does.
         source = ADD.replace('y2_open()', 'NULL').replace('    y2_close(p);\n', '')
         said = self.lines(source, backend='y2player.c', Y2_SESSION_SOCKET=str(self.work / 's'))
-        self.assertEqual(said, ['internal 1 good; sd 1 The SD card has errors. Repair it in Settings > Storage.; ', '1 1', '0 0',
+        self.assertEqual(said, ['internal 1 good; sd 1 SD card errors. Open Settings > Music & Storage > Storage to repair the card.; ', '1 1', '0 0',
                                 '1 1', 'sd 1 sd/A/B/1.mp3=200000', 'internal 1 internal/2.FLAC=5', 'usb -1No such device', '0 1',
                                 'sd 0', '1'])
         self.assertIn({'op': 'music_add', 'path': 'sd/A/B/1.mp3', 'size': 200000}, heard)

@@ -223,6 +223,9 @@ exit 0
         script = (ROOT/'initramfs/production/recovery.sh').read_text()
         calls = re.findall(r"recovery_screen ((?:'[^']*'|\"[^\"]*\"|\"\$1\")(?: (?:'[^']*'|\"[^\"]*\"))*)", script)
         self.assertGreater(len(calls), 10)
+        # Both initial startup and resume after charging use the live estimate.
+        installs = [call for call in calls if call.startswith("'Installing update'")]
+        self.assertEqual(installs, ["'Installing update' 'Keep the player turned on.'"] * 2)
         for call in calls:
             for line in re.findall(r"'([^']*)'|\"([^\"]*)\"", call):
                 text = line[0] or line[1]

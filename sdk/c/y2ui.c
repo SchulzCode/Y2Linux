@@ -193,7 +193,7 @@ int y2_choose_storage(y2_program *p, const char *title, char storage[12]) {
         char notes[2][40];
         int count = y2_music_storages(p, there), start = 0;
         if (count < 1) {
-            int said = y2_message(p, title, count ? y2_music_problem(errno) : "There is no storage to save to.");
+            int said = y2_message(p, title, count ? y2_music_problem(errno) : "No storage available.");
             return said == Y2_MUST_END ? said : Y2_WENT_BACK;
         }
         for (int i = 0; i < count; i++) {

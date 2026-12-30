@@ -148,7 +148,7 @@ const char *sync_compare(sync_job *s) {
     }
     if (!there) return y2_music_problem(ENODEV);
     s->old = malloc((size_t)(files + 1) * sizeof(*s->old));
-    if (!s->old) return "There is not enough memory for so many songs.";
+    if (!s->old) return "Not enough memory. Select fewer songs and try again.";
     for (int i = 0; i < count; i++)
         for (int k = 0; k < held[i]; k++) {
             y2_music_file *file = &s->held[i][k];
@@ -242,7 +242,7 @@ const char *sync_load(sync_job *s, int *loaded, int *failed) {
         else if (status < 0 && storage_is_out(error)) why = y2_music_problem(error);
         else if (status < 0 && error == EIO) {
             /* One song the server can't give, or no server any more? */
-            if (!s->kind->answers(s->p, s->from)) why = "The connection to the server was lost.";
+            if (!s->kind->answers(s->p, s->from)) why = "Lost connection to the server.";
         }
         if (!why) *failed += w->song;
     }

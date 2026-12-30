@@ -6,5 +6,5 @@
   "api": 1,
   "role": "home",
   "exec": "launcher",
-  "description": "A small home: opens the installed apps."
+  "description": "Open apps installed on your player."
 }

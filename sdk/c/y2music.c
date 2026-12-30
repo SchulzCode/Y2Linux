@@ -21,17 +21,17 @@ int y2i_music_errno(const char *reason) {
 }
 const char *y2_music_problem(int error) {
     switch (error) {
-    case ENOSPC: return "The storage is full.";
-    case ENODEV: return "The SD card is not there.";
-    case EROFS: return "The SD card has errors. Repair it in Settings > Storage.";
-    case EBUSY: case EAGAIN: return "The SD card is being checked. Try again in a minute.";
+    case ENOSPC: return "Storage is full.";
+    case ENODEV: return "No SD card inserted.";
+    case EROFS: return "SD card errors. Open Settings > Music & Storage > Storage to repair the card.";
+    case EBUSY: case EAGAIN: return "Checking the SD card. Try again in a minute.";
     case EFBIG: return "This file is too large for the SD card.";
-    case EACCES: return "This app may not do that.";
-    case EINVAL: case EEXIST: return "The storage can't take this name.";
+    case EACCES: return "This app doesn't have permission.";
+    case EINVAL: case EEXIST: return "Choose a different file name.";
     case ECANCELED: return "Stopped.";
-    case EBADMSG: return "The server sent no music.";
-    case ENOENT: return "The file is not there.";
-    default: return "The connection or the storage failed. Try again.";
+    case EBADMSG: return "The server returned no music.";
+    case ENOENT: return "File not found.";
+    default: return "Check your connection and storage. Try again.";
     }
 }
 

@@ -155,7 +155,7 @@ recovery_stuck() {
             sleep 2
         done
         recovery_log 'stuck on battery for ten minutes; power off'
-        recovery_screen 'Update needs attention' "$1" '' 'Turning off to save power.' 'Press Power to see it again.'
+        recovery_screen 'Update needs attention' "$1" '' 'Turning off to save battery.' 'Press Power to view again.'
         recovery_restart=
         recovery_off 8
     ) &
@@ -218,10 +218,10 @@ recovery_step start
 # e2fsck of a dirty Y2DATA is the slowest step before the install.
 recovery_watchdog_start /run/y2/recovery-step 300
 recovery_data_mounted=
-recovery_screen 'Installing Update' "Don't turn off the player." 'This takes under a minute.'
+recovery_screen 'Installing update' 'Keep the player turned on.'
 if [ -x /sbin/y2-recovery-ui ]; then /sbin/y2-recovery-ui & recovery_ui=$!; fi
 recovery_log "$(cat /sys/firmware/y2_boot/metadata 2>/dev/null)"
-echo 1 > /sys/firmware/y2_boot/normal_boot || recovery_stuck 'Storage did not start'
+echo 1 > /sys/firmware/y2_boot/normal_boot || recovery_stuck 'Storage failed to start'
 if [ -w /sys/devices/system/cpu/cpufreq/policy0/scaling_governor ]; then
     echo schedutil > /sys/devices/system/cpu/cpufreq/policy0/scaling_governor
 fi
@@ -239,9 +239,9 @@ recovery_step data_check
 e2fsck -p "$datadev" > /dev/kmsg 2>&1
 [ "$?" -le 1 ] || recovery_stuck 'Storage check failed'
 recovery_step data_mount
-mount -t ext4 -o rw,nosuid,nodev "$datadev" /newdata || recovery_stuck 'Storage did not mount'
+mount -t ext4 -o rw,nosuid,nodev "$datadev" /newdata || recovery_stuck 'Storage unavailable'
 recovery_data_mounted=1
-[ "$(cat /newdata/.y2data-schema 2>/dev/null)" = 1 ] || recovery_stuck 'Unknown storage format'
+[ "$(cat /newdata/.y2data-schema 2>/dev/null)" = 1 ] || recovery_stuck 'Unsupported storage format'
 recovery_restart_mode
 mkdir -p /newdata/logs
 recovery_keep_previous_boot
@@ -263,7 +263,7 @@ while :; do
     [ "$outcome" = needs_power ] || break
     # A low battery and no charger: wait for one (ten minutes), else turn off.
     # The request stays set, so the next power-on returns here.
-    recovery_screen 'Connect the charger' 'The battery is too low' 'to install the update.'
+    recovery_screen 'Plug in a charger' 'The battery is too low' 'to install the update.'
     attempt=0
     until charger_online || [ "$attempt" -ge 300 ]; do
         sleep 2
@@ -271,44 +271,44 @@ while :; do
     done
     # Always off here: a restart would come straight back and drain the battery.
     charger_online || { recovery_screen 'Battery too low' 'Charge the player, then' 'press Power to continue.'; recovery_restart=; recovery_off 10; }
-    recovery_screen 'Installing Update' "Don't turn off the player." 'This takes under a minute.'
+    recovery_screen 'Installing update' 'Keep the player turned on.'
 done
 
 case "$outcome" in
     installed)
         if [ -n "$recovery_restart" ]; then
-            recovery_screen 'Update installed' '' 'Starting the new version.'
+            recovery_screen 'Update installed' '' 'Starting the new version...'
             recovery_off 1
         fi
-        recovery_screen 'Update installed' '' 'The player turns off now.' 'Press Power to start.'
+        recovery_screen 'Update installed' '' 'Turning off now.' 'Press Power to start.'
         recovery_off ;;
     rolled_back)
         if [ -n "$recovery_restart" ]; then
-            recovery_screen 'Update not installed' 'The previous version' 'was restored.' '' 'Restarting.'
+            recovery_screen 'Update not installed' 'The previous version' 'was restored.' '' 'Restarting...'
             recovery_off 8
         fi
         recovery_screen 'Update not installed' 'The previous version' 'was restored.' '' 'Press Power to start.'
         recovery_off ;;
     failed_unchanged)
         if [ -n "$recovery_restart" ]; then
-            recovery_screen 'Update not installed' 'Nothing was changed.' '' 'Restarting.'
+            recovery_screen 'Update not installed' 'Nothing was changed.' '' 'Restarting...'
             recovery_off 8
         fi
-        recovery_screen 'Update not installed' 'Nothing was changed.' '' 'The player turns off now.' 'Press Power to start.'
+        recovery_screen 'Update not installed' 'Nothing was changed.' '' 'Turning off now.' 'Press Power to start.'
         recovery_off ;;
     probe)
         if [ -n "$recovery_restart" ]; then
-            recovery_screen 'Recovery works' '' 'Restarting.'
+            recovery_screen 'Recovery check passed' '' 'Restarting...'
             recovery_off 4
         fi
-        recovery_screen 'Recovery works' '' 'The player turns off now.' 'Press Power to start.'
+        recovery_screen 'Recovery check passed' '' 'Turning off now.' 'Press Power to start.'
         recovery_off ;;
     nothing)
         if [ -n "$recovery_restart" ]; then
-            recovery_screen 'Nothing to install' '' 'Restarting.'
+            recovery_screen 'Nothing to install' '' 'Restarting...'
             recovery_off 4
         fi
-        recovery_screen 'Nothing to install' '' 'The player turns off now.' 'Press Power to start.'
+        recovery_screen 'Nothing to install' '' 'Turning off now.' 'Press Power to start.'
         recovery_off 6 ;;
     *)
         recovery_stuck 'The update stopped' ;;

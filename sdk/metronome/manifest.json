@@ -6,6 +6,6 @@
   "api": 2,
   "role": "app",
   "exec": "metronome",
-  "description": "Ticks from 30 to 240 beats a minute. The wheel sets the speed.",
+  "description": "Turn the wheel to set the tempo from 30 to 240 BPM.",
   "permissions": ["sound"]
 }

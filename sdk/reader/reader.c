@@ -27,7 +27,7 @@ static int read_text(y2_program *p, const char *path, const char *name) {
 static int browse(y2_program *p, const char *path, const char *title, int depth) {
     y2_entry *found;
     int all = y2_list(p, path, &found), count = 0, answer = 0, at = 0;
-    if (all < 0) return y2_message(p, title, errno == ENOENT ? "It is not there." : strerror(errno));
+    if (all < 0) return y2_message(p, title, errno == ENOENT ? "File not found." : strerror(errno));
     y2_item *items = calloc((size_t)all + 1, sizeof(*items));
     for (int i = 0; items && i < all; i++) {
         const char *ending = strrchr(found[i].name, '.');
@@ -36,7 +36,7 @@ static int browse(y2_program *p, const char *path, const char *title, int depth)
         items[count] = (y2_item){.label = found[count].name, .note = found[count].folder ? "▶" : NULL};
         count++;
     }
-    if (!count) answer = y2_message(p, title, "No .txt files here.");
+    if (!count) answer = y2_message(p, title, "No .txt files found.");
     while (items && count && (answer = at = y2_menu(p, title, items, count, at)) >= 0) {
         char below[2048];
         if ((size_t)snprintf(below, sizeof(below), "%s/%s", path, found[at].name) >= sizeof(below)) continue;
