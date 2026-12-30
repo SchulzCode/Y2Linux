@@ -6,6 +6,6 @@
   "api": 3,
   "role": "app",
   "exec": "music-sync",
-  "description": "Copies playlists and starred music from your own server, such as Navidrome, to the player.",
+  "description": "Sync playlists and starred music from your own server, such as Navidrome.",
   "permissions": ["network", "music"]
 }

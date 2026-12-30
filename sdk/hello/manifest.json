@@ -6,6 +6,6 @@
   "api": 2,
   "role": "app",
   "exec": "hello",
-  "description": "The starter app: a number the wheel turns.",
+  "description": "Turn the wheel to change the number.",
   "permissions": []
 }

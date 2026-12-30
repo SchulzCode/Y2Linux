@@ -6,6 +6,6 @@
   "api": 2,
   "role": "app",
   "exec": "reader",
-  "description": "Reads .txt files of Internal Storage and the SD card.",
+  "description": "Read .txt files from Internal Storage or the SD card.",
   "permissions": ["files"]
 }

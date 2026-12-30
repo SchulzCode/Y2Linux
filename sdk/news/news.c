@@ -36,7 +36,7 @@ static void field(const char *from, const char *end, const char *name, char *to,
 static int load(y2_program *p) {
     char *body;
     int count = 0;
-    y2_working(p, "Loading …", -1);
+    y2_working(p, "Loading…", -1);
     int status = y2_fetch(p, address, &body, NULL);
     if (status != 200) { free(body); return -1; }
     for (const char *at = body; count < STORIES && (at = strstr(at, "<item")); count++) {
@@ -58,17 +58,17 @@ int main(void) {
     static y2_item items[STORIES + 2];
     for (int at = 0, count = load(p); at != Y2_MUST_END;) {
         for (int i = 0; i < count; i++) items[i] = (y2_item){.label = stories[i].title};
-        if (count < 0) at = y2_message(p, "News", "The feed did not load. Is Wi-Fi on?");
+        if (count < 0) at = y2_message(p, "News", "Couldn't load the feed. Check Wi-Fi and try again.");
         if (at == Y2_MUST_END) break;
         int rows = count < 0 ? 0 : count;
-        items[rows] = (y2_item){.label = "Load again"};
-        items[rows + 1] = (y2_item){.label = "Change the address"};
+        items[rows] = (y2_item){.label = "Try again"};
+        items[rows + 1] = (y2_item){.label = "Edit feed address"};
         at = y2_menu(p, "News", items, rows + 2, at < 0 ? 0 : at);
         if (at >= 0 && at < rows) {
             if (y2_message(p, stories[at].title, stories[at].text) == Y2_MUST_END) break;
         } else if (at == rows) { count = load(p); at = 0; }
         else if (at == rows + 1) {
-            int done = y2_enter_text(p, "Address of the feed", address, sizeof(address));
+            int done = y2_enter_text(p, "Feed address", address, sizeof(address));
             if (done == Y2_MUST_END) break;
             if (!done) { y2_save(p, "address", address, strlen(address)); count = load(p); at = 0; }
         }

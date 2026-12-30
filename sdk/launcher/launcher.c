@@ -98,7 +98,7 @@ int main(void) {
     y2_program *p = y2_open();
     if (!p) { perror("y2_open"); return 1; }
     int chosen = 0;
-    const char *note = "Hold Back in an app to return here.";
+    const char *note = "Hold Back to return to the launcher.";
     list();
     draw(p, chosen, note);
     for (;;) {
@@ -111,10 +111,10 @@ int main(void) {
         if (chosen >= count) chosen = count - 1;
         if (chosen < 0) chosen = 0;
         if (e.kind == Y2_PRESSED && e.button == Y2_SELECT) {
-            note = "One moment ...";
+            note = "Please wait...";
             draw(p, chosen, note);
             bool install = rows[chosen].does == INSTALL;
-            if (!run(&rows[chosen])) note = "That did not work.";
+            if (!run(&rows[chosen])) note = "Couldn't complete the action. Try again.";
             else if (install) { note = "Installed."; list(); chosen = 0; }
         }
         draw(p, chosen, note);

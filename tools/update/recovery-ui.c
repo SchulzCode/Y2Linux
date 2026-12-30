@@ -216,11 +216,11 @@ static bool slurp(const char *path, char *buf, size_t cap) {
  * the four stages an owner sees ("Step 2 of 4"). Stage 0: no counter. */
 static const char *step_text(const char *step, unsigned *stage) {
     static const struct { const char *step, *words; unsigned stage; } map[] = {
-        {"verify", "Checking the update", 1},     {"backup", "Saving the current system", 2},
+        {"verify", "Checking the update", 1},     {"backup", "Backing up the system", 2},
         {"system", "Installing the system", 3},   {"check", "Checking the system", 4},
-        {"boot", "Installing the kernel", 4},     {"installed", "Update installed", 0},
-        {"restore", "Restoring the old system", 0}, {"restored", "Old system restored", 0},
-        {"probe", "Recovery works", 0},           {"done", "Nothing to install", 0},
+        {"boot", "Installing startup files", 4},     {"installed", "Update installed", 0},
+        {"restore", "Restoring previous version", 0}, {"restored", "Previous version restored", 0},
+        {"probe", "Recovery check passed", 0},           {"done", "Nothing to install", 0},
     };
     for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); i++)
         if (!strcmp(map[i].step, step)) {
@@ -309,7 +309,7 @@ static void time_left(char *out, size_t cap, unsigned percent, uint64_t elapsed_
         return;
     }
     if (percent < 3 || elapsed_ms < 8000) {
-        snprintf(out, cap, "Estimating time left");
+        snprintf(out, cap, "Estimating time remaining");
         return;
     }
     uint64_t left = elapsed_ms * (100 - percent) / percent / 1000;

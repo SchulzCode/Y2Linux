@@ -30,7 +30,7 @@ static const y2_json *ask(y2_program *p, const account *a, const char *what, con
     static char said[200];
     char *address = address_of(a, what, id, ""), *body = NULL;
     *held = NULL;
-    *problem = "The server did not answer. Is Wi-Fi on, and is the address right?";
+    *problem = "Server unavailable. Check Wi-Fi and the server address.";
     if (!address) return NULL;
     int status = y2_fetch(p, address, &body, NULL);
     free(address);
@@ -40,10 +40,10 @@ static const y2_json *ask(y2_program *p, const account *a, const char *what, con
     const y2_json *answer = y2_json_at(*held, "subsonic-response");
     if (!strcmp(y2_json_text(answer, "status"), "ok")) { *problem = NULL; return answer; }
     int code = (int)y2_json_number(answer, "error.code");
-    if (!answer) *problem = "There is a server, but it is not a Subsonic one at this address.";
-    else if (code == 40 || code == 44) *problem = "The server does not know this user and password.";
+    if (!answer) *problem = "No Subsonic service found. Check the server address.";
+    else if (code == 40 || code == 44) *problem = "Sign-in failed. Check your username and password.";
     else if (code == 41 || code == 42)
-        *problem = "This server wants an API key: leave the user empty and write the key as the password.";
+        *problem = "This server requires an API key. Leave the username blank and enter your key.";
     else {
         const char *words = y2_json_text(answer, "error.message");
         snprintf(said, sizeof(said), "The server says: %s", *words ? words : "it can't do that.");
@@ -161,8 +161,8 @@ static char *song_address(const account *a, const char *id, int mp3, bool other_
 static char *cover_address(const account *a, const char *id) { return address_of(a, "getCoverArt", id, "&size=600"); }
 
 const service subsonic = {
-    .welcome = "Music Sync copies playlists and starred music from your own server: Navidrome, Gonic, Airsonic, Ampache, Nextcloud "
-               "Music and others that speak Subsonic.\n\nNext it asks for the address, such as 192.168.1.20:4533, your user and your password.",
-    .ask_user = "User (empty with an API key)", .ask_password = "Password", .ask_key = "API key",
+    .welcome = "Sync playlists and starred music from Navidrome, Gonic, Airsonic, Ampache, Nextcloud Music or another "
+               "Subsonic server.\n\nEnter your server address, such as 192.168.1.20:4533, then sign in.",
+    .ask_user = "Username (leave blank for an API key)", .ask_password = "Password", .ask_key = "API key",
     .login = login, .answers = answers, .lists = lists, .songs = songs, .song = song_address, .cover = cover_address,
 };
