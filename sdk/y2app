@@ -373,6 +373,8 @@ def new(name: str, parent: Path) -> Path:
     (app / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     (app / "screenshots.txt").write_text(SCRIPT.replace("; ", "\n") + "\n")
     (app / ".gitignore").write_text("/build/\n")
+    shutil.copyfile(SDK / "app-agents.md", app / "AGENTS.md")
+    (app / "CLAUDE.md").write_text("@AGENTS.md\n")     # Claude Code reads this name; the others read AGENTS.md
     return app
 
 

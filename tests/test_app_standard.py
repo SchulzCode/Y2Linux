@@ -16,7 +16,7 @@ def hints(code='', permissions=(), more=None, **manifest):
 
 class AppStandard(unittest.TestCase):
     def test_small_examples_of_the_sdk_need_no_hint(self):
-        for name in ('hello', 'metronome', 'reader'):
+        for name in ('hello', 'metronome', 'reader', 'music-sync'):
             folder = ROOT / 'sdk' / name
             files = {path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()}
             self.assertEqual(app_standard.hints(json.loads(files['manifest.json']), files), [], name)

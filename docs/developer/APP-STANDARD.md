@@ -117,8 +117,8 @@ static const service *const services[] = {&audiobookshelf};   /* the next one: o
 ```
 
 A quick test: search your code for the service's name and its JSON fields. They should be in its own file and nowhere else.
-[`sdk/music-sync`](../../sdk/music-sync) goes half the way: `server.c` has the login and the requests, but `main.c` and `sync.c` still
-read Subsonic's fields. Go the whole way in an app of your own.
+[`sdk/music-sync`](../../sdk/music-sync) is built like this: [`service.h`](../../sdk/music-sync/service.h) is the interface, and `subsonic.c` the only file that
+knows Subsonic.
 
 ## 6. Tried when things go wrong
 
@@ -136,18 +136,10 @@ Then once on a real player. Say in the form what you tried there.
 
 That's fine, and many apps begin that way. **You are the author:** you have read every line, can say why it is there, and answer questions about it
 yourself. Say in the form that you used one. AI tools often invent functions the SDK doesn't have, write far more than is needed, and claim tests they
-didn't run. Give yours this at the start (as `AGENTS.md` or `CLAUDE.md` in your repository, or as the first message):
+didn't run.
 
-```
-This is an app for Y2Linux, a music player with a 480 x 360 screen, a wheel and a few buttons. It is written in C with the SDK.
-- Read docs/developer/APP-STANDARD.md, APP-RECIPES.md and APP-GUIDE.md of https://github.com/SchulzCode/Y2Linux before you write code.
-- Use only functions that are in sdk/c/y2program.h, y2ui.h and y2json.h. If one is missing, say so; never invent one, and don't load other libraries.
-- Use the SDK's pages and the recipes before you write your own. Prefer the shortest code that is clear.
-- No address, account or key in the code. What belongs to one service is in one file.
-- One file, one job. Functions fit on a screen. Comments say why.
-- Handle every error with words the owner can act on, and Y2_MUST_END on every page.
-- After each change run `y2app check` and `y2app sim --shots pictures`, and look at the pictures. Say honestly what you did not try.
-```
+`y2app new` puts instructions against that into your app as `AGENTS.md`, which most AI tools read by themselves (`CLAUDE.md` points Claude Code to it).
+Your app is older? Copy [`sdk/app-agents.md`](../../sdk/app-agents.md) into its folder as `AGENTS.md`. Add what is special about your app; the store leaves both files out.
 
 ## After it is in the store
 

@@ -153,6 +153,9 @@ class SimulatorTest(unittest.TestCase):
     def test_a_crash_is_told(self):
         with tempfile.TemporaryDirectory() as work:
             app = y2app.new('Crash', Path(work))
+            # What AI tools read; the app itself is without them.
+            self.assertEqual((app / 'AGENTS.md').read_bytes(), (SDK / 'app-agents.md').read_bytes())
+            self.assertEqual((app / 'CLAUDE.md').read_text(), '@AGENTS.md\n')
             (app / 'main.c').write_text('#include <stdlib.h>\nint main(void) { char *a = malloc(1); return a[atoi("7")]; }\n')
             self.assertRaisesRegex(y2app.Problem, 'stopped with an error', y2app.simulate, app, 'end')
 

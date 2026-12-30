@@ -1,13 +1,13 @@
-/* What has to be on the player, and making it so. It knows nothing of the pages. SPDX-License-Identifier: MIT */
+/* What has to be on the player, and making it so. It knows nothing of the pages, and of the server only service.h. SPDX-License-Identifier: MIT */
 #ifndef SYNC_H
 #define SYNC_H
-#include "server.h"
+#include "service.h"
 
 typedef struct {
     char *path;                      /* sd/Artist/Album/01 Song.flac */
     char *id;                        /* the server's; NULL for a playlist, whose text is in `text` */
     char *text;
-    const char *what, *more;         /* which question loads it */
+    int mp3;                         /* 0: the original; or the kbit/s to convert to */
     char *title;
     int64_t size;                    /* 0: not known */
     char key[33];                    /* another key: it changed on the server */
@@ -18,7 +18,8 @@ typedef struct {
 
 typedef struct {
     y2_program *p;
-    const server *from;
+    const service *kind;
+    const account *from;
     const char *storage;             /* "internal" or "sd" */
     int quality;                     /* 0: as it is; or the kbit/s of an MP3 */
     wanted **all;
@@ -32,8 +33,8 @@ typedef struct {
     void *with;
 } sync_job;
 
-/* The songs of a list of the server ("playlist.entry"), as a playlist `name`; "" for none. */
-void sync_want(sync_job *, const y2_json *first_song, const char *name);
+/* Everything on a list of the server, and its playlist. NULL, or what to tell the owner: sync nothing then. */
+const char *sync_want(sync_job *, const song_list *);
 /* Compare with what is there. NULL, or what to tell the owner; nothing was changed then. */
 const char *sync_compare(sync_job *);
 /* Remove what nobody wants. How many were songs, or -1 with errno set. */

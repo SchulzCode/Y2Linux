@@ -9,6 +9,8 @@ python3 server.py ~/Music --user me --password secret     # a small server to tr
 ../y2app sim .                                            # address 127.0.0.1:4533
 ```
 
+- **How it is split:** `main.c` has the pages, `sync.c` the sync, `service.h` what they need from a server, and `subsonic.c` is the only file that
+  knows Subsonic. Another kind of server is one more file like it.
 - **Server:** address, user and password, tried at once. The password is not kept, only the token made of it. With an empty
   user the password is taken as an API key. Without `http://` the app tries `https`, `http` and Navidrome's port 4533.
   Use `https` outside your home: with `http` others in the same network can see the token and the music.

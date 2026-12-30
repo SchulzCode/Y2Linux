@@ -38,85 +38,82 @@ static wanted *add(sync_job *s, char *path, const char *title, const char *a, co
     tsearch(w, &s->by_path, by_path);
     return s->all[s->count++] = w;
 }
-static const char *first_text(const y2_json *song, const char *const *names, const char *otherwise) {
-    for (; *names; names++) if (*y2_json_text(song, *names)) return y2_json_text(song, *names);
-    return otherwise;
-}
 static bool plays(const char *kind) {
     static const char all[] = " flac mp3 aac m4a m4b ogg oga opus wav aiff aif aifc ape wv ";
     char word[16];
     return *kind && (size_t)snprintf(word, sizeof(word), " %s ", kind) < sizeof(word) && strcasestr(all, word);
 }
 /* The cover beside the songs, for those that carry none inside. */
-static void want_cover(sync_job *s, const y2_json *song, const char *folder) {
-    const char *id = y2_json_text(song, "coverArt");
+static void want_cover(sync_job *s, const char *id, const char *folder) {
     char *path;
     if (!*id || asprintf(&path, "%s/cover.jpg", folder) < 0) return;
     if (at_path(s, path)) { free(path); return; }
     wanted *w = add(s, path, "", "cover", id, "");
-    if (w) { w->id = strdup(id); w->what = "getCoverArt"; w->more = "&size=600"; }
+    if (w) w->id = strdup(id);
 }
-static wanted *want_song(sync_job *s, const y2_json *song) {
-    const char *id = y2_json_text(song, "id"), *title = first_text(song, (const char *const[]){"title", "name", NULL}, "Unknown");
-    const char *kind = y2_json_text(song, "suffix");
-    bool as_mp3 = s->quality || !plays(kind);
-    char quality[8], number[24] = "", *path = NULL, *folder = NULL;
-    if (!*id || y2_json_number(song, "isDir") || !strcmp(y2_json_text(song, "type"), "video")) return NULL;
-    void *had = tfind(&(wanted){.id = (char *)id}, &s->by_id, by_id);
+/* sd/Artist/Album/1-02 Title.flac, to free(); and its folder. */
+static char *path_of(const sync_job *s, const song *one, const char *kind, char **folder) {
+    char number[24] = "", mark[33], *path = NULL;
+    char *artist = y2_music_name(*one->artist ? one->artist : "Unknown Artist");
+    char *album = y2_music_name(*one->album ? one->album : "Unknown Album");
+    char *name = y2_music_name(*one->title ? one->title : "Unknown");
+    if (one->track > 0 && one->disc > 1) snprintf(number, sizeof(number), "%d-%02d ", one->disc, one->track);
+    else if (one->track > 0) snprintf(number, sizeof(number), "%02d ", one->track);
+    *folder = NULL;
+    if (artist && album && name && asprintf(folder, "%s/%s/%s", s->storage, artist, album) > 0
+        && asprintf(&path, "%s/%s%s.%s", *folder, number, name, kind) > 0 && at_path(s, path)) {
+        md5(mark, (const char *const[]){one->id, NULL});       /* two songs of one name: the later one gets a mark of its own */
+        free(path);
+        if (asprintf(&path, "%s/%s%s (%.6s).%s", *folder, number, name, mark, kind) < 0) path = NULL;
+    }
+    free(artist); free(album); free(name);
+    return path;
+}
+static const wanted *want_song(sync_job *s, const song *one) {
+    void *had = tfind(&(wanted){.id = (char *)one->id}, &s->by_id, by_id);
     if (had) return *(wanted **)had;
-
-    char *artist = y2_music_name(first_text(song, (const char *const[]){"displayAlbumArtist", "artist", NULL}, "Unknown Artist"));
-    char *album = y2_music_name(first_text(song, (const char *const[]){"album", NULL}, "Unknown Album"));
-    char *name = y2_music_name(title);
-    int track = (int)y2_json_number(song, "track"), disc = (int)y2_json_number(song, "discNumber");
-    if (track > 0 && disc > 1) snprintf(number, sizeof(number), "%d-%02d ", disc, track);
-    else if (track > 0) snprintf(number, sizeof(number), "%02d ", track);
-    snprintf(quality, sizeof(quality), "%d", as_mp3 ? s->quality ? s->quality : 320 : 0);
-
-    wanted *w = NULL;
-    if (artist && album && name && asprintf(&folder, "%s/%s/%s", s->storage, artist, album) > 0
-        && asprintf(&path, "%s/%s%s.%s", folder, number, name, as_mp3 ? "mp3" : kind) > 0) {
-        char mark[33];
-        if (at_path(s, path)) {          /* two songs of one name: the later one gets a mark of its own */
-            md5(mark, (const char *const[]){id, NULL});
-            free(path);
-            if (asprintf(&path, "%s/%s%s (%.6s).%s", folder, number, name, mark, as_mp3 ? "mp3" : kind) < 0) path = NULL;
-        }
-        if (path) w = add(s, path, title, id, quality, y2_json_text(song, "size"));
-    }
+    int mp3 = s->quality ? s->quality : plays(one->kind) ? 0 : 320;
+    char quality[12], size[24] = "", *folder, *path = path_of(s, one, mp3 ? "mp3" : one->kind, &folder);
+    snprintf(quality, sizeof(quality), "%d", mp3);
+    if (one->size > 0) snprintf(size, sizeof(size), "%lld", (long long)one->size);
+    wanted *w = path ? add(s, path, *one->title ? one->title : "Unknown", one->id, quality, size) : NULL;
     if (w) {
-        w->song = true; w->id = strdup(id);
-        w->what = as_mp3 ? "stream" : "download";
-        w->more = !as_mp3 ? "" : s->quality == 128 ? "&format=mp3&maxBitRate=128"
-                  : s->quality == 192 ? "&format=mp3&maxBitRate=192" : "&format=mp3&maxBitRate=320";
-        w->size = as_mp3 ? 0 : y2_json_number(song, "size");
+        w->song = true; w->id = strdup(one->id); w->mp3 = mp3;
+        w->size = mp3 ? 0 : one->size;
         tsearch(w, &s->by_id, by_id);
-        want_cover(s, song, folder);
+        want_cover(s, one->cover, folder);
     }
-    free(artist); free(album); free(name); free(folder);
+    free(folder);
     return w;
 }
-void sync_want(sync_job *s, const y2_json *song, const char *name) {
-    char *text = NULL, *path = NULL, *safe = y2_music_name(name);
+/* The playlist `text`, under a name that is not taken. */
+static void want_playlist(sync_job *s, const char *name, char *text) {
+    char mark[33], *path = NULL, *safe = y2_music_name(name);
+    if (safe && asprintf(&path, "%s/Playlists/%s.m3u8", s->storage, safe) > 0 && at_path(s, path)) {
+        md5(mark, (const char *const[]){text, NULL});
+        free(path);
+        if (asprintf(&path, "%s/Playlists/%s (%.6s).m3u8", s->storage, safe, mark) < 0) path = NULL;
+    }
+    wanted *w = path ? add(s, path, name, "list", text, "") : NULL;
+    if (w) w->text = text; else free(text);
+    free(safe);
+}
+typedef struct { sync_job *s; FILE *playlist; } taking;
+static void take(void *with, const song *one) {
+    taking *to = with;
+    const wanted *w = *one->id ? want_song(to->s, one) : NULL;
+    /* From Playlists/ up to the app's folder, and down to the song: it works on any storage and computer. */
+    if (w && one->in_playlist) fprintf(to->playlist, "../%s\n", strchr(w->path, '/') + 1);
+}
+const char *sync_want(sync_job *s, const song_list *list) {
+    char *text = NULL;
     size_t size = 0;
-    FILE *list = *name ? open_memstream(&text, &size) : NULL;
-    for (; song; song = y2_json_next(song)) {
-        const wanted *w = want_song(s, song);
-        /* From Playlists/ up to the app's folder, and down to the song: it works on any storage and computer. */
-        if (w && list) fprintf(list, "../%s\n", strchr(w->path, '/') + 1);
-    }
-    if (list) fclose(list);
-    if (list && safe && size && asprintf(&path, "%s/Playlists/%s.m3u8", s->storage, safe) > 0) {
-        if (at_path(s, path)) {
-            char mark[33];
-            md5(mark, (const char *const[]){text, NULL});
-            free(path);
-            if (asprintf(&path, "%s/Playlists/%s (%.6s).m3u8", s->storage, safe, mark) < 0) path = NULL;
-        }
-        wanted *w = path ? add(s, path, name, "list", text, "") : NULL;
-        if (w) { w->text = text; text = NULL; }
-    }
-    free(text); free(safe);
+    taking to = {.s = s, .playlist = open_memstream(&text, &size)};
+    if (!to.playlist) return "There is not enough memory.";
+    const char *problem = s->kind->songs(s->p, s->from, list->id, take, &to);
+    fclose(to.playlist);
+    if (size && !problem) want_playlist(s, list->playlist, text); else free(text);
+    return problem;
 }
 
 /* ---- What is there ---- */
@@ -211,16 +208,14 @@ static int load_one(step *at) {
         if (y2_music_write(file, w->text, strlen(w->text))) { y2_music_drop(file); return -1; }
         return y2_music_keep(file) ? -1 : 200;
     }
-    char *address = server_address(s->from, w->what, w->id, w->more);
+    char *address = w->song ? s->kind->song(s->from, w->id, w->mp3, false) : s->kind->cover(s->from, w->id);
     int status = address ? y2_music_load(s->p, address, NULL, w->path, go_on, at) : -1, error = errno;
-    /* A user who may listen but not download gets the same file this way. */
-    if (!strcmp(w->what, "download") && (status > 400 || (status < 0 && error == EBADMSG))) {
-        free(address);
-        address = server_address(s->from, "stream", w->id, "&format=raw");
-        status = address ? y2_music_load(s->p, address, NULL, w->path, go_on, at) : -1;
-        error = errno;
-    }
     free(address);
+    if (w->song && (status > 400 || (status < 0 && error == EBADMSG)) && (address = s->kind->song(s->from, w->id, w->mp3, true))) {
+        status = y2_music_load(s->p, address, NULL, w->path, go_on, at);
+        error = errno;
+        free(address);
+    }
     errno = error;
     return status;
 }
@@ -247,9 +242,7 @@ const char *sync_load(sync_job *s, int *loaded, int *failed) {
         else if (status < 0 && storage_is_out(error)) why = y2_music_problem(error);
         else if (status < 0 && error == EIO) {
             /* One song the server can't give, or no server any more? */
-            y2_json *held;
-            if (!server_ask(s->p, s->from, "ping", "", &held, &why)) why = "The connection to the server was lost.";
-            y2_json_free(held);
+            if (!s->kind->answers(s->p, s->from)) why = "The connection to the server was lost.";
         }
         if (!why) *failed += w->song;
     }

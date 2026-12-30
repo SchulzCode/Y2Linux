@@ -19,14 +19,14 @@ y2app sim sdk/music-sync                                                 # the a
 
 | File | What it does | For another service |
 |---|---|---|
-| `main.c` | The pages: login, what, where, sync | Change what can be chosen |
-| `server.c` | Login and questions to the server | **Replace it** |
-| `sync.c` | What is wanted, compare, remove, load | The song's fields in `want_song`; the rest can stay |
+| `main.c` | The pages: login, what, where, sync | Name your service in `kind`, and the app in `manifest.json` |
+| `service.h` | What the app needs from a server, in plain structs | Keep it; add a field when your service needs one |
+| `subsonic.c` | Everything about Subsonic: login, lists, songs, addresses | **Write one like it** |
+| `sync.c` | What is wanted, compare, remove, load | Stays as it is |
 | `server.py` | The server to try it with, with bad days | Write the like for your service: it makes testing easy |
 
-**What to do better than the example.** It speaks one kind of server, so `main.c` and `sync.c` read Subsonic's fields too. In an app of your own, let the file
-for the service turn every answer into plain structs, and keep addresses and JSON out of the pages and the sync:
-[one file for each service](APP-STANDARD.md#one-file-for-each-service). Another service is then one more file.
+**Keep that line.** The pages and the sync see no address and no JSON, so a second service is one more file, and a page to choose it
+([why](APP-STANDARD.md#one-file-for-each-service)).
 
 ## What the player does for you
 

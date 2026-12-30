@@ -41,6 +41,8 @@ The first line makes the folder `my-app` with an app that works. The second open
 | Volume (at the side) | Page Up, Page Down |
 | Power (screen off and on) | F1 |
 
+`AGENTS.md` and `CLAUDE.md` in the folder tell AI tools how to work on the app; delete them if you use none.
+
 Change `main.c`, run `y2app sim` again. Mistakes with memory stop the app there and say in which line, before they
 become a crash on a player.
 

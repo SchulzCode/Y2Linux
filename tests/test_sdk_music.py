@@ -391,6 +391,41 @@ class SyncTest(unittest.TestCase):
         for name, data in there.items():
             self.assertTrue(len(data) >= 300_000 or not name.endswith(('.flac', '.mp3', '.ogg')), name)
 
+    def songs_asked(self, quality, refuse=False):
+        """What a sync asks the server for to load songs, from a server that converts, or refuses downloads."""
+        asked = []
+        server = example.serve(example.options().parse_args([str(self.music), '--password', 'secret', '--port', '0', '--address', '127.0.0.1', '--quiet']))
+
+        class Asked(server.RequestHandlerClass):
+            def do_GET(self):
+                what, _, more = self.path.partition('?')
+                what = what.rsplit('/', 1)[1]
+                if what not in ('stream.view', 'download.view'):
+                    return super().do_GET()
+                asked.append((what, tuple(part for part in more.split('&') if part.startswith(('format', 'maxBitRate')))))
+                no = refuse and what == 'download.view'
+                self.send_response(403 if no else 200)
+                self.send_header('Content-Type', 'audio/mpeg')
+                self.send_header('Content-Length', '3')
+                self.end_headers()
+                self.wfile.write(b'ID3')
+
+            def log_message(self, *_):
+                pass
+        server.RequestHandlerClass = Asked
+        self.logged_in('http://' + serving(self, server), chosen=('Road',))
+        (self.data / 'settings').write_text(f'sd {quality}')
+        self.run_app('select; wait 2000; end')
+        return asked
+
+    def test_songs_as_mp3_are_converted_by_the_server(self):
+        self.assertEqual(self.songs_asked(2), [('stream.view', ('format=mp3', 'maxBitRate=192'))] * 2)
+        self.assertIn('Ann/First/01 One.mp3', self.there())
+
+    def test_who_may_not_download_gets_the_same_file_as_a_stream(self):
+        self.assertEqual(self.songs_asked(0, refuse=True), [('download.view', ()), ('stream.view', ('format=raw',))] * 2)
+        self.assertIn('Ann/First/01 One.flac', self.there())
+
     def test_from_the_first_start(self):
         """The whole way with the wheel: address, user, password, where to save, what."""
         def typed(text):
