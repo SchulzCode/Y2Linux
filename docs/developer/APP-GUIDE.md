@@ -144,6 +144,25 @@ Call `y2_play_on` at least every 20 ms. A sound is heard about 0.1 s after `y2_p
 note at an exact frame and `y2_play_clock` says which frame it is. Bluetooth headphones play nothing
 from an app, so show or vibrate what matters as well.
 
+A game that makes its sound itself keeps about 0.06 s ready with `y2_sound_waiting`: one piece for each picture stutters as soon
+as a picture takes longer than the piece. Don't count the time of a sound in a `float`: it gets rough after some minutes.
+
+**A game's round.** Take all events that wait, then move the game on, whatever came: a wheel turned fast sends so many that
+a game which moves on only at `Y2_NOTHING` stands still. Pause when the screen goes dark.
+
+```c
+for (;;) {
+    y2_event e = y2_wait(p, paused ? -1 : 10);
+    for (; e.kind != Y2_NOTHING; e = y2_wait(p, 0)) {
+        if (e.kind == Y2_END) return finish(p);
+        button(e);
+    }
+    if (!y2_lit(p)) paused = true;
+    if (!paused) { give_sound(); move_on(y2_ms()); }
+    draw(p);
+}
+```
+
 **The internet.** `y2_fetch` waits for the answer, so show `y2_working` before it. Wi-Fi is often off: say so and offer to
 try again. Never put a secret key in an app; everyone can read it there.
 

@@ -20,6 +20,10 @@ SERVICES = ("audiobookshelf", "bookorbit", "jellyfin", "plex", "emby", "navidrom
 STREAMING = re.compile(r"(?<![a-z])(yt[-_]?dlp|youtube-dl|googlevideo|youtube|spotify|deezer|tidal\.com|soundcloud)(?![a-z])", re.I)
 USES = {"sound": r"\by2_(sound_open|play|volume)\b", "network": r"\by2_(fetch|request|music_load)\b|\bsocket\s*\(|\bcurl_",
         "files": r"\by2_(open_file|list)\b", "vibration": r"\by2_vibrate\b", "music": r"\by2_music_(load|add|list|remove|storages)\b"}
+# Sound handed over without looking at how much was taken: a call alone, or one only asked whether it failed.
+UNCOUNTED = re.compile(r"(?:[;{})]|\bif\s*\()\s*y2_sound_write\s*\([^;{}]{0,300}?\)\s*(?:;|<\s*0|==\s*-\s*1)")
+# The seconds since the start as a float: (float)frame / RATE.
+FLOAT_CLOCK = re.compile(r"\bfloat\s+\w+\s*=\s*\(\s*float\s*\)\s*\w+\s*/\s*(?:\(\s*float\s*\)\s*)?(?:\w*rate\w*|(?:44100|48000|22050)\b)", re.I)
 # A function's first line: a name and its arguments at the start of a line, up to the brace.
 FUNCTION = re.compile(r"^(?!else|if|for|while|switch|do\b|struct|enum|union|typedef|namespace|class)[A-Za-z_][^;{}()=]*?(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{", re.M)
 
@@ -57,7 +61,7 @@ def hints(manifest: dict, files: dict) -> list:
     everything, texts = "\n".join(code.values()), "\n".join(said.values())
     wanted = manifest.get("permissions", [])
     return [*for_everybody(manifest, said, texts), *setup(texts, wanted), *permissions(wanted, everything),
-            *service_apart(said, code), *sdk_first(code, texts, everything), *readable(own, code)]
+            *service_apart(said, code), *sdk_first(code, texts, everything), *sound(everything), *readable(own, code)]
 
 
 def for_everybody(manifest: dict, said: dict, texts: str):
@@ -105,6 +109,17 @@ def sdk_first(code: dict, texts: str, everything: str):
                "such as y2_request, or put the library's source into the app.")
     if re.search(r"\b(sleep|usleep|nanosleep)\s*\(|sleep_for", everything):
         yield "It uses sleep. Wait with y2_wait, so that buttons and the end of the app are noticed."
+
+
+def sound(everything: str):
+    if UNCOUNTED.search(everything) and "y2_sound_waiting" not in everything:
+        yield ("Sound may stutter on the player: y2_sound_write returns how many frames it took, and nothing looks at that. Write until it "
+               "takes less than you gave, or keep about 0.06 s ready with y2_sound_waiting; one piece for each picture is often too little.")
+    if "y2_sound_write" in everything and FLOAT_CLOCK.search(everything):
+        yield ("Sound may get rougher the longer it plays: the time in seconds is a float, which loses precision after some minutes. "
+               "Keep a phase for each voice and add freq / rate for every frame.")
+    if re.search(r"\by2_play(_in)?\s*\(", everything) and "y2_play_on" not in everything:
+        yield "It uses y2_play without y2_play_on, so nothing is heard: call y2_play_on at least every 20 ms."
 
 
 def readable(own: dict, code: dict):

@@ -49,6 +49,17 @@ class AppStandard(unittest.TestCase):
         self.assertIn('y2_request', hints('void *a = dlopen("libcurl.so.4", 1);'))
         self.assertIn('y2_wait', hints('void a(void) { sleep(1); }'))
 
+    def test_sound_that_stutters_gets_rough_or_is_never_heard(self):
+        for call in ('if (y2_sound_write(snd, buf, 1024) < 0) stop();', 'y2_sound_write(snd, make(1), 1024);'):
+            self.assertIn('stutter', hints('void a(void) { ' + call + ' }'), call)
+            self.assertEqual(hints('void a(void) { int n = 2646 - y2_sound_waiting(snd); ' + call + ' }'), '')
+        self.assertEqual(hints('void a(void) { int took = y2_sound_write(snd, buf, 512); at += took; }'), '')
+        took = ' int took = y2_sound_write(snd, buf, 512); }'
+        self.assertIn('rougher', hints('void a(void) { float time_s = (float)t / SAMPLE_RATE;' + took))
+        self.assertEqual(hints('void a(void) { double time_s = (double)t / SAMPLE_RATE; float half = (float)w / 2;' + took), '')
+        self.assertIn('y2_play_on', hints('void a(void) { y2_play(snd, s, 9, false, 9, 9); }'))
+        self.assertEqual(hints('void a(void) { y2_play(snd, s, 9, false, 9, 9); y2_play_on(snd); }'), '')
+
     def test_long_functions_and_files_of_the_maker_alone(self):
         long = 'static int walk(int a) {\n' + '    a++;\n' * 130 + '}\n'
         self.assertIn('walk in main.c:1 (132 lines)', hints(long))
@@ -57,7 +68,7 @@ class AppStandard(unittest.TestCase):
         self.assertEqual(hints(more={'table.h': 'int x;\n' * 900}), '')
 
     def test_odd_source_ends_quickly_and_breaks_nothing(self):
-        for text in ('{' * 50_000, 'a ' * 50_000, '"' * 9_999, '/*' * 20_000, 'a(' * 30_000, 'int f(' + 'a,' * 30_000):
+        for text in ('{' * 50_000, 'a ' * 50_000, '"' * 9_999, '/*' * 20_000, 'a(' * 30_000, '{y2_sound_write(' * 5_000, 'int f(' + 'a,' * 30_000):
             app_standard.hints({}, {'a.c': text.encode() + b'\xff'})
 
 

@@ -153,7 +153,8 @@ Your app is older? Copy [`sdk/app-agents.md`](../../sdk/app-agents.md) into its 
 ## What is checked by itself
 
 `y2app check` looks through your source for the points above that a program can see: addresses in the code, an id that names one
-service, permissions nobody uses, a service's fields in several files, libraries loaded past the SDK, very long functions.
+service, permissions nobody uses, a service's fields in several files, libraries loaded past the SDK, sound that
+may stutter, very long functions.
 The store runs the same check and writes the hints into your issue and for the person who reads your code. They are hints: a search can be
 wrong, and none of them refuses an app. The rules are in [`sdk/app_standard.py`](../../sdk/app_standard.py).
 
