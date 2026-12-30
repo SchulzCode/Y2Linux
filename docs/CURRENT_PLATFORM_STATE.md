@@ -1,16 +1,16 @@
 # Current Y2Linux platform state
 
-**1.0 Beta 10.2**, 29 December 2026. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
+**1.0 Beta 10.2.1**, 30 December 2026. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
 The player's side: [current Reborn state](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/CURRENT_REBORN_STATE.md).
 
 | Item | Value |
 | --- | --- |
-| Tag in both repositories | `baseline-354`, update sequence 25900 |
-| Built from | Y2Linux `2d79136d`, Y2Reborn `4cca827c` |
-| Kernel | `6.18.71-y2linux-1.0.0-beta.10.2` |
-| Root file system | `2026.08-platform-v1.376` (Buildroot 2026.08.3) |
+| Tag in both repositories | `baseline-357`, update sequence 26200 |
+| Built from | Y2Linux `1b272711`, Y2Reborn `60af310e` |
+| Kernel | `6.18.71-y2linux-1.0.0-beta.10.2.1` |
+| Root file system | `2026.08-platform-v1.379` (Buildroot 2026.08.3) |
 | Program interface | 3 (interface 2 apps still run) |
-| Report | [1.0 Beta 10.2](validation/Y2-LINUX-1.0-BETA-10.2.md) |
+| Report | [1.0 Beta 10.2.1](validation/Y2-LINUX-1.0-BETA-10.2.1.md) |
 
 ## What works
 
@@ -41,13 +41,13 @@ The platform is Rust (`y2-platform`, `y2-radiod`); there is no Python on the pla
 - **Sleep drain differs between units and starts.** About one start in five in the field reports of December 2026 slept at
   25 to 36 mA instead of 1 to 6 mA, with the same logged state. All figures are estimates from the battery voltage: the
   board has no current sensor. [Power plan](planning/POWER-PLAN-2026-12.md)
-- **Some players switch off during playback.** Cause unknown.
+- **Some players switch off during playback, or restart without a trace.** Cause unknown.
 - **AirPods Pro** can drop the connection for a moment after a pause of about 20 seconds.
 - **HLS-only radio stations** don't play ([#137](https://github.com/SchulzCode/Y2Linux/issues/137)).
 
 ## Not tried on a player
 
-- Beta 10.2 with a Bluetooth headset, on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
+- Beta 10.2.1 with a Bluetooth headset, on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
   repair and Restore Previous System.
 - Sync apps: pulling the SD card during a sync, a full SD card, battery use of a long sync.
 - Apps: Update and Update All with a real update, more than one page of apps, sleep with an app in front.
