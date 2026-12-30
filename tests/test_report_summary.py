@@ -37,6 +37,52 @@ def archive(directory, files):
     return path
 
 
+class KnownFaults(unittest.TestCase):
+    """The suggestion for the ledger: which known fault a report looks like."""
+
+    def look(self, detail='', triggers=('manual',), version='1.0.0-beta.9.3.71', **files):
+        report = dict(REPORT, detail=detail, triggers=list(triggers), release={'release_version': version})
+        names = {'kernel': 'commands/dmesg.txt', 'crash': 'files/sys/fs/pstore/dmesg-ramoops-0'}
+        with tempfile.TemporaryDirectory() as directory:
+            path = archive(directory, {'report.json': json.dumps(report),
+                                       **{names[name]: text for name, text in files.items()}})
+            return summary.summarize(path)
+
+    def test_each_fault_by_the_trace_it_leaves(self):
+        lost = 'y2-dsi: sample=0 con=00000000 inten=00000000\nstock power-down cmd 0xf0 failed: -62\n'
+        wake = 'WARNING: at drivers/gpu/drm/drm_vblank.c:1320\n'
+        end = 'rgu_status_none_reported last stage %s loader %s pmic no_long_press_record'
+        restart = {'triggers': ['unclean_restart']}
+        cases = {
+            'F96': dict(crash='watchdog: CPU0: hard LOCKUP'),
+            'F97': dict(kernel=lost + wake, triggers=['display_failure']),
+            'F17': dict(kernel=wake, triggers=['kernel_warning', 'display_failure']),
+            'F87': dict(detail='suspend_stats fail 1 resume 0 freeze 0 errno -34 step ? dev ?', triggers=['sleep_failure']),
+            'F89': dict(detail=end % ('application_ready', 'warm(4)'), version='1.0.0-beta.9.3.66',
+                        kernel='reading every DSI register twice', **restart),
+            'F92': dict(detail=end % ('platform_start', 'cold(1)'), **restart),
+            'F39': dict(detail=end % ('shutdown_pending', 'cold(1)'), **restart),
+            'F56': dict(detail=end % ('application_ready', 'cold(0)'), **restart),
+            'F93': dict(detail='sleep drain 33.0 mA over 5.5 h (40 s awake)', triggers=['sleep_failure']),
+            'F85': dict(detail='sleep drain 33.0 mA over 5.5 h (40 s awake)', version='1.0.0-beta.9.3.55'),
+        }
+        for number, case in cases.items():
+            with self.subTest(number):
+                self.assertIn(f'  looks like: {number} ', self.look(**case))
+
+    def test_a_fault_after_its_fix_stands_out(self):
+        refused = dict(detail='suspend_stats fail 1 errno -34 step ? dev ?', triggers=['sleep_failure'])
+        self.assertNotIn('AFTER ITS FIX', self.look(**refused))
+        self.assertIn('AFTER ITS FIX in 9.3.72', self.look(version='1.0.0-beta.10.2.1', **refused))
+
+    def test_a_report_without_a_trace_gets_no_number_but_a_row(self):
+        text = self.look()
+        self.assertIn('no known fault', text)
+        self.assertIn('| 7aca0cf2 | fa7dcd8e | 9.3.71 | manual | 2026-11-10 |', text)
+        # A little drain is no fault.
+        self.assertIn('| sleep drain 12.0 mA | mild |', self.look(detail='sleep drain 12.0 mA over 4 h'))
+
+
 class Summary(unittest.TestCase):
     def test_radios_settings_battery_and_storage(self):
         with tempfile.TemporaryDirectory() as directory:

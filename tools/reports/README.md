@@ -12,7 +12,8 @@ maintainer downloads them with `fetch.py`, on the PC or on the home server. Desi
 | `worker/test/worker.test.js` | `node --test` in `worker/` (Node 20+, no packages) |
 | `new_upload_key.py` | Makes the build-wide upload key, once |
 | `fetch.py` | Downloads new reports from R2 (S3 API, standard library only) |
-| `summary.py` | A few lines per report: release, radio firmware, Wi-Fi/Bluetooth (and their switches), battery, storage, Reborn's startup failure (`--pending` for what REVIEWED.md lacks) |
+| `summary.py` | A few lines per report: release, radio firmware, Wi-Fi/Bluetooth (and their switches), battery, storage, Reborn's startup failure (`--pending` for what REVIEWED.md lacks), the known fault it looks like and a draft of its REVIEWED.md row |
+| `faults.py` | The known faults and their traces. A new fault with a clear trace gets a line here; a report that shows a fault after its fix is marked |
 
 ## What the Worker checks
 

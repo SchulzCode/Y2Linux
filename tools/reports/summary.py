@@ -4,7 +4,8 @@
 Answers what reporters are otherwise asked: which release, whether the radio
 firmware is installed, whether Wi-Fi and Bluetooth run (and are switched on),
 the battery and sleep, Internal Storage and the SD card, and why Reborn last
-failed to start. Reads the .tar.gz in place (nothing is extracted).
+failed to start; and which known fault it looks like (faults.py), with a draft of its
+ledger row. Reads the .tar.gz in place (nothing is extracted).
 
   summary.py REPORT.tar.gz ...      the named reports
   summary.py --pending [--into DIR]  every report REVIEWED.md does not name yet
@@ -18,7 +19,8 @@ import tarfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fetch  # noqa: E402  (sibling module: pending() and the default folder)
+import faults  # noqa: E402  (sibling modules)
+import fetch  # noqa: E402  (pending() and the default folder)
 
 STATUS = 'commands/platform_status.txt'
 STARTUP_LOG = 'files/data/reborn/logs/startup-last.jsonl'
@@ -32,18 +34,35 @@ ENERGY = 'files/data/system/platform/energy.json'
 USB_STATUS = 'files/sys/devices/platform/11200000.usb/status'
 UART_SWITCH = 'files/sys/devices/platform/11200000.usb/uart_switch'
 SETTINGS = {'wifi': 'files/data/network/enabled', 'bluetooth': 'files/data/bluetooth/enabled'}
+# What the kernel said in this start and kept from the one before: the traces faults.py knows.
+KERNEL_LOGS = ('commands/dmesg.txt', SYSTEM_LOG, SYSTEM_LOG + '.0')
+PSTORE = 'files/sys/fs/pstore/'
 MEMBER_LIMIT = 4 * 1024 * 1024
 
 
 def members(path):
     """Name → text of the members a summary reads; missing ones are absent."""
-    wanted = {'report.json', STATUS, USB_STATUS, UART_SWITCH, STARTUP_LOG, SYSTEM_LOG, ENERGY, *SETTINGS.values()}
+    wanted = {'report.json', *KERNEL_LOGS, STATUS, USB_STATUS, UART_SWITCH, STARTUP_LOG, ENERGY, *SETTINGS.values()}
     found = {}
     with tarfile.open(path, 'r:gz') as archive:
         for info in archive:
-            if info.name in wanted and info.isfile() and info.size <= MEMBER_LIMIT:
+            if (info.name in wanted or info.name.startswith(PSTORE)) and info.isfile() and info.size <= MEMBER_LIMIT:
                 found[info.name] = archive.extractfile(info).read().decode('utf-8', 'replace')
     return found
+
+
+def fault_lines(report, texts):
+    """The known fault this report looks like, and the row for the ledger with that suggestion."""
+    version = str(get(report, 'release', 'release_version'))
+    triggers = report.get('triggers') or [str(report.get('trigger'))]
+    look, verdict = faults.describe(faults.Facts(
+        triggers, str(report.get('detail') or ''), faults.beta(version),
+        ''.join(texts.get(name, '') for name in KERNEL_LOGS),
+        ''.join(text for name, text in texts.items() if name.startswith(PSTORE))))
+    row = '| %s | %s | %s | %s | %s | %s |' % (
+        str(report.get('report_id'))[:8], str(report.get('install_id'))[:8], version.partition('-beta.')[2] or version,
+        ', '.join(triggers), str(report.get('created_utc'))[:10], verdict)
+    return ['  looks like: ' + look, '  ledger row: ' + row]
 
 
 def json_or_empty(text):
@@ -212,6 +231,7 @@ def summarize(path):
         lines.append('  Reborn startup failure: %s' % failure)
     if not status:
         lines.append('  (no readable %s)' % STATUS)
+    lines.extend(fault_lines(report, texts))
     return '\n'.join(lines)
 
 
@@ -224,13 +244,18 @@ def main(argv=None):
     paths = list(args.reports) + (fetch.pending(args.into) if args.pending else [])
     if not paths:
         parser.error('name reports or use --pending')
-    failed = 0
+    failed, returned = 0, []
     for path in paths:
         try:
-            print(summarize(path))
+            text = summarize(path)
+            print(text)
+            if faults.RETURNED in text:
+                returned.append(path.name)
         except (OSError, tarfile.TarError) as error:
             failed += 1
             print('%s: unreadable (%s)' % (path, error), file=sys.stderr)
+    if returned:
+        print('\n%d report(s) with a fault that was fixed before:\n  %s' % (len(returned), '\n  '.join(returned)))
     return 1 if failed else 0
 
 
