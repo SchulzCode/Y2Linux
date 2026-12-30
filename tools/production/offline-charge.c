@@ -123,6 +123,18 @@ fail:
     close(fb); fb = -1;
     return -1;
 }
+/* A frame is put together here and copied to the screen whole: drawn on the
+ * screen itself, the cleared background showed for a moment every half second
+ * (Y2Reborn #378). 480x360 at most 32 bits, as display_open() requires. */
+static unsigned char canvas[480 * 360 * 4];
+static void present(void)
+{
+    size_t row = (size_t)var.xres * (var.bits_per_pixel / 8);
+    if (!pixels || row * var.yres > sizeof(canvas)) return;
+    for (unsigned y = 0; y < var.yres; y++)
+        memcpy(pixels + (size_t)(y + var.yoffset) * fix.line_length + var.xoffset * (var.bits_per_pixel / 8),
+               canvas + y * row, row);
+}
 static unsigned component(unsigned v, struct fb_bitfield field)
 {
     return field.length ? (v >> (8 - field.length)) << field.offset : 0;
@@ -136,8 +148,8 @@ static void rectangle(unsigned x, unsigned y, unsigned width, unsigned height, u
     if (!pixels || x + width > var.xres || y + height > var.yres) return;
     for (unsigned row = y; row < y + height; row++)
         for (unsigned col = x; col < x + width; col++) {
-            size_t at = (row + var.yoffset) * fix.line_length + (col + var.xoffset) * bytes;
-            for (unsigned k = 0; k < bytes; k++) pixels[at + k] = pixel >> (8 * k);
+            size_t at = ((size_t)row * var.xres + col) * bytes;
+            for (unsigned k = 0; k < bytes; k++) canvas[at + k] = pixel >> (8 * k);
         }
 }
 #include "../graphics/offline-charge-art.h"
@@ -204,6 +216,7 @@ static void draw(const char *status, bool held, bool boot_ready, uint64_t now)
     lit_ring(full ? 12 : charging ? 1 + (unsigned)(now / 500) % 12 : 0);
     blit(&chg_images[CHG_TITLE(full ? 1 : charging ? 0 : 2)]);
     blit(&chg_images[CHG_HINT(held ? (boot_ready ? 1 : 2) : 0)]);
+    present();
 }
 static void screen(bool on)
 {
@@ -247,6 +260,7 @@ static void display_close(void)
     cpu_policy(false);
     screen(true);
     rectangle(0, 0, 480, 360, 0);
+    present();
     if (tty >= 0) { ioctl(tty, KDSETMODE, KD_TEXT); close(tty); }
     if (pixels) munmap(pixels, fix.smem_len);
     if (fb >= 0) close(fb);

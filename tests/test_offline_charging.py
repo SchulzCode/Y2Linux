@@ -88,6 +88,17 @@ int main(void){
 }
 ''')
 
+    def test_a_frame_reaches_the_screen_whole(self):
+        # Y2Reborn #378: the cleared background was drawn on the screen itself and flickered.
+        source = (ROOT / 'tools/production/offline-charge.c').read_text()
+        fill = source[source.index('static void rectangle('):source.index('#include "../graphics/offline-charge-art.h"')]
+        self.assertIn('canvas[at + k] =', fill)
+        self.assertNotIn('pixels[', fill)
+        draw = source[source.index('static void draw('):source.index('static void screen(')]
+        self.assertGreater(draw.index('present();'), draw.rindex('blit('))
+        close = source[source.index('static void display_close('):]
+        self.assertLess(close.index('present();'), close.index('munmap('))
+
     def test_copy_makes_no_charge_claim_and_hints_follow_the_button(self):
         text = (ROOT / 'tools/graphics/offline-charge-art.h').read_text()
         assert '#define CHG_HINT' in text
