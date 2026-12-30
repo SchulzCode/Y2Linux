@@ -53,7 +53,8 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | --- | --- |
 | [Developing for Y2Linux](developer/README.md) | The platform's interfaces |
 | [Make an app](developer/APP-GUIDE.md) | From an empty folder to the store |
-| [What makes a good app](developer/APP-STANDARD.md) | The standard for apps in the store |
+| [What makes a good app](developer/APP-STANDARD.md) | The standard for apps in the store: planning, code, AI tools, after release |
+| [Recipes for apps](developer/APP-RECIPES.md) | Tried code for settings, servers, errors, lists and downloads |
 | [Writing a program for Y2Linux](developer/PROGRAMS.md) | Manifest, permissions, isolation, session socket, homes |
 | [Sync apps: music from a server onto the player](developer/SYNC-APPS.md) | Apps that bring music |
 

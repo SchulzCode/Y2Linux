@@ -29,7 +29,7 @@ description to link an approved issue. Typo fixes and other changes of at most 2
 - **Documentation and tests** for what is already there.
 
 **A program of your own needs none of this.** Apps and start screens are installed beside Reborn and live in your own
-repository: [Make an app](docs/developer/APP-GUIDE.md), [submit it to the app store](https://schulzcode.github.io/Y2Reborn/apps/submit.html).
+repository: [What makes a good app](docs/developer/APP-STANDARD.md), [make an app](docs/developer/APP-GUIDE.md), [submit it to the app store](https://schulzcode.github.io/Y2Reborn/apps/submit.html).
 
 ## What is not taken until 1.0
 

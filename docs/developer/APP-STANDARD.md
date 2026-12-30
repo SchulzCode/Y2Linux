@@ -7,6 +7,29 @@ explains the SDK; this page says what we look for when we read your code.
 without reading instructions.** An app that only works with your server, your account or your files is a fine project,
 but not one for the store.
 
+## Before the first line of code
+
+Apps are rarely sent back for bad code. More often a well made app does something the store can't take, or works only with the maker's own
+server. Ten minutes here can save you weeks:
+
+1. **Write one sentence:** who uses it, for what, with what they already have. "People with a Jellyfin server take films along" is an app.
+   "A client for my server" isn't one for the store.
+2. **Look whether it's there already:** in Reborn, in the [store](https://schulzcode.github.io/Y2Reborn/apps/), in the
+   [issues](https://github.com/SchulzCode/Y2Reborn/issues?q=is%3Aissue), and in [what won't be built](../NOT-PLANNED.md).
+3. **Look whether an app can do it:** the [limits](APP-GUIDE.md#limits) and [what doesn't work](APP-GUIDE.md#what-doesnt-work).
+4. **Unsure, or more than a weekend of work? [Ask first](https://github.com/SchulzCode/Y2Linux/issues/new/choose),** with that sentence,
+   the services it talks to and the permissions it needs. If the SDK lacks something, say what the app can't do today.
+5. **Make the smallest version that is useful** and submit that. It is read sooner, and the next version is easy.
+
+| Often sent back | Instead |
+| --- | --- |
+| A music or video player | Something Reborn doesn't do; put files into the library and let Reborn play them |
+| Works only with the maker's server | A standard or a server many people run; the address starts empty |
+| Named after one service, with its fields all over the code | A general id, and [one file for each service](#one-file-for-each-service) |
+| Loads FFmpeg, libcurl or another library of the player | The SDK's functions, or the library's source in the app |
+| Needs a file from a computer or a developer key | Everything on the player |
+| Takes music or videos from a streaming service | What the owner has, from a service that allows it |
+
 ## 1. Made for everybody
 
 - **Nothing of yours in it.** No address, account, key or list of yours, also not as a default. A field for a server starts
@@ -42,7 +65,20 @@ but not one for the store.
 - **Only the permissions you use.** `files` to read one setup file is too much: ask on the player instead.
 - **Ask before deleting,** and let Back stop anything that takes longer than a second.
 
-## 4. Clean code
+- **Readable at arm's length.** The screen is small: `Y2_NORMAL` for what matters, `Y2_SMALL` for notes, strong contrast, and nothing said by
+  colour alone. Long titles are cut with `y2_text_fit`, not drawn over the edge.
+- **Easy on the battery.** Nothing moves while nothing happens, and `y2_keep_awake` is on only while something is copied or played.
+
+## 4. Honest with the owner
+
+- **Collect nothing.** No statistics, no tracking, no "calling home", no advertising. The app contacts the servers its description names, and
+  only for what the owner asked.
+- **Say what is sent where,** in the description or on a page of the app, and in the form.
+- **Keep what is private in the app's own files** (`y2_save`), and offer **Log Out**, which deletes the login.
+- **Others' work with its licence.** Pictures, fonts, sounds and libraries need one that lets you pass them on. Put its text beside `manifest.json` as
+  `LICENSE-<name>`: the store takes these along, but not licence files in deeper folders.
+
+## 5. Clean code
 
 A person reads every line before an app is accepted. Code that is easy to read gets in sooner.
 
@@ -58,6 +94,8 @@ A person reads every line before an app is accepted. Code that is easy to read g
 - **Don't trust what comes from outside.** A server's answer can be too long, empty or wrong. Check sizes and ids before they
   become part of a path or an address, use `snprintf`, and look at what every call returns.
 - **No secrets in logs,** and none in the source.
+- **Every way out cleans up:** `free` what you got, end `y2_keep_awake`, close the sound, and go home on `Y2_MUST_END` from every page.
+- **Copy from the [recipes](APP-RECIPES.md):** settings, addresses, error words, long lists and downloads, tried already.
 - **Wait with `y2_wait`,** and draw only when something changed and `y2_lit` is true.
 
 ### One file for each service
@@ -82,7 +120,7 @@ A quick test: search your code for the service's name and its JSON fields. They 
 [`sdk/music-sync`](../../sdk/music-sync) goes half the way: `server.c` has the login and the requests, but `main.c` and `sync.c` still
 read Subsonic's fields. Go the whole way in an app of your own.
 
-## 5. Tried when things go wrong
+## 6. Tried when things go wrong
 
 `y2app sim` is enough for most of it:
 
@@ -93,6 +131,32 @@ read Subsonic's fields. Go the whole way in an app of your own.
 - The screen off while it works.
 
 Then once on a real player. Say in the form what you tried there.
+
+## If you use an AI tool
+
+That's fine, and many apps begin that way. **You are the author:** you have read every line, can say why it is there, and answer questions about it
+yourself. Say in the form that you used one. AI tools often invent functions the SDK doesn't have, write far more than is needed, and claim tests they
+didn't run. Give yours this at the start (as `AGENTS.md` or `CLAUDE.md` in your repository, or as the first message):
+
+```
+This is an app for Y2Linux, a music player with a 480 x 360 screen, a wheel and a few buttons. It is written in C with the SDK.
+- Read docs/developer/APP-STANDARD.md, APP-RECIPES.md and APP-GUIDE.md of https://github.com/SchulzCode/Y2Linux before you write code.
+- Use only functions that are in sdk/c/y2program.h, y2ui.h and y2json.h. If one is missing, say so; never invent one, and don't load other libraries.
+- Use the SDK's pages and the recipes before you write your own. Prefer the shortest code that is clear.
+- No address, account or key in the code. What belongs to one service is in one file.
+- One file, one job. Functions fit on a screen. Comments say why.
+- Handle every error with words the owner can act on, and Y2_MUST_END on every page.
+- After each change run `y2app check` and `y2app sim --shots pictures`, and look at the pictures. Say honestly what you did not try.
+```
+
+## After it is in the store
+
+- **You look after it.** Watch the issues of your repository. If you stop, write it in the readme, so somebody else can go on.
+- **A new version is the [form](https://github.com/SchulzCode/Y2Reborn/issues/new?template=11-app.yml) again,** from the same GitHub account, with the same `id`
+  and a new `version`. Say what changed.
+- **Old saved files must still work.** Install the old version, use it, then install the new one over it.
+- **A new permission is a big step** for the owner, who is asked again. Add one only for something they would miss.
+- **Something is unsafe?** Write at once in your app's issue. The store can take an app back until it is fixed.
 
 ## What is checked by itself
 
@@ -109,5 +173,8 @@ wrong, and none of them refuses an app. The rules are in [`sdk/app_standard.py`]
 - [ ] What belongs to one service is in one file.
 - [ ] It uses the SDK's pages and functions where they exist, and builds with `y2app build` alone.
 - [ ] Every permission is used, and I can say for what.
+- [ ] It collects nothing, and I named every server it talks to.
+- [ ] Everything by others is listed with its licence.
+- [ ] I have read every line myself, also what an AI tool wrote.
 - [ ] I tried it without Wi-Fi, with a wrong login and with a full card.
 - [ ] `y2app check` finds nothing, or I can say why its hints don't fit.

@@ -1,8 +1,16 @@
 # Developing for Y2Linux
 
-Status: 2026-12-29. **[Make an app](APP-GUIDE.md)** is the guide to the SDK, from an empty folder to the
-store. [Programs on Y2Linux](PROGRAMS.md) is the contract underneath: manifest, permissions, isolation, the session
-socket, homes. This page describes the platform's other interfaces.
+Status: 2026-12-30.
+
+| I want to | Read |
+| --- | --- |
+| Make an app | [What makes a good app](APP-STANDARD.md) before you plan it, then [Make an app](APP-GUIDE.md) |
+| Copy code that is known to work | [Recipes](APP-RECIPES.md), [the examples](APP-GUIDE.md#8-examples-to-copy-from) |
+| Bring music from a server onto the player | [Sync apps](SYNC-APPS.md) |
+| Put an app into the store | [Store rules](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/APP-STORE.md), [submit](https://schulzcode.github.io/Y2Reborn/apps/submit.html) |
+| Use another language, or make a start screen | [Programs](PROGRAMS.md), the contract underneath |
+| Change Y2Linux or Reborn | [Contributing](../../CONTRIBUTING.md), [coding standard](../CODING-STANDARD.md) |
+| Use the platform's other interfaces | This page |
 
 ## Start here
 

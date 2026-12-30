@@ -24,6 +24,10 @@ y2app sim sdk/music-sync                                                 # the a
 | `sync.c` | What is wanted, compare, remove, load | The song's fields in `want_song`; the rest can stay |
 | `server.py` | The server to try it with, with bad days | Write the like for your service: it makes testing easy |
 
+**What to do better than the example.** It speaks one kind of server, so `main.c` and `sync.c` read Subsonic's fields too. In an app of your own, let the file
+for the service turn every answer into plain structs, and keep addresses and JSON out of the pages and the sync:
+[one file for each service](APP-STANDARD.md#one-file-for-each-service). Another service is then one more file.
+
 ## What the player does for you
 
 - **One folder for your app** on each storage: `App Music/<id>`. You name files `sd/Artist/Album/01 Song.flac` or
@@ -41,11 +45,14 @@ What it doesn't do: sync in the background. An app works while it is open, also 
 
 ## What makes a good one, and what the store looks for
 
+[The standard for all apps](APP-STANDARD.md) comes first. For a sync app these matter most:
+
 1. **It is for everybody.** No address, account or key of yours in the code. The owner names the server or logs in on the
    player.
 2. **Easy to set up.** Ask for as little as possible: writing with the wheel is slow. Take `192.168.1.20` and find out the
    rest. **Try the login at once**, and say what is wrong in words the owner can act on.
-3. **Keep no password.** Save the token the server gives you. If a service only has passwords, say so on the page.
+3. **Keep no password.** Save the token the server gives you. If a service only has passwords, say so on the page. If it can approve a
+   device with a short code (Jellyfin's Quick Connect, for example), use that: nobody has to write a password with the wheel.
 4. **The owner chooses where to save** (`y2_choose_storage`), with the free space in view, and can change it later.
 5. **Ask before you delete**, with how many and how much. Cancel is the first answer. Delete nothing when a list of the
    server did not come whole: an error must never look like an empty list.
