@@ -12,8 +12,10 @@ You can install games and tools from the app store or use the included SDK to wr
 **[Installation guide](docs/INSTALL.md)** · **[Known issues](#known-issues)** ·
 **[Explore Reborn](https://schulzcode.github.io/Y2Reborn/)** · **[Make an app](#make-an-app)**
 
-**[1.0 Beta 10.2.1](docs/validation/Y2-LINUX-1.0-BETA-10.2.1.md)** (30 December 2026) fixes problems you
-reported: deleting songs from the SD card, slow long audiobooks, skins, and the picture when the screen turns on.
+**[1.0 Beta 10.2.2](docs/validation/Y2-LINUX-1.0-BETA-10.2.2.md)** (30 December 2026) has clearer texts everywhere on
+the player.
+
+[Beta 10.2.1](docs/validation/Y2-LINUX-1.0-BETA-10.2.1.md) fixed problems you reported: deleting songs from the SD card, slow long audiobooks, skins, and the picture when the screen turns on.
 
 [Beta 10.2](docs/validation/Y2-LINUX-1.0-BETA-10.2.md) brought a newer Linux and up-to-date libraries.
 
@@ -228,17 +230,17 @@ See the [developer guide](docs/developer/README.md) for system interfaces and th
 [coding standard](docs/CODING-STANDARD.md) and check that `tools/development/platform-gate.sh` prints
 `GATE OK` before committing.
 
-| Component | 1.0 Beta 10.2.1 (Baseline 357) |
+| Component | 1.0 Beta 10.2.2 (Baseline 358) |
 | --- | --- |
-| Tag in both repositories | `baseline-357` (previously `baseline-354`) |
-| Release and kernel | `1.0.0-beta.10.2.1` and `6.18.71-y2linux-1.0.0-beta.10.2.1` (Linux 6.18 LTS) |
-| Root filesystem | `2026.08-platform-v1.379` (Buildroot 2026.08.3) |
+| Tag in both repositories | `baseline-358` (previously `baseline-357`) |
+| Release and kernel | `1.0.0-beta.10.2.2` and `6.18.71-y2linux-1.0.0-beta.10.2.2` (Linux 6.18 LTS) |
+| Root filesystem | `2026.08-platform-v1.380` (Buildroot 2026.08.3) |
 | Platform | `y2-platform` (Rust 1.99) provides power, wireless, storage, USB, update, app and reporting services. No Python runtime on the Y2. |
 | Program interface | 3, with support for interface 2 apps |
-| Player | Y2Reborn 1.0.0-beta.10.2.1 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
+| Player | Y2Reborn 1.0.0-beta.10.2.2 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
 | Bluetooth audio | SBC, AAC (fdk-aac-free) and LDAC |
 | Toolchain and libraries | GCC 15.3, glibc 2.44, Mesa 26.2.8, FFmpeg 9.0.3, BlueZ 5.88, OpenSSL 4.0.4 |
-| Image sources | Y2Linux `1b272711` and Y2Reborn `60af310e` ([Beta 10.2.1 report](docs/validation/Y2-LINUX-1.0-BETA-10.2.1.md)) |
+| Image sources | Y2Linux `8b0b579e` and Y2Reborn `a4a3d24e` ([Beta 10.2.2 report](docs/validation/Y2-LINUX-1.0-BETA-10.2.2.md)) |
 
 | Path | Contents |
 | --- | --- |
