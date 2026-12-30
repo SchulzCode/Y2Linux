@@ -134,6 +134,16 @@ jobs:
           node --test tools/skins/tests/*.mjs
           /usr/bin/python3 tools/skins/tests/e2e.py
 
+      # The app store (Y2Reborn docs/APP-STORE.md): its tools and the published store.
+      - name: App store
+        working-directory: Y2Reborn
+        run: |
+          [ -d tools/apps ] || exit 0
+          sudo apt-get install -y -qq --no-install-recommends gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf bubblewrap
+          sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
+          /usr/bin/python3 -m unittest tools/apps/tests/test_apps.py
+          node --test tools/apps/tests/*.mjs
+
       # Keep the dependencies only: the workspace's own crates change with every pull request.
       - name: Prune build cache
         if: env.SAVES_CACHE == 'true' && steps.target-cache.outputs.cache-hit != 'true'
@@ -198,6 +208,8 @@ jobs:
       # the /data record compatibility and Reborn's contract test; prints GATE OK or GATE FAIL <stage>.
       - name: Platform gate
         working-directory: Y2Linux
+        env:
+          Y2_GATE_REBORN: contract   # the other job does the rest of Y2Reborn, with FFmpeg
         run: tools/development/platform-gate.sh
       # The gate prints only "GATE FAIL Reborn contract" when that last stage fails; this shows why.
       - name: Reborn contract test, in full

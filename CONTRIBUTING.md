@@ -45,7 +45,8 @@ The full list, and why, is the [feature baseline](docs/FEATURE-BASELINE.md). Ide
 
 ## What a pull request needs
 
-- **Passes CI** (formatting, clippy without a warning, the tests, and the platform gate: `tools/development/platform-gate.sh` prints `GATE OK`).
+- **Passes CI** (formatting, clippy without a warning, the tests, and the platform gate: `tools/development/platform-gate.sh` prints `GATE OK`;
+  for the SDK, tools and documentation `tools/development/tool-tests.py` prints `TOOLS OK`).
 - Follows the [coding standard](docs/CODING-STANDARD.md); a new setting follows Reborn's
   [settings map](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/ui/REBORN-SETTINGS-MAP.md).
 - **Tested on a Y2** for anything that touches the hardware, sound, power, radios or storage: which build, what you

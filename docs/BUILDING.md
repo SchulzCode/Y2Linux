@@ -200,7 +200,11 @@ python3 tools/production/release.py build --label 73               # ≈2 min
 # write the report and docs, commit them (only docs/ and readme.md may change after the build)
 python3 tools/production/release.py publish --label 73 --title "Y2Linux 1.0 Beta 7.10" \
     --notes notes.md --yes
+python3 tools/production/release-replies.py draft docs/validation/Y2-LINUX-1.0-BETA-7.10.md   # replies to the reporters
 ```
+
+Before `publish`, run [the standard test on a player](../tests/README.md) and put its table into the report. The replies
+come from the report's "In short" table. Read and change them, then `release-replies.py post … --yes` posts them; it closes nothing.
 
 The release text follows [the release notes format](RELEASE-NOTES-TEMPLATE.md): written for listeners,
 with everything but the changes and known issues between `<!-- github-only -->` markers that

@@ -1,0 +1,62 @@
+# Once a week: are the website, both stores, the update index and the report receiver there and correctly signed, and
+# are security problems known in the libraries we build in? Each has one issue that opens and closes by itself.
+name: Weekly checks
+on:
+  schedule:
+    - cron: '41 5 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: online
+            script: tools/production/online-check.py
+            title: Something players download is missing or not signed correctly
+          - name: advisories
+            script: tools/development/advisories.py
+            title: A library we build in has a known security problem
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Y2Linux
+      - uses: actions/checkout@v4
+        with:
+          repository: SchulzCode/Y2Reborn
+          path: Y2Reborn
+          sparse-checkout: |
+            /Cargo.lock
+            /crates/reborn-store
+            /tools
+          sparse-checkout-cone-mode: false
+      - name: Packages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-cryptography
+      # 0 all well, 1 problems (printed), anything else: the check itself broke, which fails this run.
+      - name: Check
+        id: check
+        working-directory: Y2Linux
+        run: |
+          code=0
+          /usr/bin/python3 ${{ matrix.script }} >"$RUNNER_TEMP/found.md" || code=$?
+          cat "$RUNNER_TEMP/found.md"
+          [ "$code" -le 1 ] && echo "code=$code" >>"$GITHUB_OUTPUT"
+      - uses: actions/github-script@v7
+        env:
+          NAME: ${{ matrix.name }}
+          TITLE: ${{ matrix.title }}
+          CODE: ${{ steps.check.outputs.code }}
+        with:
+          script: |
+            const found = require('fs').readFileSync(`${process.env.RUNNER_TEMP}/found.md`, 'utf8').trim();
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            console.log(await require('./Y2Linux/.github/scripts/standing-issue.js').report({
+              github, repo: context.repo, name: `weekly ${process.env.NAME}`, title: process.env.TITLE,
+              problem: process.env.CODE === '1' ? `${found}\n\nThe weekly check found this; the issue closes by itself when it passes.` : null,
+              well: `The weekly check passes again ([run](${run})).`,
+            }));

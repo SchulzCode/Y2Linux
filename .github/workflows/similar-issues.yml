@@ -1,6 +1,6 @@
 # A new issue gets one comment: the answer, when it is a common question (known-answers.js), and
 # earlier issues that look like it (both repositories), so duplicates are noticed by the person who
-# opened it. A hint only: nothing is closed or labelled.
+# opened it, and a topic label when the title names one (issue-labels.js). Nothing is closed.
 name: Similar issues
 on:
   issues:
@@ -22,3 +22,4 @@ jobs:
           script: |
             const hint = require('./.github/scripts/similar-issues.js');
             await hint.run({ github, context });
+            await require('./.github/scripts/issue-labels.js').run({ github, context });

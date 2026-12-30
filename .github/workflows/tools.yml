@@ -1,0 +1,44 @@
+# The tests of everything around the platform: the app SDK, the issue bots, the report receiver, the release and
+# analysis tools, and the documentation's links (tools/development/tool-tests.py). A new tests/test_*.py takes part by itself.
+name: Tools
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: SDK, bots, reports, tools, documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # The documentation links into Y2Reborn, and some checks compare the two.
+      - uses: actions/checkout@v4
+        with:
+          repository: SchulzCode/Y2Reborn
+          path: Y2Reborn
+      - uses: actions/checkout@v4
+        with:
+          path: Y2Linux
+          fetch-depth: 0
+      - name: Packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential clang pkg-config \
+            gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf libc6-dev-armhf-cross libsdl2-dev libdrm-dev \
+            python3-pil python3-cryptography python3-fonttools libsodium23 bubblewrap \
+            e2fsprogs dosfstools exfatprogs mtools device-tree-compiler bc
+          # Ubuntu closes the sandbox tools need; the SDK builds inside one.
+          sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Tests
+        working-directory: Y2Linux
+        run: /usr/bin/python3 tools/development/tool-tests.py

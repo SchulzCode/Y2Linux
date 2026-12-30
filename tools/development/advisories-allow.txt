@@ -1,0 +1,2 @@
+# Advisories that do not concern the player: "<number> <why>", checked again when the library changes.
+RUSTSEC-2026-0459 Reborn links the player's own SQLite (3.55.0, fixed), not the copy in this library
