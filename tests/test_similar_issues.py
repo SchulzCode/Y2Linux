@@ -105,6 +105,8 @@ class SimilarIssues(unittest.TestCase):
         for title in ('How do I make an app?', 'SDK: a function for the clock',
                       'Let apps show selected local MP4s in Y2Reborn’s Videos library without a second copy'):
             self.assertEqual(answered(title), 'making-apps', title)
+        for title in ('How do I exit the Game Boy emulator?', 'Cartridge: change the controls', 'Emulator: no volume buttons'):
+            self.assertEqual(answered(title), 'cartridge', title)
         for title in ('German Language', 'Idea: a Language setting, starting with Czech'):
             self.assertEqual(answered(title), 'language', title)
 
@@ -117,7 +119,7 @@ class SimilarIssues(unittest.TestCase):
                       'Battery % stays high when the cable is in but nothing charges', 'Battery charging loop', 'Get super hot',
                       'Idea: battery history with drain per mode and time left', 'Playback could not start',
                       'Findings from the stock firmware: Y2 hardware Y2Linux doesn\'t use yet', 'Radio won\'t start playing',
-                      'After installing Y2Reborn, battery is too low to power on', 'An app won\'t install', 'Screen flashing in Cover Flow'):
+                      'After installing Y2Reborn, battery is too low to power on', 'An app won\'t install', 'Emulator for GBA games', 'Cartridge crashes when I press start', 'Screen flashing in Cover Flow'):
             self.assertIsNone(answered(title), title)
         # The form's own words are not the author's, and a Mac as the computer used says nothing about the subject.
         self.assertIsNone(answered('USB port is broken', '### Computer\n\nMacBook, macOS 26'))
@@ -170,7 +172,7 @@ class SimilarIssues(unittest.TestCase):
 
     def test_the_pages_the_answers_link_to_exist(self):
         text = ANSWERS.read_text()
-        for page in ('STORAGE.md', 'WIFI-SHARE.md', 'APPS.md', 'developer/APP-STANDARD.md', 'developer/APP-GUIDE.md',
+        for page in ('STORAGE.md', 'WIFI-SHARE.md', 'APPS.md', 'CARTRIDGE.md', 'developer/APP-STANDARD.md', 'developer/APP-GUIDE.md',
                      'developer/SYNC-APPS.md', 'BATTERY.md', 'INSTALL.md', 'ERROR-REPORTS.md', 'RECOVERY-AND-UPDATES.md'):
             self.assertIn(page, text)
             self.assertTrue((ROOT / 'docs' / page).is_file())

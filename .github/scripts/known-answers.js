@@ -144,6 +144,32 @@ const ANSWERS = [
     ],
   },
   {
+    id: 'cartridge',
+    fits: (title) => /\b(cartridge|emulator|game ?boy)\b/.test(title)
+      && /\b(controls?|buttons?|keys?|d-?pad|exit|leave|quit|close|get out|go back|menu|start|select|volume|remap\w*|how)\b/.test(title)
+      && !/\b(crash\w*|install\w*|sd card|make|making|build|building|sdk)\b/.test(title),
+    text: [
+      '**The controls of Cartridge (Game Boy games)**',
+      '',
+      '| On the player | In the game |',
+      '| --- | --- |',
+      "| Press the wheel's edges (don't turn it) | Up, right, down, left |",
+      '| Centre button | A |',
+      '| Volume + | B |',
+      '| Volume –, short press | Start |',
+      '| Volume –, held | Select |',
+      "| **Power, held for 1 second** | **Menu:** volume, speed, save state, and the way out |",
+      '',
+      "- **Leaving:** hold Power for one second and choose **Library**; hold Power again and you are back in Reborn. Holding Back doesn't leave Cartridge, "
+        + 'because Back is Up in the game.',
+      '- **Trying the buttons:** hold Power, then choose **Controls**. Each button shows what it does.',
+      '- **Why so?** It is hard to put the controls of a Game Boy on this player: a game needs eight buttons, often several at once, and the Y2 has seven to '
+        + 'give, because Power stays free for the menu. So Volume – does two jobs.',
+      '',
+      `This is Cartridge 2, which needs Beta 10.3 or newer. More: [Cartridge guide](${DOCS}/CARTRIDGE.md).`,
+    ],
+  },
+  {
     id: 'making-apps',
     fits: (title) => !/\b(disappear\w*|crash\w*|errors?|stuck|won't|doesn't)\b/.test(title)
       && (/\b(y2app|sdk)\b/.test(title)
