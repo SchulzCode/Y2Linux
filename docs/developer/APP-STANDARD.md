@@ -94,6 +94,13 @@ read Subsonic's fields. Go the whole way in an app of your own.
 
 Then once on a real player. Say in the form what you tried there.
 
+## What is checked by itself
+
+`y2app check` looks through your source for the points above that a program can see: addresses in the code, an id that names one
+service, permissions nobody uses, a service's fields in several files, libraries loaded past the SDK, very long functions.
+The store runs the same check and writes the hints into your issue and for the person who reads your code. They are hints: a search can be
+wrong, and none of them refuses an app. The rules are in [`sdk/app_standard.py`](../../sdk/app_standard.py).
+
 ## Before you submit
 
 - [ ] A stranger can set it up on the player alone, with their own server or account.
@@ -103,4 +110,4 @@ Then once on a real player. Say in the form what you tried there.
 - [ ] It uses the SDK's pages and functions where they exist, and builds with `y2app build` alone.
 - [ ] Every permission is used, and I can say for what.
 - [ ] I tried it without Wi-Fi, with a wrong login and with a full card.
-- [ ] `y2app check` finds nothing.
+- [ ] `y2app check` finds nothing, or I can say why its hints don't fit.

@@ -13,6 +13,7 @@ Y2Linux is in public beta. The [readme](../readme.md) names the current version;
 | Change what the buttons do | [Buttons](BUTTONS.md) |
 | Add apps, or start something other than Reborn | [Apps](APPS.md) |
 | Update, or undo an update | [Recovery and updates](RECOVERY-AND-UPDATES.md) |
+| Make the battery last, or find out why it drains | [Battery](BATTERY.md) |
 | Report a problem | [Error reports](ERROR-REPORTS.md) |
 
 ## Know where it stands

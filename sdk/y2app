@@ -28,6 +28,9 @@ import zlib
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parent
+sys.path.insert(0, str(SDK))
+import app_standard  # noqa: E402
+
 API = 3
 PERMISSIONS = {"sound": "play sound", "network": "use the internet", "files": "read Internal Storage and the SD card",
                "vibration": "vibrate", "music": "add music to its own folder, and remove it there",
@@ -253,6 +256,17 @@ def build(app: Path) -> Path:
     return out
 
 
+def standard_hints(app: Path) -> list[str]:
+    """What "What makes a good app" would have somebody look at again in the source."""
+    files = {}
+    for path in sorted(app.rglob("*")):
+        name = path.relative_to(app)
+        if name.parts[0] not in ("build", "tests", "test") and not any(part.startswith(".") for part in name.parts) \
+                and path.suffix in app_standard.CODE and path.is_file():
+            files[name.as_posix()] = path.read_bytes()
+    return app_standard.hints(read_manifest(app), files)
+
+
 # ---- Packages ----
 
 def tar_gz(files: dict[str, bytes]) -> bytes:
@@ -409,6 +423,9 @@ def main() -> int:
                 (place / name).write_bytes(data)
             print(f"Copied to {place}. On the player: Home, Apps, {manifest['name']}, Install.")
         else:
+            if args.command == "check" and (found := standard_hints(app)):
+                print("\nTo look at again (docs/developer/APP-STANDARD.md); these are hints and may be wrong:")
+                print("\n".join(f"- {hint}" for hint in found) + "\n")
             print(out)
     except Problem as problem:
         print(problem, file=sys.stderr)

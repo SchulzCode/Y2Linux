@@ -229,5 +229,9 @@ It does not restore the old FAT format of the player's storage (the stock packag
 for it, and stock Android cannot read Internal Storage): **copy your music to a computer first**;
 stock Android then has to format that storage ([Storage](STORAGE.md#going-back-to-stock)).
 
-**This full restore has not yet been tested by the project.** The partitions it writes are the
-same ones the install wrote, and the bootloaders are never changed.
+The [Innioasis Updater](https://innioasis.app/guides/reborn-y2linux-y2.html) can do it too: choose **Y2**, then **Original Software**.
+
+**The project has not tested this full restore itself.** Owners have gone back to 3.2.0 and 3.2.8 with the Innioasis Updater, and
+installed Y2Linux again afterwards ([Y2Linux #187](https://github.com/SchulzCode/Y2Linux/issues/187),
+[Y2Reborn #153](https://github.com/SchulzCode/Y2Reborn/issues/153), [#307](https://github.com/SchulzCode/Y2Reborn/issues/307)). The
+partitions it writes are the same ones the install wrote, and the bootloaders are never changed.

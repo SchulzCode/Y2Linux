@@ -31,6 +31,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | [Headphone output: level, equalizer profiles, DAC filter and measurement](HEADPHONE-OUTPUT.md) | Levels, profiles, filters, safe volume |
 | [Last.fm scrobbling](LASTFM.md) | Scrobbling |
 | [Apps: other programs on your player](APPS.md) | Installing apps, permissions, start screens |
+| [Battery: what is normal, and what to do about drain](BATTERY.md) | Normal use, fixed causes, testing and reporting drain |
 | [Error reports](ERROR-REPORTS.md) | What a report holds and how to send one |
 | [Recovery and updates: how the Y2 updates itself](RECOVERY-AND-UPDATES.md) | Updates, going back, the recovery image |
 
