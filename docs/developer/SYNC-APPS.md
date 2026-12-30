@@ -4,7 +4,7 @@ Status: **since Beta 10.1** (`"api": 3`). Tested on one player. Music Sync is an
 
 An app can bring music from a server or service onto the player. Reborn needs no change for it: the app loads the files,
 and when it is left they are in the library like any others. This page is for people who want to make such an app. Read
-[Make an app](APP-GUIDE.md) first.
+[Make an app](APP-GUIDE.md) and [What makes a good app](APP-STANDARD.md) first.
 
 ## Start from the example
 

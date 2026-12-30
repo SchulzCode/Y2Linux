@@ -1,5 +1,7 @@
 # Coding standard: Y2Linux platform and Y2Reborn
 
+Making an app? Its standard is [What makes a good app](developer/APP-STANDARD.md).
+
 Production code only. This is how the platform (`platform/crates`) and Reborn (`../Y2Reborn`) are written since
 Beta 9.1; every rule below is already true of the code, and the gate keeps it so. New code meets it from its first
 commit; old code that does not is listed in the ratchet's baseline and only ever gets better.

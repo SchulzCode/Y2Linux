@@ -28,7 +28,7 @@ Y2Linux is in public beta. The [readme](../readme.md) names the current version;
 
 | Topic | Page |
 | --- | --- |
-| Make an app | [App guide](developer/APP-GUIDE.md), [program interface](developer/PROGRAMS.md), [sync apps](developer/SYNC-APPS.md) |
+| Make an app | [App guide](developer/APP-GUIDE.md), [what makes a good app](developer/APP-STANDARD.md), [program interface](developer/PROGRAMS.md), [sync apps](developer/SYNC-APPS.md) |
 | Build the system and make a release | [Building](BUILDING.md), [release notes format](RELEASE-NOTES-TEMPLATE.md) |
 | The platform's interfaces | [Developer guide](developer/README.md), [platform API](architecture/platform-api-v1.md), [contract](../platform/CONTRACT.md) |
 | Rules for code and documentation | [Coding standard](CODING-STANDARD.md), [how the documentation is kept](KNOWLEDGE_BASE.md) |

@@ -8,6 +8,8 @@ An app is a small C or C++ program. It has the screen (480 × 360), the wheel an
 permissions also sound, the internet, the music and books on the player, and the motor. You write and try it on your
 computer; a player is only needed at the end.
 
+**Read [What makes a good app](APP-STANDARD.md) before you plan yours.** It is short, and says what gets an app into the store.
+
 ## 1. Get the tools
 
 Linux, or Windows with WSL. On Debian and Ubuntu:
@@ -221,7 +223,7 @@ Put the source into a public Git repository and fill in the
 each field and has a list to go through before. Your app is built from that source, never from a program you send. What it has to keep to, and what happens then:
 [The app store](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/APP-STORE.md).
 
-Before you submit, `y2app check` finds most of what the store would send back.
+Go through the [list](APP-STANDARD.md#before-you-submit) first. `y2app check` finds most of what the store would send back.
 
 ## What doesn't work
 
