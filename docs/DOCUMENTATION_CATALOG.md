@@ -31,6 +31,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | [Headphone output: level, equalizer profiles, DAC filter and measurement](HEADPHONE-OUTPUT.md) | Levels, profiles, filters, safe volume |
 | [Last.fm scrobbling](LASTFM.md) | Scrobbling |
 | [Apps: other programs on your player](APPS.md) | Installing apps, permissions, start screens |
+| [Cartridge: Game Boy games and their controls](CARTRIDGE.md) | Which button does what, leaving a game, why the buttons are as they are |
 | [Battery: what is normal, and what to do about drain](BATTERY.md) | Normal use, fixed causes, testing and reporting drain |
 | [Error reports](ERROR-REPORTS.md) | What a report holds and how to send one |
 | [Recovery and updates: how the Y2 updates itself](RECOVERY-AND-UPDATES.md) | Updates, going back, the recovery image |
@@ -130,6 +131,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 
 | Page | What it holds |
 | --- | --- |
+| [Y2Linux 1.0 Beta 10.3: games can use every button](validation/Y2-LINUX-1.0-BETA-10.3.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.2.2: clearer texts on the player](validation/Y2-LINUX-1.0-BETA-10.2.2.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.2.1: fixes for reported problems](validation/Y2-LINUX-1.0-BETA-10.2.1.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.2: a newer base](validation/Y2-LINUX-1.0-BETA-10.2.md) | Changes, tests and known issues |

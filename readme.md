@@ -12,8 +12,10 @@ You can install games and tools from the app store or use the included SDK to wr
 **[Installation guide](docs/INSTALL.md)** · **[Known issues](#known-issues)** ·
 **[Explore Reborn](https://schulzcode.github.io/Y2Reborn/)** · **[Make an app](#make-an-app)**
 
-**[1.0 Beta 10.2.2](docs/validation/Y2-LINUX-1.0-BETA-10.2.2.md)** (30 December 2026) has clearer texts everywhere on
-the player.
+**[1.0 Beta 10.3](docs/validation/Y2-LINUX-1.0-BETA-10.3.md)** (30 December 2026) lets games use every button of
+the player. The Game Boy app Cartridge 2 needs it: [see its controls](docs/CARTRIDGE.md).
+
+[Beta 10.2.2](docs/validation/Y2-LINUX-1.0-BETA-10.2.2.md) has clearer texts everywhere on the player.
 
 [Beta 10.2.1](docs/validation/Y2-LINUX-1.0-BETA-10.2.1.md) fixed problems you reported: deleting songs from the SD card, slow long audiobooks, skins, and the picture when the screen turns on.
 
@@ -62,7 +64,7 @@ drivers, system services and SDK. The player, website and community stores live 
 | [Y2Linux](docs/developer/README.md) | Runs Linux 6.18 with Y2 drivers. Manages power, audio, storage, wireless connections, updates and app permissions. |
 | [SDK](sdk) | Provides a C library, the `y2app` tool, a desktop simulator and examples for the screen, click wheel, buttons, sound, files, music transfers, networking and vibration. |
 | [Reborn](https://github.com/SchulzCode/Y2Reborn#what-it-does) | Starts by default. Browse music, listen to radio and audiobooks, watch videos or open the app drawer. |
-| [Apps](docs/APPS.md) | Run one at a time. Install them from the [store](https://schulzcode.github.io/Y2Reborn/apps/) or copy an app folder to Internal Storage or an SD card. |
+| [Apps](docs/APPS.md) | Run one at a time. Install them from the [store](https://schulzcode.github.io/Y2Reborn/apps/) or copy an app folder to Internal Storage or an SD card. Playing Game Boy games? See [Cartridge’s controls](docs/CARTRIDGE.md). |
 | [Skins](https://schulzcode.github.io/Y2Reborn/skins/) | Change Reborn’s colours, layouts, images and fonts. A skin contains no executable code. |
 | [Start screens](docs/APPS.md#start-with-something-other-than-reborn) | Replace Reborn at startup. Install one manually from a folder. The store accepts apps only. |
 
@@ -230,17 +232,17 @@ See the [developer guide](docs/developer/README.md) for system interfaces and th
 [coding standard](docs/CODING-STANDARD.md) and check that `tools/development/platform-gate.sh` prints
 `GATE OK` before committing.
 
-| Component | 1.0 Beta 10.2.2 (Baseline 358) |
+| Component | 1.0 Beta 10.3 (Baseline 359) |
 | --- | --- |
-| Tag in both repositories | `baseline-358` (previously `baseline-357`) |
-| Release and kernel | `1.0.0-beta.10.2.2` and `6.18.71-y2linux-1.0.0-beta.10.2.2` (Linux 6.18 LTS) |
-| Root filesystem | `2026.08-platform-v1.380` (Buildroot 2026.08.3) |
+| Tag in both repositories | `baseline-359` (previously `baseline-358`) |
+| Release and kernel | `1.0.0-beta.10.3` and `6.18.71-y2linux-1.0.0-beta.10.3` (Linux 6.18 LTS) |
+| Root filesystem | `2026.08-platform-v1.381` (Buildroot 2026.08.3) |
 | Platform | `y2-platform` (Rust 1.99) provides power, wireless, storage, USB, update, app and reporting services. No Python runtime on the Y2. |
 | Program interface | 3, with support for interface 2 apps |
-| Player | Y2Reborn 1.0.0-beta.10.2.2 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
+| Player | Y2Reborn 1.0.0-beta.10.3 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
 | Bluetooth audio | SBC, AAC (fdk-aac-free) and LDAC |
 | Toolchain and libraries | GCC 15.3, glibc 2.44, Mesa 26.2.8, FFmpeg 9.0.3, BlueZ 5.88, OpenSSL 4.0.4 |
-| Image sources | Y2Linux `8b0b579e` and Y2Reborn `a4a3d24e` ([Beta 10.2.2 report](docs/validation/Y2-LINUX-1.0-BETA-10.2.2.md)) |
+| Image sources | Y2Linux `564b7691` and Y2Reborn `344e5041` ([Beta 10.3 report](docs/validation/Y2-LINUX-1.0-BETA-10.3.md)) |
 
 | Path | Contents |
 | --- | --- |

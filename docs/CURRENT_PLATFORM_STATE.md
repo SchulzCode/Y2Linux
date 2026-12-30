@@ -1,16 +1,16 @@
 # Current Y2Linux platform state
 
-**1.0 Beta 10.2.2**, 30 December 2026. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
+**1.0 Beta 10.3**, 30 December 2026. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
 The player's side: [current Reborn state](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/CURRENT_REBORN_STATE.md).
 
 | Item | Value |
 | --- | --- |
-| Tag in both repositories | `baseline-358`, update sequence 26300 |
-| Built from | Y2Linux `8b0b579e`, Y2Reborn `a4a3d24e` |
-| Kernel | `6.18.71-y2linux-1.0.0-beta.10.2.2` |
-| Root file system | `2026.08-platform-v1.380` (Buildroot 2026.08.3) |
+| Tag in both repositories | `baseline-359`, update sequence 26400 |
+| Built from | Y2Linux `564b7691`, Y2Reborn `344e5041` |
+| Kernel | `6.18.71-y2linux-1.0.0-beta.10.3` |
+| Root file system | `2026.08-platform-v1.381` (Buildroot 2026.08.3) |
 | Program interface | 3 (interface 2 apps still run) |
-| Report | [1.0 Beta 10.2.2](validation/Y2-LINUX-1.0-BETA-10.2.2.md) |
+| Report | [1.0 Beta 10.3](validation/Y2-LINUX-1.0-BETA-10.3.md) |
 
 ## What works
 
@@ -47,7 +47,7 @@ The platform is Rust (`y2-platform`, `y2-radiod`); there is no Python on the pla
 
 ## Not tried on a player
 
-- Beta 10.2.2 with a Bluetooth headset, on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
+- Beta 10.3 with a Bluetooth headset, on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
   repair and Restore Previous System.
 - Sync apps: pulling the SD card during a sync, a full SD card, battery use of a long sync.
 - Apps: Update and Update All with a real update, more than one page of apps, sleep with an app in front.

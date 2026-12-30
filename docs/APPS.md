@@ -52,7 +52,8 @@ An app is one folder with a file named `manifest.json` in it.
   Settings > Buttons & Wheel > Buttons.
 - **Open:** Select. **Music stops while an app is open**, because one program runs at a time.
 - **Everything else about an app:** hold **Select** on it: Update, Move, About This App, Remove.
-- **Leave:** hold **Back** for about a second. Reborn comes back with the same page of apps, and with your queue and
+- **Leave:** hold **Back** for about a second. (A game may need Back itself: then hold **Power** for a second for its menu, as in
+  [Cartridge](CARTRIDGE.md).) Reborn comes back with the same page of apps, and with your queue and
   your place in the song.
 - **Update:** copy the new folder over the old one in **Apps**, then hold Select on it and choose **Update**. Apps from
   the store update there too, or all together under **Manage > Update All**. What the app saved stays.
