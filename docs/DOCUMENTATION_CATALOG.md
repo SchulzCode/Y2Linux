@@ -57,6 +57,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | [Recipes for apps](developer/APP-RECIPES.md) | Tried code for settings, servers, errors, lists and downloads |
 | [Writing a program for Y2Linux](developer/PROGRAMS.md) | Manifest, permissions, isolation, session socket, homes |
 | [Sync apps: music from a server onto the player](developer/SYNC-APPS.md) | Apps that bring music |
+| [English text on the Y2](developer/UI-WRITING.md) | How texts on the player are written |
 
 ## Architecture
 
