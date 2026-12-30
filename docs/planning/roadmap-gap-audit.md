@@ -55,7 +55,10 @@ show whether recording, speed and sleep are right; it can't show whether the mix
 | Privacy | | The history is refused in images and is in no error report |
 | Energy | | One small write when a song ends, on a worker that finishes before sleep; no new wake-up |
 
-**Open.** Taste needs weeks of real listening. Every value is a starting value.
+**Results.** Build 363 on the player: recording, Daily Mix, Start Mix, Keep Playing, Less Like This, sleep and restart work
+([report](../validation/Y2-LINUX-1.0-BETA-10.4.md)).
+
+**Open.** A source for music that is not on the player: the owner chooses. Taste needs weeks of real listening. Every value is a starting value.
 
 ## Version updates: Linux 6.18.71, Buildroot 2026.08.3 and the libraries — admission, 2026-12-29
 

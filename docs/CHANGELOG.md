@@ -9,6 +9,7 @@ against the [feature baseline](FEATURE-BASELINE.md).
 
 | Release | Date | Build | Sequence | What it brought |
 | --- | --- | --- | --- | --- |
+| [10.4](validation/Y2-LINUX-1.0-BETA-10.4.md) | 2026-12-30 | 363 | 26800 | [For You](FOR-YOU.md): mixes from your own music, made from what you play |
 | [10.3.2](validation/Y2-LINUX-1.0-BETA-10.3.2.md) | 2026-12-30 | 361 | 26600 | Fix: a computer can open empty folders over USB again, so copying a folder no longer fails on them |
 | [10.3.1](validation/Y2-LINUX-1.0-BETA-10.3.1.md) | 2026-12-30 | 360 | 26500 | The same settings pages everywhere and in every skin; Get Skins is a gallery |
 | [10.3](validation/Y2-LINUX-1.0-BETA-10.3.md) | 2026-12-30 | 359 | 26400 | Games can use every button; ready for [Cartridge 2](CARTRIDGE.md) |
