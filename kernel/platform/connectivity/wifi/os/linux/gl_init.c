@@ -2708,7 +2708,9 @@ static int initWlan(void)
     /* register set_dbg_level handler to mtk_wmt_wifi */
 
 
-    for (i=0;i<DBG_MODULE_NUM;i++) aucDebugModule[i]=0;
+    /* Y2: errors and warnings (283 places said nothing at all until 10.5), each place three
+     * lines a minute at most (os_debug.h). */
+    for (i=0;i<DBG_MODULE_NUM;i++) aucDebugModule[i]=DBG_CLASS_ERROR | DBG_CLASS_WARN;
 
     return ret;
 } /* end of initWlan() */

@@ -1,0 +1,19 @@
+--- a/include/linux/console.h
++++ b/include/linux/console.h
+@@ -185,6 +185,8 @@
+  *			printing callbacks must not be called.
+  * @CON_NBCON:		Console can operate outside of the legacy style console_lock
+  *			constraints.
++ * @CON_ALL_LEVELS:	The console gets every message, whatever the console
++ *			loglevel. For a record in memory beside a quiet UART.
+  */
+ enum cons_flags {
+ 	CON_PRINTBUFFER		= BIT(0),
+@@ -196,6 +198,7 @@
+ 	CON_EXTENDED		= BIT(6),
+ 	CON_SUSPENDED		= BIT(7),
+ 	CON_NBCON		= BIT(8),
++	CON_ALL_LEVELS		= BIT(9),
+ };
+ 
+ /**

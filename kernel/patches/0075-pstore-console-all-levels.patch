@@ -1,0 +1,16 @@
+--- a/fs/pstore/platform.c
++++ b/fs/pstore/platform.c
+@@ -420,7 +420,12 @@
+ 	 * Always initialize flags here since prior unregister_console()
+ 	 * calls may have changed settings (specifically CON_ENABLED).
+ 	 */
+-	pstore_console.flags = CON_PRINTBUFFER | CON_ENABLED | CON_ANYTIME;
++	/*
++	 * Y2: the retained console is the only witness of a reset nothing
++	 * survives, and loglevel=3 kept it empty in 162 of 214 unclean restarts.
++	 */
++	pstore_console.flags = CON_PRINTBUFFER | CON_ENABLED | CON_ANYTIME |
++			       CON_ALL_LEVELS;
+ 	register_console(&pstore_console);
+ }
+ 

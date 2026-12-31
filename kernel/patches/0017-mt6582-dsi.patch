@@ -35,7 +35,7 @@
  	const u32 reg_cmdq_off;
  	const u32 reg_vm_cmd_off;
  	const u32 reg_shadow_dbg_off;
-@@ -200,6 +207,26 @@
+@@ -200,6 +207,27 @@
  };
  
  struct mtk_dsi {
@@ -57,12 +57,13 @@
 +    /* F17 (3e55b45e): vblank count at enable and DSI restarts since then. */
 +    u64 y2_vblank_start;
 +    unsigned y2_restarts;
++    unsigned y2_enables; /* screen-ons this boot, for what y2_scanout_sample tells */
 +    void __iomem *y2_mm, *y2_mutex, *y2_ovl, *y2_rdma, *y2_color, *y2_pins, *y2_phy;
 +    void __iomem *y2_larb, *y2_smi, *y2_infra, *y2_top, *y2_spm, *y2_apmixed;
  	struct device *dev;
  	struct mipi_dsi_host host;
  	struct drm_encoder encoder;
-@@ -229,6 +256,171 @@
+@@ -229,6 +257,178 @@
  	const struct mtk_dsi_driver_data *driver_data;
  };
  
@@ -188,6 +189,12 @@
 +        dev_warn(dsi->dev, "Y2SCAN DSI interrupts were off (%08x), enabled again\n", readl(dsi->regs + DSI_INTEN));
 +        writel(Y2_DSI_INTS, dsi->regs + DSI_INTEN);
 +    }
++    /* A fifth of the kernel log was these three lines at every screen-on. The first enable of a
++     * boot and one whose frames do not come are what a report needs; a healthy one says nothing. */
++    if (!dsi->y2_samples) dsi->y2_enables++;
++    if (dsi->y2_enables > 1 && !dsi->y2_restarts && dsi->y2_vblank &&
++        drm_crtc_vblank_count(dsi->y2_crtc) - dsi->y2_vblank_start >= 2)
++        goto sampled;
 +    dev_info(dsi->dev, "Y2SCAN sample=%u vblank=%llu DSI irq=%u mode=%08x start=%08x con=%08x inten=%08x status=%08x txrx=%08x ps=%08x vactive=%u lcc=%08x ld0=%08x\n",
 +        dsi->y2_samples, (unsigned long long)(dsi->y2_vblank ? drm_crtc_vblank_count(dsi->y2_crtc) : 0), READ_ONCE(dsi->y2_irqs), readl(dsi->regs+0x14),
 +        readl(dsi->regs), readl(dsi->regs+0x10), readl(dsi->regs+8),
@@ -202,6 +209,7 @@
 +        readl(u+0x20),readl(u+0x24),readl(u+0x2c),readl(u+0x30),
 +        (readl(g+0x760)>>6)&7,readl(g+0x70)&1,readl(g+0x470)&1,readl(g+0x570)&1,
 +        readl(p),readl(p+0x50),readl(p+0x54),readl(p+0x58),readl(p+0x68));
++sampled:
 +    /* F17 (3e55b45e, ST7701S cold boot): video mode started but the DSI stayed
 +     * idle (status 0), vblank stayed at 1 and every commit waited out its
 +     * flip_done timeouts for the rest of the boot; nothing ever turned the
@@ -234,7 +242,7 @@
  static inline struct mtk_dsi *bridge_to_dsi(struct drm_bridge *b)
  {
  	return container_of(b, struct mtk_dsi, bridge);
-@@ -269,6 +461,22 @@
+@@ -269,6 +469,22 @@
  	timing->clk_hs_zero = timing->clk_hs_trail * 4;
  	timing->clk_hs_exit = 2 * timing->clk_hs_trail;
  
@@ -257,7 +265,7 @@
  	timcon0 = FIELD_PREP(LPX, timing->lpx) |
  		  FIELD_PREP(HS_PREP, timing->da_hs_prepare) |
  		  FIELD_PREP(HS_ZERO, timing->da_hs_zero) |
-@@ -291,6 +499,25 @@
+@@ -291,6 +507,25 @@
  	writel(timcon1, dsi->regs + DSI_PHY_TIMECON1);
  	writel(timcon2, dsi->regs + DSI_PHY_TIMECON2);
  	writel(timcon3, dsi->regs + DSI_PHY_TIMECON3);
@@ -283,7 +291,7 @@
  }
  
  static void mtk_dsi_enable(struct mtk_dsi *dsi)
-@@ -640,19 +867,45 @@
+@@ -640,19 +875,45 @@
  	return ret;
  }
  
@@ -329,7 +337,7 @@
  
  		mtk_dsi_mask(dsi, DSI_INTSTA, status, 0);
  		mtk_dsi_irq_data_set(dsi, status);
-@@ -680,14 +933,17 @@
+@@ -680,14 +941,17 @@
  	struct device *dev = dsi->host.dev;
  	int ret;
  	u32 bit_per_pixel;
@@ -348,7 +356,7 @@
  	}
  	bit_per_pixel = ret;
  
-@@ -700,7 +956,10 @@
+@@ -700,7 +964,10 @@
  		goto err_refcount;
  	}
  
@@ -360,7 +368,7 @@
  
  	ret = clk_prepare_enable(dsi->engine_clk);
  	if (ret < 0) {
-@@ -714,6 +973,8 @@
+@@ -714,6 +981,8 @@
  		goto err_disable_engine_clk;
  	}
  
@@ -369,7 +377,7 @@
  	mtk_dsi_enable(dsi);
  
  	if (dsi->driver_data->has_shadow_ctl)
-@@ -727,6 +988,46 @@
+@@ -727,6 +996,46 @@
  	mtk_dsi_set_vm_cmd(dsi);
  	mtk_dsi_config_vdo_timing(dsi);
  	mtk_dsi_set_interrupt_enable(dsi);
@@ -416,7 +424,7 @@
  
  	return 0;
  err_disable_engine_clk:
-@@ -764,6 +1065,7 @@
+@@ -764,6 +1073,7 @@
  
  	mtk_dsi_disable(dsi);
  
@@ -424,7 +432,7 @@
  	clk_disable_unprepare(dsi->engine_clk);
  	clk_disable_unprepare(dsi->digital_clk);
  
-@@ -787,6 +1089,23 @@
+@@ -787,6 +1097,23 @@
  	}
  }
  
@@ -448,7 +456,7 @@
  static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
  {
  	if (dsi->enabled)
-@@ -795,10 +1114,44 @@
+@@ -795,10 +1122,44 @@
  	mtk_dsi_lane_ready(dsi);
  	mtk_dsi_set_mode(dsi);
  	mtk_dsi_clk_hs_mode(dsi, 1);
@@ -493,7 +501,7 @@
  }
  
  static void mtk_output_dsi_disable(struct mtk_dsi *dsi)
-@@ -834,6 +1187,11 @@
+@@ -834,6 +1195,11 @@
  {
  	struct mtk_dsi *dsi = bridge_to_dsi(bridge);
  
@@ -505,7 +513,7 @@
  	mtk_output_dsi_disable(dsi);
  }
  
-@@ -846,6 +1204,17 @@
+@@ -846,6 +1212,17 @@
  		return;
  
  	mtk_output_dsi_enable(dsi);
@@ -523,7 +531,7 @@
  }
  
  static void mtk_dsi_bridge_atomic_pre_enable(struct drm_bridge *bridge,
-@@ -1127,12 +1496,62 @@
+@@ -1127,12 +1504,62 @@
  	u32 dsi_mode;
  	int ret, i;
  
@@ -587,7 +595,7 @@
  	}
  
  	if (MTK_DSI_HOST_IS_READ(msg->type))
-@@ -1192,6 +1611,88 @@
+@@ -1192,6 +1619,88 @@
  	.transfer = mtk_dsi_host_transfer,
  };
  
@@ -676,7 +684,7 @@
  static int mtk_dsi_probe(struct platform_device *pdev)
  {
  	struct mtk_dsi *dsi;
-@@ -1233,26 +1734,80 @@
+@@ -1233,26 +1742,80 @@
  	if (irq_num < 0)
  		return irq_num;
  
@@ -777,7 +785,7 @@
  
  	return 0;
  }
-@@ -1261,6 +1816,11 @@
+@@ -1261,6 +1824,11 @@
  {
  	struct mtk_dsi *dsi = platform_get_drvdata(pdev);
  
@@ -789,7 +797,7 @@
  	mtk_output_dsi_disable(dsi);
  	mipi_dsi_host_unregister(&dsi->host);
  }
-@@ -1275,6 +1835,11 @@
+@@ -1275,6 +1843,11 @@
  	.reg_cmdq_off = 0x180,
  	.reg_vm_cmd_off = 0x130,
  	.reg_shadow_dbg_off = 0x190
@@ -801,7 +809,7 @@
  };
  
  static const struct mtk_dsi_driver_data mt8183_dsi_driver_data = {
-@@ -1304,6 +1869,7 @@
+@@ -1304,6 +1877,7 @@
  };
  
  static const struct of_device_id mtk_dsi_of_match[] = {

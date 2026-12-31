@@ -25,6 +25,9 @@ struct y2_pins {
 	struct mtk_eint_pin epins[169];
 	struct pinctrl_pin_desc pins[169];
 	spinlock_t lock;
+	/* Pins whose inherited state and function are in the log. */
+	DECLARE_BITMAP(told, 169);
+	DECLARE_BITMAP(named, 169);
 };
 static const unsigned nav_pins[] = {6, 7, 9, 10, 54}, wheel_pins[] = {55}, pmic_pins[] = {25},
 		      lcm_pins[] = {112};
@@ -81,7 +84,10 @@ static int pin_mux(struct pinctrl_dev *pc, unsigned f, unsigned g)
 		return -EINVAL;
 	for (i = 0; i < group_counts[g]; i++) {
 		unsigned pin = group_pins[g][i];
-        if (f == 3 || f == 4 || f == 2)
+		unsigned was = (readl(p->base + 0x600 + (pin / 5) * 16) >> ((pin % 5) * 3)) & 7;
+		unsigned mode;
+
+        if (!__test_and_set_bit(pin, p->told) && (f == 3 || f == 4 || f == 2))
             dev_info(p->gpio.parent, "before pin%u mux=%u dir=%u pull=%u/%u input=%u IES=%08x\n", pin,
                 (readl(p->base + 0x600 + (pin / 5) * 16) >> ((pin % 5) * 3)) & 7,
                 !!(readl(p->base + (pin / 16) * 16) & BIT(pin % 16)),
@@ -104,9 +110,11 @@ static int pin_mux(struct pinctrl_dev *pc, unsigned f, unsigned g)
 		/* Every sleep switches the UART0 RX pad twice: not worth a line. */
 		if (f == Y2_UART0_RX || f == Y2_UART0_RX_SLEEP)
 			continue;
-		dev_info(p->gpio.parent, "pin%u mode=%u function=%s\n", pin,
-			 (readl(p->base + 0x600 + (pin / 5) * 16) >> ((pin % 5) * 3)) & 7,
-			 function_names[f]);
+		/* Selecting the same function again (every card power cycle) is no news. */
+		mode = (readl(p->base + 0x600 + (pin / 5) * 16) >> ((pin % 5) * 3)) & 7;
+		if (mode != was || !__test_and_set_bit(pin, p->named))
+			dev_info(p->gpio.parent, "pin%u mode=%u function=%s\n", pin, mode,
+				 function_names[f]);
 	}
 	return 0;
 }

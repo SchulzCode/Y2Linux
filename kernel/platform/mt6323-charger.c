@@ -424,7 +424,9 @@ static void y2_charger_poll(struct work_struct *work)
 			 c->status, c->fault, c->uv, c->input_ua, c->pets, c->source,
 			 c->charge_ua, c->die_mc, c->baton_raw, c->isense_raw, c->con4,
 			 c->cycle.hold, c->cycle.full);
-		c->report_at = ktime_get_boottime_seconds() + 60;
+		/* Every change, and one line in ten minutes: a line a minute was 9% of the log, and
+		 * the power journal has the trend. */
+		c->report_at = ktime_get_boottime_seconds() + 600;
 		power_supply_changed(c->bat);
 	}
 	/* ONLINE/USB_TYPE are events. Re-emitting unchanged values every second

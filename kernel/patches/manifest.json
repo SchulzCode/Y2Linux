@@ -118,7 +118,7 @@
       "path": "drivers/gpu/drm/mediatek/mtk_dsi.c",
       "patch": "0017-mt6582-dsi.patch",
       "base_sha256": "b825160d0b62ec196e38bcf6be841ce06c1759bb6db1f794ffd04f8adad474f8",
-      "result_sha256": "54fc05f1ccf72dce1fb71354e435ff87b9920fbb027047c3da27ebaf07179f08"
+      "result_sha256": "5ec34e552d0df4467befc02ce0a80d6a58e196744fcc23cb68cf34086b62d409"
     },
     {
       "path": "sound/soc/mediatek/Makefile",
@@ -323,6 +323,24 @@
       "patch": "0072-exfat-zero-partial-block-highmem.patch",
       "base_sha256": "31af082c4a2670daf05b0bdbd3207f97fb7a4bae0e30a8a9fe6796a6ac36f2c5",
       "result_sha256": "f612cf0cc3a73c74e794b8de1b91839176fc4097b6fa1e159b8fef9a50af709c"
+    },
+    {
+      "path": "kernel/printk/printk.c",
+      "patch": "0073-printk-console-all-levels.patch",
+      "base_sha256": "99a9d9efecbe5268abac97e0862d2fd9e6032daa796d5e1103ab3652e2ee2a2d",
+      "result_sha256": "585411c1ec03de46df646c7b9c7b5b5fa633ee18207ef4216cb6b206e0cd4c97"
+    },
+    {
+      "path": "include/linux/console.h",
+      "patch": "0074-console-all-levels-flag.patch",
+      "base_sha256": "14c47dc7249ee479a6a6cb7b2c379dddb8756e0efe8ba5c33ef78cfda1b1b0b2",
+      "result_sha256": "fa4dece892fa0d99427e3c966f1a5824a9fa94cc3c06f0dd19ec2a6a9e9e9efe"
+    },
+    {
+      "path": "fs/pstore/platform.c",
+      "patch": "0075-pstore-console-all-levels.patch",
+      "base_sha256": "94013443103299e9918bbe58fc094bf7734b7c426ddc4a5ee83e439c0c7eb1a9",
+      "result_sha256": "9ba59e3112520311e2cff83a7a4272ac3cf825abe6134f34eea2e56ec2071c73"
     }
   ]
 }

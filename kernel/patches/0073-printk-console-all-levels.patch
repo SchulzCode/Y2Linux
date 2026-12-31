@@ -1,0 +1,12 @@
+--- a/kernel/printk/printk.c
++++ b/kernel/printk/printk.c
+@@ -3083,7 +3083,8 @@
+ 
+ 	*handover = false;
+ 
+-	if (!printk_get_next_message(&pmsg, con->seq, is_extended, true))
++	if (!printk_get_next_message(&pmsg, con->seq, is_extended,
++				     !(console_srcu_read_flags(con) & CON_ALL_LEVELS)))
+ 		return false;
+ 
+ 	con->dropped += pmsg.dropped;

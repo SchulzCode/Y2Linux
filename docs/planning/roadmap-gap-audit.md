@@ -37,6 +37,30 @@ full verification boundary. Do not rehash the unchanged entire source tree or
 redo ROM/SPFT provenance without relevant cause. A documentation-only request
 never triggers a build or hardware operation to fill a missing audit datum.
 
+## Logging (kernel log kept at every level, watchdogs that only report): scope audit — 2026-12-31
+
+**Boundary:** kernel configuration and pstore change, new report triggers, a second route on the receiver. Owner
+request 2026-12-31: "do the full work of what you proposed to me so everything you found".
+
+**Evidence (origin, limits):** 1,031 error reports from 379 players and 508 issues of both repositories. Of 214
+unclean restarts 162 left no kernel text: the console's level 3 also limited what pstore kept. `reborn_failure` was
+never sent although at least 27 reports hold a failed required part. 73% of Reborn's health events said only
+`truncated`. `kernel_warning` named 44 of 51 reports with a dark display. 73 of 264 drain reports were at 10-15 mA.
+
+| Part | Now | With this change | Checked |
+| --- | --- | --- | --- |
+| Kernel text of the last start | level 3 | every level in pstore (0073-0075); the console stays at 3 | compiled for 6.18.71; NOT on a player |
+| Stuck tasks, stalled workqueues | silent | logged (`DETECT_HUNG_TASK`, `WQ_WATCHDOG`), no restart | compiled; power cost asleep NOT measured |
+| Memory, CPU and I/O pressure | off | `PSI` on, read when an incident happens | compiled; cost NOT measured |
+| Display, charger, pin and Wi-Fi driver lines | repeated | changes and errors only, rate-limited | compiled; amount NOT seen on a player |
+| Triggers | 11 | 16, kept until a report could be made | unit tests, recorded cases |
+| Receiver | `/v1/report` | also `/v1/weekly` | `node --test`; NOT deployed |
+
+**Owed before a release:** a start and a night asleep on the owner's player (drain with and without this kernel), a
+forced crash read back from pstore, one dropout incident over Bluetooth, the receiver deployed first.
+
+**Gate decision:** source work only. Not a build, flash or release authorization.
+
 ## For You before 1.0: admission, 2026-12-30
 
 **Boundary.** The feature set. Smart mixes and suggestions stood under After 1.0; the owner approved the plan with its four
