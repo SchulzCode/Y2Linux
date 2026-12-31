@@ -28,6 +28,7 @@ subsystem follows, and what each writes today. Reborn's own table:
 | `bluetooth-journal.jsonl` | `y2-radiod` | Connections, disconnects and whose side, codecs, recovery |
 | `wifi-journal.jsonl` | connectivity supervisor | Repairs, renewals, the network's answers |
 | `usb-journal.jsonl` | service daemon | USB that did not start, a responder that ended, failed copies |
+| `update-journal.jsonl` | the report job | Every state an update went through, with the reason of a failure |
 | `program-exits.jsonl` | session daemon | How the home and each app ended: reason, status or signal, memory left, OOM kills |
 | `service-*-exits.jsonl` | `platform-supervise` | How a service ended, with its last output beside it |
 

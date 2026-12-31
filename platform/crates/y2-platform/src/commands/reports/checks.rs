@@ -7,10 +7,11 @@ use super::{
     sha256_hex,
     state::{Lost, Reports, Waiting},
 };
+use crate::commands::journal;
 use crate::commands::reports::{filled, Value};
 use crate::reply::Failure;
 use regex::Regex;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 use y2p_core::lenient;
 use y2p_core::{command, root::python_strip, Root};
@@ -413,6 +414,47 @@ pub(super) struct UpdateJournal {
     pub sequence: Option<i64>,
 }
 
+/// A row of the update journal: what state.json said when it changed.
+#[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
+struct UpdateStep {
+    #[serde(deserialize_with = "lenient::text")]
+    state: Option<String>,
+    #[serde(deserialize_with = "lenient::or_none")]
+    sequence: Option<i64>,
+    #[serde(deserialize_with = "lenient::or_none")]
+    previous_sequence: Option<i64>,
+    #[serde(deserialize_with = "lenient::text")]
+    release_version: Option<String>,
+    #[serde(deserialize_with = "lenient::text")]
+    failure: Option<String>,
+    #[serde(deserialize_with = "lenient::or_none")]
+    health_boots: Option<i64>,
+}
+
+/// Keep the update's state when it is another one than at the last check: a problem that began two
+/// updates ago could not be told from one of the last.
+fn update_history(root: &Root) -> Result<(), Failure> {
+    let step: UpdateStep = read_as(json_dict(root, "/data/updates/state.json"));
+    let Some(state) = step.state.as_deref() else {
+        return Ok(());
+    };
+    let marker = format!("{}:{state}", step.sequence.unwrap_or(0));
+    let mut value = Reports::load(root);
+    if changed(&mut value, "update_history", marker)?
+        && journal::append(
+            root,
+            journal::UPDATES,
+            journal::LIMIT,
+            "update_state",
+            &step,
+        )
+    {
+        value.save(root)?;
+    }
+    Ok(())
+}
+
 /// An update that failed or was rolled back.
 fn update_failure(root: &Root, value: &mut Reports) -> Result<Fired, Failure> {
     let update: UpdateJournal = read_as(json_dict(root, "/data/updates/state.json"));
@@ -597,6 +639,7 @@ pub fn run_checks(root: &Root) -> Result<Vec<super::upload::Queued>, Failure> {
     if !Reports::load(root).enabled() {
         return Ok(Vec::new());
     }
+    update_history(root)?;
     let boot = root.boot_id().unwrap_or_default();
     let new: Vec<Waiting> = check(root)?
         .into_iter()

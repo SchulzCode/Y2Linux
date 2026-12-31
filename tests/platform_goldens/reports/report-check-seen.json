@@ -24,7 +24,30 @@
   "reports": []
  },
  "tree": {
-  "added": {},
+  "added": {
+   "/data/system/platform/.update-journal.lock": {
+    "content": [],
+    "mode": "0o600",
+    "type": "file"
+   },
+   "/data/system/platform/update-journal.jsonl": {
+    "content": {
+     "boot_id": "boot-a",
+     "event": "update_state",
+     "failure": null,
+     "health_boots": null,
+     "monotonic_s": "<volatile>",
+     "previous_sequence": null,
+     "release_version": null,
+     "schema": 1,
+     "sequence": 11000,
+     "state": "RolledBack",
+     "wall_time": "<volatile>"
+    },
+    "mode": "0o600",
+    "type": "file"
+   }
+  },
   "changed": {
    "/data/system/platform/reports.json": {
     "content": {
@@ -43,7 +66,8 @@
       "suspend_fail": "boot-a:3:1:0",
       "tainted": "boot-a:512",
       "unclean": "boot-z",
-      "update": "11000:RolledBack"
+      "update": "11000:RolledBack",
+      "update_history": "11000:RolledBack"
      },
      "uploads": {}
     },

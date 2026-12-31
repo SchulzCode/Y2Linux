@@ -65,7 +65,7 @@ pub(super) const COMMANDS: [(&str, &[&str], f64, usize); 13] = [
 ];
 
 /// Files copied whole (logs keep their newest end). Globs are bounded by `Root::glob`.
-pub(super) const FILES: [&str; 75] = [
+pub(super) const FILES: [&str; 76] = [
     "/sys/fs/pstore/*",
     "/data/logs/system.log",
     "/data/logs/system.log.0",
@@ -146,6 +146,7 @@ pub(super) const FILES: [&str; 75] = [
     "/data/reborn/logs/*.jsonl",
     "/data/reborn/logs/panic-last.json",
     "/data/reborn/diagnostics/*.tar.gz",
+    "/data/system/platform/update-journal*.jsonl",
 ];
 
 /// Never read into a report, even if a glob above ever matched them.

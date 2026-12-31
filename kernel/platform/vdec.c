@@ -268,6 +268,11 @@ static long y2_vdec_ioctl(struct file *file, unsigned int cmd, unsigned long arg
 		mutex_lock(&v->lock);
 		ret = cmd == Y2_VDEC_H264_DECODE ? y2_vdec_h264(v, p) : y2_vdec_mpeg4(v, p);
 		mutex_unlock(&v->lock);
+		/* The player goes on in software: without this line nobody knows why a film is slow. */
+		if (ret)
+			dev_warn_ratelimited(v->dev, "%s picture refused: %ld after %u pictures, %ux%u\n",
+				cmd == Y2_VDEC_H264_DECODE ? "H.264" : "MPEG-4", ret, v->pictures,
+				v->cfg.width, v->cfg.height);
 		if (!ret && copy_to_user(user, p, size)) ret = -EFAULT;
 		kfree(p);
 		return ret;

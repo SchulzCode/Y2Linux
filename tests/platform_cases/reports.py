@@ -35,7 +35,7 @@ B = '20261021T100000Z-0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b.tar.gz'
 C = '20261019T100000Z-0c0c0c0c-0c0c-4c0c-8c0c-0c0c0c0c0c0c.tar.gz'
 BAD = QUEUE + '/20261018T100000Z-bad.tar.gz'
 ENDPOINT = 'https://reports.schulzcode.dev/v1/report'
-VOLATILE = ['created_utc', 'sent_utc', 'bytes', 'next', 'next_attempt']
+VOLATILE = ['created_utc', 'sent_utc', 'bytes', 'next', 'next_attempt', 'wall_time']
 DAY = datetime.now(timezone.utc).date().isoformat()
 
 
@@ -217,12 +217,12 @@ CASES = [
     # report check / work
     ('report-check-disabled', ['report', 'check'], {}),
     ('report-check-nothing', ['report', 'check', '--topic', 'wifi'], {'files': ENABLED}),
-    ('report-check-daily-limit', ['report', 'check'], {'commands': FIRED_COMMANDS, 'files': {
+    ('report-check-daily-limit', ['report', 'check'], {'volatile': ['wall_time'], 'commands': FIRED_COMMANDS, 'files': {
         **FIRED, STATE: state(daily={DAY: 5, '2020-01-01': 2})}}),
     ('report-check-reported', ['report', 'check'], {'files': {
         **ENABLED, '/proc/sys/kernel/tainted': '1\n', STATE: state(
             daily={DAY: 1}, boot_triggers={'boot-a': ['kernel_warning'], 'boot-old': ['manual']})}}),
-    ('report-check-seen', ['report', 'check'], {'commands': FIRED_COMMANDS, 'files': {
+    ('report-check-seen', ['report', 'check'], {'volatile': ['wall_time'], 'commands': FIRED_COMMANDS, 'files': {
         **FIRED, STATE: state(seen={'pstore_crash': '|12.345678|', 'tainted': 'boot-a:512', 'unclean': 'boot-z',
                                     'reborn_failed': 'boot-a:audio', 'update': '11000:RolledBack',
                                     'suspend_fail': 'boot-a:3:1:0', 'conn_error': 'boot-a:-110', 'dark': 'boot-a',

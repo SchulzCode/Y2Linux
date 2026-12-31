@@ -12,6 +12,8 @@ pub const EXITS: &str = "/data/system/platform/program-exits.jsonl";
 pub const USB: &str = "/data/system/platform/usb-journal.jsonl";
 /// Bound of each of the two.
 pub const LIMIT: u64 = 65_536;
+/// Every state an update went through: state.json holds only the last one.
+pub const UPDATES: &str = "/data/system/platform/update-journal.jsonl";
 
 /// Append one durable row; false when /data is not ours or the row could not be written.
 pub fn append<T: Serialize>(root: &Root, name: &str, limit: u64, event: &str, fields: &T) -> bool {

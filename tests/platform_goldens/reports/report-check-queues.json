@@ -147,6 +147,11 @@
  },
  "tree": {
   "added": {
+   "/data/system/platform/.update-journal.lock": {
+    "content": [],
+    "mode": "0o600",
+    "type": "file"
+   },
    "/data/system/platform/reports/<stamp>-<uuid>.tar.gz.members.json": {
     "content": [
      {
@@ -269,6 +274,11 @@
          "bytes": "<volatile>",
          "cut": false,
          "source": "/data/system/platform/time-last.json"
+        },
+        "files/data/system/platform/update-journal.jsonl": {
+         "bytes": "<volatile>",
+         "cut": false,
+         "source": "/data/system/platform/update-journal.jsonl"
         },
         "files/data/updates/state.json": {
          "bytes": "<volatile>",
@@ -775,9 +785,46 @@
       "name": "files/data/reborn/logs/panic-last.json",
       "type": "0",
       "uname": ""
+     },
+     {
+      "data": {
+       "boot_id": "boot-a",
+       "event": "update_state",
+       "failure": null,
+       "health_boots": null,
+       "monotonic_s": "<volatile>",
+       "previous_sequence": null,
+       "release_version": null,
+       "schema": 1,
+       "sequence": 11000,
+       "state": "RolledBack",
+       "wall_time": "<volatile>"
+      },
+      "gname": "",
+      "mode": "0o600",
+      "name": "files/data/system/platform/update-journal.jsonl",
+      "type": "0",
+      "uname": ""
      }
     ],
     "mode": "0o644",
+    "type": "file"
+   },
+   "/data/system/platform/update-journal.jsonl": {
+    "content": {
+     "boot_id": "boot-a",
+     "event": "update_state",
+     "failure": null,
+     "health_boots": null,
+     "monotonic_s": "<volatile>",
+     "previous_sequence": null,
+     "release_version": null,
+     "schema": 1,
+     "sequence": 11000,
+     "state": "RolledBack",
+     "wall_time": "<volatile>"
+    },
+    "mode": "0o600",
     "type": "file"
    }
   },
@@ -824,7 +871,8 @@
       "suspend_fail": "boot-a:3:1:0",
       "tainted": "boot-a:512",
       "unclean": "boot-z",
-      "update": "11000:RolledBack"
+      "update": "11000:RolledBack",
+      "update_history": "11000:RolledBack"
      },
      "uploads": {}
     },

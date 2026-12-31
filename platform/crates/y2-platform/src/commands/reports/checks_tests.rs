@@ -590,6 +590,29 @@ fn a_start_that_ended_in_the_rescue_reports_its_code() {
 }
 
 #[test]
+fn every_state_of_an_update_is_kept_once() {
+    let fixture = setup();
+    let root = &fixture.root;
+    fixture.put("/data/.y2data-schema", "1\n");
+    fixture.put("/run/y2-data-device", "/dev/mmcblk0p7\n");
+    let mount = "30 22 179:7 / /data rw - ext4 /dev/mmcblk0p7 rw\n";
+    fixture.put("/proc/self/mountinfo", mount);
+    let step = |state: &str, sequence: i64| {
+        let step = json!({"schema": 2, "state": state, "sequence": sequence, "failure": "",
+            "release_version": "1.0.0-beta.10.3"});
+        fixture.put_json("/data/updates/state.json", &step);
+        update_history(root).unwrap();
+        update_history(root).unwrap();
+    };
+    step("Acknowledged", 26400);
+    step("RolledBack", 26500);
+    step("Acknowledged", 26600);
+    let rows = fixture.read(journal::UPDATES);
+    assert_eq!(rows.lines().count(), 3, "{rows}");
+    assert!(rows.contains("RolledBack") && rows.contains("26500"));
+}
+
+#[test]
 fn faults_that_come_back_report_once_in_a_release() {
     let fixture = setup();
     let root = &fixture.root;
