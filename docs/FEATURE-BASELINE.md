@@ -78,7 +78,7 @@ features that are in releases but tried on few players; they get Fixes, not grow
 
 **Playback**
 - FLAC, ALAC, MP3, AAC/M4A, Opus, Ogg Vorbis, WAV, AIFF, APE, WavPack.
-- Gapless, crossfade (up to 12 s), shuffle by song or album, repeat, sleep timer, lyrics (`.lrc` and tags).
+- Gapless, crossfade (up to 12 s), shuffle by song or album, repeat, sleep timer, lyrics (`.lrc`, tags and, when turned on, LRCLIB online).
 - Five-band equalizer with presets, 48 AutoEq profiles and own `ParametricEQ.txt`, one equalizer per output;
   Normalize Volume (ReplayGain), balance, three headphone levels, DAC filter.
 - Internal speaker when nothing is plugged in; the music moves to headphones when they are.
