@@ -864,6 +864,23 @@ fn the_switch_off_or_an_ext4_card_lends_nothing() {
     assert!(!usb.fixture.exists("/run/y2/sd-lent.json"));
 }
 
+/// Y2Linux #225: a player started without a cable has no controller, and its switch went back to off.
+#[test]
+fn the_switch_shows_as_set_without_a_controller() {
+    let mut usb = Usb::new();
+    let setting = "/data/system/platform/usb-sd-disk.json";
+    std::fs::remove_dir_all(usb.fixture.path("/sys/class/udc/musb")).unwrap();
+    usb.fixture.put_json(setting, &json!({"enabled": true}));
+    let on = usb.tick();
+    assert_eq!(on["reason"], "no_unique_udc");
+    assert_eq!(on["sd_disk"]["enabled"], true);
+    assert_eq!(disk(&on), ("Idle", Some("no_computer")));
+    usb.fixture.put_json(setting, &json!({"enabled": false}));
+    let off = usb.tick();
+    assert_eq!(off["sd_disk"]["enabled"], false);
+    assert_eq!(disk(&off), ("Off", None));
+}
+
 #[test]
 fn a_lend_left_by_a_previous_service_gives_the_card_back() {
     let mut usb = Usb::new();

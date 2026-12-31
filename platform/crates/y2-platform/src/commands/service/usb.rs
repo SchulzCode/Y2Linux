@@ -330,6 +330,8 @@ impl UsbService {
         mkdir_parents(&self.root.path("/run/y2"), 0o777)?;
         let udcs = self.root.glob("/sys/class/udc/*");
         if udcs.len() != 1 {
+            // Started without a cable there is no controller yet: the switch is still the owner's (#225).
+            self.show_switch(None);
             return self.record(
                 "Unavailable",
                 Some("no_unique_udc"),
@@ -341,6 +343,7 @@ impl UsbService {
         let cable = read(&udc.join("state"));
         self.sd_writable(&cable);
         if self.terminal {
+            self.show_switch(cable.as_deref());
             return self.record(
                 "Failed",
                 Some("responder_restart_budget"),

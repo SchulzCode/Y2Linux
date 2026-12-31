@@ -90,18 +90,28 @@ impl UsbService {
         Ok(())
     }
 
+    fn link(&self, cable: Option<&str>) -> Link {
+        Link {
+            hosted: cable == Some("configured"),
+            attached: cable != Some("not attached"),
+            ready: self.disk && self.bound && self.mode == Some("mtp"),
+            enabled: lend::enabled(&self.root),
+        }
+    }
+
+    /// The record of a pass that lends nothing (no controller, or the responder given up): the switch as
+    /// the owner left it, and what became of the card.
+    pub(super) fn show_switch(&mut self, cable: Option<&str>) {
+        self.disk_record = self.describe(&self.link(cable), None);
+    }
+
     /// One pass of the lend, before the views are read (a new lend takes the SD view away this pass).
     pub(super) fn lend_pass(&mut self, cable: Option<&str>) -> Result<(), Failure> {
         if !self.lend_recovered {
             self.lend_recovered = true;
             self.recover()?;
         }
-        let link = Link {
-            hosted: cable == Some("configured"),
-            attached: cable != Some("not attached"),
-            ready: self.disk && self.bound && self.mode == Some("mtp"),
-            enabled: lend::enabled(&self.root),
-        };
+        let link = self.link(cable);
         if !link.attached {
             self.kept = None;
         }
