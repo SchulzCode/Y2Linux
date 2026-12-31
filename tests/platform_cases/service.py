@@ -413,7 +413,7 @@ CASES += [
 
 # ---- service-daemon (commands/service/daemon.rs, usb.rs) --------------------------------------------------
 # duration_ns: how long the (fixture) supplicant query took.
-DAEMON = {'volatile': ['attempt', 'deadline_monotonic_s', 'duration_ns']}
+DAEMON = {'volatile': ['attempt', 'deadline_monotonic_s', 'duration_ns', 'wall_time']}
 CASES += [
     ('service-daemon-one-tick', ['service-daemon'], {**DAEMON, 'env': {'Y2_DAEMON_TICKS': '1'}}),
     ('service-daemon-three-ticks', ['service-daemon'], {**DAEMON, 'env': {'Y2_DAEMON_TICKS': '3'}}),

@@ -12,7 +12,8 @@
   "last": null,
   "queued": [],
   "schema": 1,
-  "upload": false
+  "upload": false,
+  "weekly": false
  },
  "tree": {
   "added": {},

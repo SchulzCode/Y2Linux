@@ -645,6 +645,9 @@
       "state": "queued",
       "trigger": "kernel_warning"
      },
+     "lost": {
+      "evicted": 1
+     },
      "schema": 1,
      "seen": {
       "tainted": "boot-a:1"

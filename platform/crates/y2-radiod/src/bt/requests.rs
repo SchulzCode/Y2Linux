@@ -9,13 +9,23 @@ use y2p_contract::radiod::{Ended, Radio, Reply, Request, Scan, NAME_MAX_BYTES};
 
 const SCAN_FOR: Duration = Duration::from_secs(15);
 const PAIR_DEADLINE: Duration = Duration::from_secs(70);
+/// Volume steps, in /run (the last ones only).
+const REQUESTS: &str = "/run/y2/bluetooth-requests.jsonl";
+const REQUESTS_LIMIT: u64 = 32_768;
 /// How long a pairing this player starts keeps the adapter Pairable.
 const PAIRABLE_FOR: Duration = Duration::from_secs(90);
 
 impl Controller {
     pub(super) fn request(&mut self, request: Request, client: Client) {
-        self.journal
-            .event("request", serde_json::json!({"op": operation(&request)}));
+        let row = serde_json::json!({"op": operation(&request)});
+        if matches!(request, Request::Volume { .. }) {
+            // Every step of the volume wheel: nearly half of the journal's rows, pushing out why a
+            // headset left.
+            self.journal
+                .runtime(REQUESTS, REQUESTS_LIMIT, "request", row);
+        } else {
+            self.journal.event("request", row);
+        }
         self.dirty = true;
         let reply = match request {
             Request::BluetoothPower { on, persist } => self.set_power(on, persist),

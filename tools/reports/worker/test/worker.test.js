@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import worker, {
-  handle, network, Quota, MAX_BYTES, PER_INSTALL_PER_DAY, PER_ADDRESS_PER_DAY, DAILY_REPORTS, DAILY_BYTES,
+  handle, network, week, Quota, WEEKLY_BYTES, MAX_BYTES, PER_INSTALL_PER_DAY, PER_ADDRESS_PER_DAY, DAILY_REPORTS, DAILY_BYTES,
 } from '../src/index.js';
 
 const KEY = 'test-upload-key-0123456789abcdef0123456789';
@@ -274,4 +274,22 @@ test('a failure inside the handler answers 500 without details', async () => {
   const response = await worker.fetch(report(), env);
   assert.equal(response.status, 500);
   assert.deepEqual(await response.json(), { error: 'internal' });
+});
+
+test('the weekly summary: one a player and week, small numbers only', async () => {
+  const { env, r2 } = environment();
+  const id = randomUUID();
+  const send = (body, now = NOW) => handle(report({
+    url: 'https://reports.schulzcode.dev/v1/weekly', body: Buffer.from(body), headers: { 'x-y2-install-id': id },
+  }), env, now);
+  const good = JSON.stringify({ schema: 1, energy: {} });
+  assert.equal((await send('no json')).status, 400);
+  assert.equal((await send('null')).status, 400);
+  assert.equal((await send('{"schema":2}')).status, 400);
+  assert.equal((await send(JSON.stringify({ schema: 1, x: 'x'.repeat(WEEKLY_BYTES) }))).status, 413);
+  assert.equal((await send(good)).status, 201);
+  assert.equal((await send(good, new Date('2026-10-20T12:00:00Z'))).status, 200);
+  assert.deepEqual([...r2.keys()], [`weekly/2026-10-19/${id}.json`]);
+  assert.equal((await send(good, new Date('2026-10-26T12:00:00Z'))).status, 201);
+  assert.equal(week(new Date('2026-10-25T23:00:00Z')), '2026-10-19');
 });

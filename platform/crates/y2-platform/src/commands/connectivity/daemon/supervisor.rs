@@ -63,6 +63,8 @@ pub struct Supervisor {
     pub ifindex: Option<String>,
     disabled_since: Option<f64>,
     pub renewals: u32,
+    /// How often another wlan0 took the place of the one the supplicant had.
+    replaced: u32,
     pub next_renew: f64,
     /// Read once: neither changes while the daemon runs (the helpers are on the read-only root).
     boot_id: OnceCell<Option<String>>,
@@ -82,6 +84,7 @@ impl Supervisor {
             ifindex: None,
             disabled_since: None,
             renewals: 0,
+            replaced: 0,
             next_renew: 0.0,
             boot_id: OnceCell::new(),
             binaries: OnceCell::new(),
@@ -271,14 +274,20 @@ impl Supervisor {
         if self.attached && present && index != self.ifindex {
             // F53: wlan0 went and came back between two looks (one netlink wake drained both). The
             // supplicant still had its interface for the old netdev; a stale one is never reused.
-            journal(
-                &root,
-                "wifi_interface_renewed",
-                &Renewed {
-                    reason: "new_netdev",
-                    ..Renewed::default()
-                },
-            );
+            // Every sleep and Wi-Fi switch makes one (nine of ten rows of the journal, pushing out
+            // why a connection failed): the first of the daemon's run and each 50th, with the count.
+            self.replaced += 1;
+            if self.replaced % 50 == 1 {
+                journal(
+                    &root,
+                    "wifi_interface_renewed",
+                    &Renewed {
+                        reason: "new_netdev",
+                        renewals: Some(self.replaced),
+                        ..Renewed::default()
+                    },
+                );
+            }
             self.detach();
         }
         if !present {

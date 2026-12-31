@@ -28,7 +28,7 @@ pub const FOLDER: &str = "Error Reports";
 /// Live progress of a report the owner started (Reborn's report screen reads it, like the update's
 /// /run/y2/update-progress.json); removed when the run ends.
 pub const PROGRESS: &str = "/run/y2/report-progress.json";
-pub const TRIGGERS: [&str; 11] = [
+pub const TRIGGERS: [&str; 16] = [
     "manual",
     "kernel_crash",
     "kernel_warning",
@@ -40,7 +40,24 @@ pub const TRIGGERS: [&str; 11] = [
     "radio_failure",
     "display_failure",
     "storage_error",
+    "program_failure",
+    "start_failure",
+    "audio_dropout",
+    "bluetooth_failure",
+    "wifi_failure",
 ];
+
+/// The nearest trigger a receiver from before 10.5 knows: it refuses a report under a name it does not
+/// have, so a player may be ahead of it.
+pub fn older_trigger(trigger: &str) -> Option<&'static str> {
+    Some(match trigger {
+        "program_failure" => "reborn_crash",
+        "start_failure" => "unclean_restart",
+        "audio_dropout" => "reborn_failure",
+        "bluetooth_failure" | "wifi_failure" => "radio_failure",
+        _ => return None,
+    })
+}
 /// Bound on a file without a size (a seq_file) read through for its tail.
 const READ_THROUGH_MAX: usize = 16 * 1024 * 1024;
 /// Line-aligned pieces of a log scrubbed in parallel.
@@ -215,6 +232,9 @@ pub struct ReportIndex {
     pub versions: Map<String, Value>,
     pub build_id: Option<String>,
     pub kernel: Option<String>,
+    /// Evidence that never left this player since opting in, by reason (`state::Lost`).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub lost: BTreeMap<String, u64>,
     pub sections: Sections,
     /// Values the scrubber replaced, by kind.
     pub scrubbed: BTreeMap<String, u64>,
@@ -384,6 +404,7 @@ pub fn build(
         versions: object_of(versions),
         build_id: root.read("/etc/y2linux/build-id"),
         kernel: root.read("/proc/sys/kernel/osrelease"),
+        lost: super::state::Reports::load(root).lost,
         sections: Sections::default(),
         scrubbed: BTreeMap::new(),
     };

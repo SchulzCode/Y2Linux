@@ -97,6 +97,9 @@
      "daily": {},
      "enabled": true,
      "install_id": "<uuid>",
+     "lost": {
+      "expired": 1
+     },
      "schema": 1,
      "seen": {},
      "uploads": {

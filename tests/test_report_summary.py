@@ -37,6 +37,28 @@ def archive(directory, files):
     return path
 
 
+class Groups(unittest.TestCase):
+    def test_equal_reports_are_one_line_with_players_and_the_newest_first(self):
+        def report(directory, number, day, detail, player):
+            folder = Path(directory, str(number))
+            folder.mkdir()
+            return archive(folder, {'report.json': json.dumps(dict(
+                REPORT, report_id='%08d-0000' % number, install_id=player, detail=detail,
+                triggers=['wifi_failure'], created_utc='2026-12-%02dT10:00:00+00:00' % day))})
+        with tempfile.TemporaryDirectory() as directory:
+            paths = [report(directory, 1, 3, '4 repairs', 'a'), report(directory, 2, 9, '7 repairs', 'b'),
+                     report(directory, 3, 12, 'no network', 'a')]
+            broken = Path(directory, 'broken.tar.gz')
+            broken.write_bytes(b'x')
+            lines, unreadable = summary.groups([*paths, broken])
+        self.assertEqual(len(lines), 2)
+        self.assertIn('no network', lines[0])
+        self.assertIn('2 reports', lines[1])
+        self.assertIn('2 players', lines[1])
+        self.assertIn('newest 00000002', lines[1])
+        self.assertEqual(len(unreadable), 1)
+
+
 class KnownFaults(unittest.TestCase):
     """The suggestion for the ledger: which known fault a report looks like."""
 

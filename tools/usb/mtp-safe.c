@@ -29,6 +29,12 @@ static struct { char *path; int fd; } roots[MAX_ROOTS] = {{NULL, -1}, {NULL, -1}
 #define SPACE_CHECK_BYTES (8ULL * 1024 * 1024)
 static const char *event_path;
 static uint64_t serial, generation;
+/* The last failed operation and how many failed: "error" is only the state of the
+ * last operation, so the next good copy (or the abort of the failed one) cleared it
+ * before anybody read it (0 in all of the newest reports). */
+static const char *failed_operation = "";
+static int failed_error;
+static unsigned long failures;
 struct y2_upload { int fd, parent; char *name; char temporary[80]; uint64_t size, written, checked; };
 
 /* Contains no filenames or credentials. Atomic, bounded activity/generation
@@ -39,16 +45,23 @@ static void event(int active, int error, int changed)
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
     if (changed) generation = (uint64_t)now.tv_sec * 1000000000 + now.tv_nsec;
-    char temporary[256], data[256];
+    char temporary[256], data[320];
     if (snprintf(temporary, sizeof temporary, "%s.%ld", event_path, (long)getpid()) >= (int)sizeof temporary) return;
     int length = snprintf(data, sizeof data,
-        "{\"schema\":1,\"pid\":%ld,\"active\":%s,\"error\":%d,\"generation\":%llu}\n",
-        (long)getpid(), active ? "true" : "false", error, (unsigned long long)generation);
+        "{\"schema\":1,\"pid\":%ld,\"active\":%s,\"error\":%d,\"generation\":%llu,"
+        "\"errors\":%lu,\"last_operation\":\"%s\",\"last_error\":%d}\n",
+        (long)getpid(), active ? "true" : "false", error, (unsigned long long)generation,
+        failures, failed_operation, failed_error);
     int fd = open(temporary, O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC, 0600);
     if (fd < 0) return;
     if (write(fd, data, length) == length) rename(temporary, event_path);
     close(fd);
     unlink(temporary);
+}
+/* A failed operation, by its own name (never a file's); errno stays. */
+static void failed(const char *operation)
+{
+    failed_error = errno; failed_operation = operation; failures++;
 }
 void y2_transfer_activity(int active, int error) { event(active, error, 0); }
 
@@ -233,6 +246,7 @@ int y2_remove(const char *path)
     if (!result) result = unlinkat(fd, name, S_ISDIR(st.st_mode) ? AT_REMOVEDIR : 0);
     if (!result) result = fsync(fd);
     if (!result) event(0, 0, 1);
+    else { failed("remove"); int error = errno; event(0, error, 0); errno = error; }
     free(name); close(fd); return result;
 }
 int y2_mkdir(const char *path, mode_t mode)
@@ -243,6 +257,7 @@ int y2_mkdir(const char *path, mode_t mode)
     int result = mkdirat(fd, name, mode);
     if (!result) result = fsync(fd);
     if (!result) event(0, 0, 1);
+    else { failed("mkdir"); int error = errno; event(0, error, 0); errno = error; }
     free(name); close(fd); return result;
 }
 int y2_rename(const char *from, const char *to)
@@ -260,6 +275,7 @@ int y2_rename(const char *from, const char *to)
     }
     if (a >= 0) close(a);
     if (b >= 0) close(b);
+    if (result) { failed("move"); int error = errno; event(0, error, 0); errno = error; }
     free(first); free(second); return result;
 }
 static int space(int fd, uint64_t size)
@@ -274,7 +290,7 @@ static int space(int fd, uint64_t size)
 struct y2_upload *y2_upload_begin(const char *path, uint64_t size)
 {
     struct y2_upload *u = calloc(1, sizeof *u);
-    if (!u) { event(0, ENOMEM, 0); return NULL; }
+    if (!u) { errno = ENOMEM; failed("create"); event(0, ENOMEM, 0); return NULL; }
     u->fd = -1; u->parent = -1; u->size = size;
     u->parent = parent(path, &u->name);
     if (u->parent < 0 || space(u->parent, size == UINT32_MAX ? 0 : size)) goto fail;
@@ -286,9 +302,9 @@ struct y2_upload *y2_upload_begin(const char *path, uint64_t size)
     event(1, 0, 0);
     return u;
 fail:
-    { int error = errno; y2_upload_abort(u); event(0, error, 0); errno = error; return NULL; }
+    { failed("create"); int error = errno; y2_upload_abort(u); event(0, error, 0); errno = error; return NULL; }
 }
-int y2_upload_write(struct y2_upload *u, const void *data, size_t length)
+static int upload_write(struct y2_upload *u, const void *data, size_t length)
 {
     if (!u) { errno = EINVAL; return -1; }
     /* The reserve is enforced at admission and then every 8 MiB; a statvfs per
@@ -310,6 +326,12 @@ int y2_upload_write(struct y2_upload *u, const void *data, size_t length)
     }
     return 0;
 }
+int y2_upload_write(struct y2_upload *u, const void *data, size_t length)
+{
+    int result = upload_write(u, data, length);
+    if (result) failed("write");
+    return result;
+}
 int y2_upload_finish(struct y2_upload *u)
 {
     int result = -1;
@@ -318,6 +340,7 @@ int y2_upload_finish(struct y2_upload *u)
         if (!result) result = fsync(u->parent);
     } else if (u && u->size != u->written) errno = EIO;
     int error = result ? errno : 0;
+    if (result) failed("finish");
     y2_upload_abort(u);
     event(0, error, !result);
     errno = error;

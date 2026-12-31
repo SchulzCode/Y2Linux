@@ -5,6 +5,18 @@ umask 077
 child=
 stop() { [ -z "$child" ] || kill -TERM "$child" 2>/dev/null || :; exit 0; }
 trap stop TERM INT
+# Why the service ended, kept past the restart: /run is empty after it, and the next start of the
+# service empties its log. One row an exit, and the last output of the newest failure; bounded.
+keep() {
+    [ "$(cat /data/.y2data-schema 2>/dev/null)" = 1 ] || return 0
+    folder=/data/logs/session; mkdir -p "$folder" || return 0
+    rows=$folder/service-$name-exits.jsonl
+    size=$(wc -c <"$rows" 2>/dev/null) || size=0
+    [ "${size:-0}" -lt 32768 ] || mv -f "$rows" "$folder/service-$name-exits.previous.jsonl"
+    printf '{"service":"%s","status":%s,"attempt":%s,"ran_s":%s,"uptime_s":%s,"boot_id":"%s"}\n' \
+        "$name" "$1" "$2" "$3" "$4" "$(cat /proc/sys/kernel/random/boot_id)" >>"$rows"
+    tail -c 16384 /run/y2/$name-last.log >"$folder/service-$name-last.log"
+}
 attempt=0
 while [ "$attempt" -lt 5 ]; do
     read start rest </proc/uptime; start=${start%%.*}
@@ -18,6 +30,7 @@ while [ "$attempt" -lt 5 ]; do
     [ $((end-start)) -lt 60 ] || attempt=0
     attempt=$((attempt+1))
     printf '{"exits":%s,"last_status":%s}\n' "$attempt" "$result" >/run/y2/$name-supervisor.json
+    keep "$result" "$attempt" $((end-start)) "$end" 2>/dev/null || :
     sleep $((attempt*2))
 done
 printf '{"state":"Failed","reason":"restart_budget_exhausted","exits":5}\n' >/run/y2/$name-supervisor.json

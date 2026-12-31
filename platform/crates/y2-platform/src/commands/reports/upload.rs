@@ -5,7 +5,7 @@
 use super::{
     build::{self, Bytes, ReportIndex},
     clock, json_dict,
-    state::{self, Reports, Retry, QUEUE},
+    state::{self, Lost, Reports, Retry, QUEUE},
     tarball,
 };
 use crate::reply::{mkdir_parents, Failure};
@@ -22,6 +22,8 @@ use y2p_core::{command, Root};
 const QUEUE_MAX: usize = 3;
 const DAILY_MAX: u64 = 5;
 pub const ENDPOINT: &str = "https://reports.schulzcode.dev/v1/report";
+/// The weekly health summary (weekly.rs).
+const WEEKLY: &str = "https://reports.schulzcode.dev/v1/weekly";
 const RETRY_S: [f64; 5] = [300.0, 900.0, 3600.0, 3.0 * 3600.0, 6.0 * 3600.0];
 const GIVE_UP_S: f64 = 3.0 * 86400.0;
 /// Never below this on battery.
@@ -31,10 +33,13 @@ const REFUSED: [i64; 6] = [400, 403, 404, 405, 411, 413];
 
 mod curl;
 use curl::post;
+pub(super) use curl::post_weekly;
+#[cfg(test)]
+pub(super) use curl::weekly_argv;
 #[cfg(test)]
 use curl::{answer, argv, headers, stream};
 
-fn wall(root: &Root) -> f64 {
+pub(super) fn wall(root: &Root) -> f64 {
     clock::Instant::now(root).timestamp()
 }
 
@@ -98,6 +103,7 @@ pub fn queue(
     for old in &all[..keep] {
         crate::reply::unlink_missing_ok(old)?;
     }
+    value.count_lost(Lost::Evicted, keep);
     let count = value.count(&day) + 1;
     value.daily.insert(day.clone(), count);
     let mut reported = value.reported(&boot).to_vec();
@@ -212,6 +218,11 @@ fn upload_blocked(root: &Root) -> Result<Option<&'static str>, Failure> {
     Ok(None)
 }
 
+/// `upload_blocked` for the weekly summary: the same rules.
+pub(super) fn blocked(root: &Root) -> Result<Option<&'static str>, Failure> {
+    upload_blocked(root)
+}
+
 /// `_queued_index(path)`: report.json of a queued report (the first member: only it is
 /// decompressed).
 fn queued_index(data: &[u8]) -> Option<ReportIndex> {
@@ -301,6 +312,33 @@ fn settle(
     }
 }
 
+/// POST one report; a receiver that does not know its trigger gets it under the nearest name it has
+/// (the report itself names the real one).
+fn send_one(
+    root: &Root,
+    data: &[u8],
+    index: &ReportIndex,
+    key: &str,
+    progress: Option<&build::Progress>,
+) -> (Option<i64>, Result<curl::ReceiverAnswer, String>) {
+    let (status, answer) = post(root, data, index, key, progress);
+    let unknown =
+        status == Some(400) && matches!(&answer, Ok(a) if a.error.as_deref() == Some("trigger"));
+    let older = index
+        .trigger
+        .as_deref()
+        .and_then(build::older_trigger)
+        .filter(|_| unknown);
+    let Some(older) = older else {
+        return (status, answer);
+    };
+    let renamed = ReportIndex {
+        trigger: Some(older.to_owned()),
+        ..index.clone()
+    };
+    post(root, data, &renamed, key, progress)
+}
+
 fn upload_queue(
     root: &Root,
     now: f64,
@@ -353,6 +391,7 @@ fn upload_queue(
         if now - made > GIVE_UP_S {
             crate::reply::unlink_missing_ok(path)?;
             retries.remove(&name);
+            value.count_lost(Lost::Expired, 1);
             settle(&mut value, &index, "dropped", |last| {
                 last.reason = Some("expired".into())
             });
@@ -363,7 +402,7 @@ fn upload_queue(
         if let Some(shown) = shown {
             shown.update(ReportPhase::Upload, 0.0, true, Bytes::of(0, data.len()));
         }
-        let (status, answer) = post(root, &data, &index, key, shown);
+        let (status, answer) = send_one(root, &data, &index, key, shown);
         match (status, answer) {
             (Some(200 | 201), answer) => {
                 connected = connected || Some(name.as_str()) == first;
@@ -379,6 +418,7 @@ fn upload_queue(
             (Some(code), answer) if REFUSED.contains(&code) => {
                 crate::reply::unlink_missing_ok(path)?;
                 retries.remove(&name);
+                value.count_lost(Lost::Refused, 1);
                 let error = answer.ok().and_then(|a| a.error).unwrap_or_default();
                 let reason = format!("refused_{code}_{error}");
                 settle(&mut value, &index, "dropped", |last| {

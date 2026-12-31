@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 use super::process::{self, Child, Launch, Start};
 use super::radiofw;
+use crate::commands::journal;
 use crate::commands::storage::{
     internal, media,
     observe::setup_status,
@@ -101,6 +102,14 @@ pub(crate) struct Activity {
     pub(crate) error: Option<i64>,
     #[serde(deserialize_with = "y2p_core::lenient::or_none")]
     generation: Option<i64>,
+    /// Failed operations of this responder; `error` is gone with the next copy that works.
+    #[serde(deserialize_with = "y2p_core::lenient::or_default")]
+    errors: i64,
+    /// The last failed one (`create`, `write`, `finish`, `move`, `copy`) and its errno.
+    #[serde(deserialize_with = "y2p_core::lenient::text")]
+    last_operation: Option<String>,
+    #[serde(deserialize_with = "y2p_core::lenient::or_none")]
+    last_error: Option<i64>,
 }
 
 impl Activity {
@@ -119,6 +128,15 @@ impl Activity {
         }
         record
     }
+}
+
+/// A failure's row in the USB journal: the state it met, never a file's name.
+#[derive(serde::Serialize)]
+struct Failed<'a> {
+    detail: Option<&'a str>,
+    cable: Option<&'a str>,
+    mode: Option<&'static str>,
+    restarts: i64,
 }
 
 /// The owner's USB mode (`usb-mode`'s record): `mtp` unless it names another.
@@ -171,6 +189,8 @@ pub struct UsbService {
     /// (test build 289: the controller had no endpoint for it and the player had no USB at all).
     disk_failed: bool,
     changes: std::collections::VecDeque<Change>,
+    /// The responder's failed operations already in the journal.
+    seen_errors: i64,
 }
 
 impl UsbService {
@@ -201,6 +221,7 @@ impl UsbService {
             disk_pending: false,
             disk_failed: false,
             changes: std::collections::VecDeque::new(),
+            seen_errors: 0,
         }
     }
 
@@ -211,6 +232,32 @@ impl UsbService {
             self.changes.pop_front();
         }
         self.changes.push_back(Change { at, event, detail });
+    }
+
+    /// Keep a failure for `changes` and for good: /run is gone with the restart that often follows.
+    fn failure(&mut self, event: &'static str, detail: Option<String>) {
+        let fields = Failed {
+            detail: detail.as_deref(),
+            cable: self.previous_cable.as_deref(),
+            mode: self.mode,
+            restarts: self.failures,
+        };
+        journal::append(&self.root, journal::USB, journal::LIMIT, event, &fields);
+        self.note(event, detail);
+    }
+
+    /// The responder's failed operations since the last pass, once each pass.
+    fn transfer_errors(&mut self, activity: &Activity) {
+        if activity.errors > self.seen_errors {
+            let detail = format!(
+                "{} errno {} ({} new)",
+                activity.last_operation.as_deref().unwrap_or("unknown"),
+                activity.last_error.unwrap_or(0),
+                activity.errors - self.seen_errors
+            );
+            self.failure("transfer_error", Some(detail));
+        }
+        self.seen_errors = activity.errors;
     }
 
     fn child_running(&mut self) -> bool {
@@ -317,7 +364,7 @@ impl UsbService {
             .and_then(|()| self.attempt(requested, &cable, &name))
         {
             Err(error) => {
-                self.note("failed", Some(error.message()));
+                self.failure("failed", Some(error.message()));
                 if std::mem::take(&mut self.disk_pending) {
                     self.disk_failed = true;
                 }
@@ -462,7 +509,8 @@ impl UsbService {
             self.reconcile(views)?;
         }
         if self.child.is_some() && !self.child_running() {
-            self.note("responder_exited", None);
+            let ending = self.child.as_ref().and_then(Child::ending);
+            self.failure("responder_exited", ending);
             self.stop()?;
             // A responder that served for a minute before dying is a new incident, not another step
             // toward the permanent-failure budget.
@@ -512,6 +560,7 @@ impl UsbService {
             self.disk_pending = false;
         }
         let activity = Activity::read(&self.root, self.child.as_ref().map(Child::pid));
+        self.transfer_errors(&activity);
         if let Some(generation) = activity.generation.filter(|g| *g > self.seen_generation) {
             self.seen_generation = generation;
             self.refresh_generation = self.root.clock().monotonic_ns();

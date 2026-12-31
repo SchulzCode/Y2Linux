@@ -12,6 +12,7 @@ use super::{
 };
 use crate::{
     commands::{
+        journal,
         power::{client, coordinator::Intent, quiet_exit},
         service::update,
     },
@@ -74,6 +75,20 @@ pub(super) struct Record<'a> {
     pub attempts: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub action: Option<&'a str>,
+}
+
+/// One bad end of a program (journal.rs `EXITS`).
+#[derive(Serialize)]
+struct Ended<'a> {
+    program: &'a str,
+    /// `exited`, `signalled`, `not_started`, `no_first_frame` or `no_space`.
+    reason: &'a str,
+    /// The exit status or the signal.
+    status: Option<i32>,
+    ran_s: f64,
+    /// Whether it was the memory: what was left, and the kernel's OOM kills since the start.
+    memory_available_kb: Option<i64>,
+    oom_kills: Option<i64>,
 }
 
 /// What follows a home that ended.
@@ -228,15 +243,29 @@ impl Session {
         let mut running = match Running::start(self, entry) {
             Ok(running) => running,
             Err(error) => {
+                self.ended(entry, "not_started", None, 0.0);
                 self.note(entry.id(), Err(error));
                 return Ok((End::Exited(ExitStatus::from_raw(127 << 8)), 0.0));
             }
         };
         let end = running.run();
         let seconds = running.seconds();
+        let mut bad = None;
         match end {
             Ok(end) => {
+                match &end {
+                    End::Exited(status) if !status.success() => {
+                        let (reason, code) = running::describe(*status);
+                        bad = Some((reason, code));
+                    }
+                    End::NoFirstFrame => bad = Some(("no_first_frame", None)),
+                    End::NoSpace => bad = Some(("no_space", None)),
+                    _ => {}
+                }
                 running.stop(&end);
+                if let Some((reason, code)) = bad {
+                    self.ended(entry, reason, code, seconds);
+                }
                 Ok((end, seconds))
             }
             Err(error) => {
@@ -244,6 +273,33 @@ impl Session {
                 Err(error)
             }
         }
+    }
+
+    /// Every bad end in the exit journal: `supervisor-last.json` holds one, and a home that ended
+    /// more than once in a boot (43 reports of 25 players) left no trace of the earlier ones.
+    fn ended(&self, entry: &Entry, reason: &str, code: Option<i32>, seconds: f64) {
+        if self.shutting_down() {
+            return;
+        }
+        let memory = |file: &str, field: &str| {
+            self.root
+                .read(file)?
+                .lines()
+                .find_map(|line| line.strip_prefix(field))?
+                .split_whitespace()
+                .next()?
+                .parse()
+                .ok()
+        };
+        let row = Ended {
+            program: entry.id(),
+            reason,
+            status: code,
+            ran_s: seconds.round(),
+            memory_available_kb: memory("/proc/meminfo", "MemAvailable:"),
+            oom_kills: memory("/proc/vmstat", "oom_kill "),
+        };
+        journal::append(&self.root, journal::EXITS, journal::LIMIT, "program", &row);
     }
 
     /// Keep how a program failed for `app list`.

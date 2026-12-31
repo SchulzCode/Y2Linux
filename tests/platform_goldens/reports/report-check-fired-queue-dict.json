@@ -37,7 +37,15 @@
      "seen": {
       "tainted": "boot-a:1"
      },
-     "uploads": {}
+     "uploads": {},
+     "waiting": [
+      {
+       "attempts": 1,
+       "boot_id": "boot-a",
+       "detail": "taint 1",
+       "trigger": "kernel_warning"
+      }
+     ]
     },
     "mode": "0o600",
     "type": "file"

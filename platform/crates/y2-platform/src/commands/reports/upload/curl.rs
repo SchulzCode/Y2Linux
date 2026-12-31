@@ -6,7 +6,7 @@
 //! screen follows the upload. Below a fixture root the call is a fixture command like any other (its
 //! argv carries the headers, so the golden cases compare them).
 // SPDX-License-Identifier: GPL-2.0-only
-use super::{build, command, Bytes, Duration, Monotonic, ReportIndex, Root, ENDPOINT};
+use super::{build, command, Bytes, Duration, Monotonic, ReportIndex, Root, ENDPOINT, WEEKLY};
 use std::io::Read;
 use std::io::Write;
 use y2p_contract::reports::ReportPhase;
@@ -83,7 +83,7 @@ pub(super) struct ReceiverAnswer {
 
 /// The curl command line: the request's headers as `--header` arguments (urllib's names, title-cased as
 /// it sends them; an empty value as curl's `Name;`), the body on stdin.
-pub(super) fn argv(headers: &[(&str, String)]) -> Vec<String> {
+pub(super) fn argv(headers: &[(&str, String)], url: &str) -> Vec<String> {
     let mut argv: Vec<String> = [
         "curl",
         "-q",
@@ -130,7 +130,7 @@ pub(super) fn argv(headers: &[(&str, String)]) -> Vec<String> {
             "-",
             "--write-out",
             "\\n%{http_code} %{exitcode} %{errormsg}",
-            ENDPOINT,
+            url,
         ]
         .iter()
         .map(|s| s.to_string()),
@@ -172,7 +172,7 @@ pub(super) fn post(
     key: &str,
     progress: Option<&build::Progress>,
 ) -> (Option<i64>, Result<ReceiverAnswer, String>) {
-    let argv = argv(&headers(data, index, key));
+    let argv = argv(&headers(data, index, key), ENDPOINT);
     let refs: Vec<&str> = argv.iter().map(String::as_str).collect();
     let outcome = if root.is_real() {
         stream(&refs, data, progress)
@@ -180,6 +180,36 @@ pub(super) fn post(
         command::run_with(root, &refs, 600.0, 65536, true)
     };
     answer(&outcome)
+}
+
+/// The weekly summary's request.
+pub(in super::super) fn weekly_argv(data: &[u8], install: &str, key: &str) -> Vec<String> {
+    let headers = [
+        ("Content-Type", "application/json".to_owned()),
+        ("User-Agent", "Y2Linux".to_owned()),
+        ("X-Y2-Upload-Key", key.to_owned()),
+        ("X-Y2-Schema", "1".to_owned()),
+        ("X-Y2-Install-Id", install.to_owned()),
+        ("Content-Length", data.len().to_string()),
+    ];
+    argv(&headers, WEEKLY)
+}
+
+/// POST the weekly summary; the receiver's status.
+pub(in super::super) fn post_weekly(
+    root: &Root,
+    data: &[u8],
+    install: &str,
+    key: &str,
+) -> Option<i64> {
+    let argv = weekly_argv(data, install, key);
+    let refs: Vec<&str> = argv.iter().map(String::as_str).collect();
+    let outcome = if root.is_real() {
+        stream(&refs, data, None)
+    } else {
+        command::run_with(root, &refs, 600.0, 65536, true)
+    };
+    answer(&outcome).0
 }
 
 /// curl on the real root, the body written to its stdin in 16 KiB pieces (`_Body`), its output

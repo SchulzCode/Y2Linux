@@ -77,7 +77,7 @@ fn earlier(root: &Root, item: &mut Value) {
 fn request(root: &Root, name: &str) -> Vec<String> {
     let data = std::fs::read(root.path(QUEUE).join(name)).unwrap();
     let index = queued_index(&data).unwrap();
-    argv(&headers(&data, &index, KEY))
+    argv(&headers(&data, &index, KEY), ENDPOINT)
 }
 
 /// curl's answer to that request: the receiver's status and body (a stored report's answer names it,
@@ -735,4 +735,39 @@ fn the_receiver_accepts_exactly_the_players_triggers_and_schema() {
         build::BUDGET / (1024 * 1024)
     )));
     assert!(source.contains(&format!("'{}'", url_path(ENDPOINT))));
+}
+
+#[test]
+fn a_receiver_without_a_new_trigger_gets_the_report_under_the_nearest_old_one() {
+    let fixture = setup();
+    let root = &fixture.root;
+    state::set_enabled(root, true).unwrap();
+    let made = queue(
+        root,
+        &["audio_dropout".to_owned()],
+        "",
+        None,
+        &build::Progress::quiet(),
+    )
+    .unwrap();
+    let name = made.name.unwrap();
+    let refused = object().with("error", Value::from("trigger"));
+    let first = http(root, &name, 400, refused);
+    let mut second = stored(root, &name);
+    for argument in &mut second.0 {
+        if argument == "X-Y2-Trigger: audio_dropout" {
+            *argument = "X-Y2-Trigger: reborn_failure".into();
+        }
+    }
+    assert_ne!(first.0, second.0);
+    let (result, curls) = send(root, vec![first, second]);
+    assert_eq!(curls.len(), 2);
+    assert_eq!(text(&uploaded(&result, 0), "outcome"), "sent");
+    assert!(queue_names(root).is_empty());
+    // Every trigger but the first eleven has such a name, and it is one of those.
+    for (n, trigger) in build::TRIGGERS.iter().enumerate() {
+        let older = build::older_trigger(trigger);
+        assert_eq!(older.is_some(), n >= 11, "{trigger}");
+        assert!(older.is_none_or(|o| build::TRIGGERS[..11].contains(&o)));
+    }
 }

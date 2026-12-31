@@ -137,6 +137,11 @@ class Fetch(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIsNone(fetch.target_for('/x', key))
 
+    def test_a_weekly_summary_has_a_folder_of_its_own(self):
+        name = 'weekly/2026-12-28/11111111-1111-4111-8111-111111111111.json'
+        self.assertEqual(fetch.target_for(Path('/r'), name), Path('/r') / name)
+        self.assertIsNone(fetch.target_for(Path('/r'), 'weekly/2026-12-28/../../x.json'))
+
     def test_flat_names_match_the_r2_dashboard_download(self):
         self.assertEqual(fetch.target_for('/x', 'reports/2026-10-19/i/r.tar.gz', flat=True),
                          Path('/x/reports_2026-10-19_i_r.tar.gz'))

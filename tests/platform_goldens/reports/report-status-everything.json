@@ -25,7 +25,8 @@
    "20261021T100000Z-0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b.tar.gz"
   ],
   "schema": 1,
-  "upload": true
+  "upload": true,
+  "weekly": false
  },
  "tree": {
   "added": {},

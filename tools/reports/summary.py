@@ -9,6 +9,8 @@ ledger row. Reads the .tar.gz in place (nothing is extracted).
 
   summary.py REPORT.tar.gz ...      the named reports
   summary.py --pending [--into DIR]  every report REVIEWED.md does not name yet
+  summary.py --groups ...            the same reports as one table: a line per fault and trigger, with how
+                                     many reports, players and releases, the newest first
 """
 # SPDX-License-Identifier: GPL-2.0-only
 import argparse
@@ -235,15 +237,56 @@ def summarize(path):
     return '\n'.join(lines)
 
 
+def group_key(path):
+    """What a report is about, for one line of the table: the known fault, else trigger and detail."""
+    texts = members(path)
+    report = json_or_empty(texts.get('report.json'))
+    look = fault_lines(report, texts)[0].partition(': ')[2]
+    triggers = ','.join(report.get('triggers') or [str(report.get('trigger'))])
+    detail = re.sub(r'\d+', '#', str(report.get('detail') or ''))[:80]
+    return (look, triggers, detail), report
+
+
+def groups(paths):
+    """One line per kind of report, newest first; and the reports that could not be read."""
+    found, unreadable = {}, []
+    for path in paths:
+        try:
+            key, report = group_key(path)
+        except (OSError, tarfile.TarError) as error:
+            unreadable.append('%s: unreadable (%s)' % (path, error))
+            continue
+        entry = found.setdefault(key, {'reports': 0, 'players': set(), 'releases': set(), 'newest': '', 'code': ''})
+        entry['reports'] += 1
+        entry['players'].add(report.get('install_id'))
+        entry['releases'].add(str(get(report, 'release', 'release_version')).partition('-beta.')[2] or '?')
+        created = str(report.get('created_utc') or '')
+        if created >= entry['newest']:
+            entry['newest'], entry['code'] = created, str(report.get('report_id'))[:8]
+    lines = []
+    for (look, triggers, detail), entry in sorted(found.items(), key=lambda item: item[1]['newest'], reverse=True):
+        lines.append('%s  %3d reports  %3d players  %-10s  %s | %s%s' % (
+            entry['newest'][:10], entry['reports'], len(entry['players']),
+            ' '.join(sorted(entry['releases'])[-3:]), look, triggers, ' | ' + detail if detail else '')
+            + '  (newest %s)' % entry['code'])
+    return lines, unreadable
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('reports', nargs='*', type=Path)
     parser.add_argument('--pending', action='store_true', help='every report %s does not name' % fetch.LEDGER)
+    parser.add_argument('--groups', action='store_true', help='one line per kind of report, newest first')
     parser.add_argument('--into', type=Path, default=Path(__file__).resolve().parents[2] / 'out/reports')
     args = parser.parse_args(argv)
     paths = list(args.reports) + (fetch.pending(args.into) if args.pending else [])
     if not paths:
         parser.error('name reports or use --pending')
+    if args.groups:
+        lines, unreadable = groups(paths)
+        print('\n'.join(lines))
+        print('\n'.join(unreadable), file=sys.stderr, end='\n' if unreadable else '')
+        return 1 if unreadable else 0
     failed, returned = 0, []
     for path in paths:
         try:

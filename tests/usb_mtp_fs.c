@@ -55,13 +55,20 @@ int main(int argc, char **argv)
     u=y2_upload_begin(other,6); assert(u); assert(!y2_upload_write(u,"abcdef",6)); sync_fault=1;
     assert(y2_upload_finish(u)<0); sync_fault=0; assert(access(other,F_OK));
     space_fault=1; assert(!y2_upload_begin(other,6)); space_fault=0;
-    fd=open(eventfile,O_RDONLY); assert(fd>=0); char eventdata[256]={0};
+    fd=open(eventfile,O_RDONLY); assert(fd>=0); char eventdata[384]={0};
     assert(read(fd,eventdata,sizeof eventdata-1)>0); close(fd);
     assert(strstr(eventdata,"\"error\":28") && strstr(eventdata,"\"active\":false"));
+    assert(strstr(eventdata,"\"last_operation\":\"create\"") && strstr(eventdata,"\"last_error\":28"));
     snprintf(path,sizeof path,"%s/one-MiB.flac",argv[1]);
     u=y2_upload_begin(path,1024*1024); assert(u); char block[65536]; memset(block,'a',sizeof block);
     for(unsigned i=0;i<16;i++) assert(!y2_upload_write(u,block,sizeof block));
     assert(!y2_upload_finish(u));
+
+    /* The next good copy clears "error"; what failed stays readable, with how often. */
+    fd=open(eventfile,O_RDONLY); assert(fd>=0); memset(eventdata,0,sizeof eventdata);
+    assert(read(fd,eventdata,sizeof eventdata-1)>0); close(fd);
+    assert(strstr(eventdata,"\"error\":0,") && strstr(eventdata,"\"last_operation\":\"create\""));
+    assert(strstr(eventdata,"\"last_error\":28") && !strstr(eventdata,"\"errors\":0,") && !strstr(eventdata,argv[1]));
 
     /* Replacing the path cannot overwrite a racing writer. */
     u=y2_upload_begin(other,6); assert(u); assert(!y2_upload_write(u,"abcdef",6));

@@ -271,7 +271,7 @@
       "content": [
         "{\"schema\":1,\"event\":\"wifi_interface_renewed\",\"wall_time\":\"<volatile>\",\"monotonic_s\":\"<volatile>\",\"boot_id\":\"boot-a\",\"reason\":\"interface_disabled\",\"renewals\":1,\"disabled_s\":31.0,\"rfkill\":{\"rfkill0\":[\"wlan\",\"0\",\"0\"],\"rfkill1\":[\"bluetooth\",\"1\",null]}}",
         "{\"schema\":1,\"event\":\"wifi_interface_renewed\",\"wall_time\":\"<volatile>\",\"monotonic_s\":\"<volatile>\",\"boot_id\":\"boot-a\",\"reason\":\"interface_disabled\",\"renewals\":2,\"disabled_s\":31.0,\"rfkill\":{\"rfkill0\":[\"wlan\",\"0\",\"0\"],\"rfkill1\":[\"bluetooth\",\"1\",null]}}",
-        "{\"schema\":1,\"event\":\"wifi_interface_renewed\",\"wall_time\":\"<volatile>\",\"monotonic_s\":\"<volatile>\",\"boot_id\":\"boot-a\",\"reason\":\"new_netdev\"}"
+        "{\"schema\":1,\"event\":\"wifi_interface_renewed\",\"wall_time\":\"<volatile>\",\"monotonic_s\":\"<volatile>\",\"boot_id\":\"boot-a\",\"reason\":\"new_netdev\",\"renewals\":1}"
       ],
       "mode": 384
     },

@@ -648,6 +648,9 @@
       "state": "queued",
       "trigger": "storage_error"
      },
+     "lost": {
+      "evicted": 1
+     },
      "schema": 1,
      "seen": {
       "storage": "boot-a:False:2"

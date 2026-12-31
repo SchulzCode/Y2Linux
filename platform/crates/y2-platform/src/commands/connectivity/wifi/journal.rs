@@ -2,8 +2,7 @@
 //! renewal, written only where /data is the platform's own verified mount.
 // SPDX-License-Identifier: GPL-2.0-only
 use serde::Serialize;
-use y2p_core::clock::wall;
-use y2p_core::{json::dumps, mounts::data_ready, power_journal::append_bounded, Root};
+use y2p_core::Root;
 
 /// Durable Wi-Fi self-heal rows (F52/F53); never a network name or address.
 pub const JOURNAL: &str = "/data/system/platform/wifi-journal.jsonl";
@@ -17,39 +16,5 @@ pub fn round1(x: f64) -> f64 {
 /// Append one durable row (bounded, rotated once); false when /data
 /// is not ours or the row could not be written.
 pub fn journal<T: Serialize>(root: &Root, event: &str, fields: &T) -> bool {
-    if !data_ready(root) {
-        return false;
-    }
-    let row = Row {
-        schema: 1,
-        event,
-        wall_time: wall(),
-        monotonic_s: root.clock().monotonic(),
-        boot_id: root.boot_id(),
-        fields,
-    };
-    let Ok(text) = dumps(&row) else {
-        return false;
-    };
-    append_bounded(
-        root,
-        JOURNAL,
-        format!("{text}\n").as_bytes(),
-        JOURNAL_LIMIT,
-        true,
-    )
-    .is_ok()
-}
-
-/// One Wi-Fi journal row: these fields first, then the event's own, in their order (the rows are
-/// read as written, never sorted).
-#[derive(Serialize)]
-struct Row<'a, T> {
-    schema: u8,
-    event: &'a str,
-    wall_time: f64,
-    monotonic_s: f64,
-    boot_id: Option<String>,
-    #[serde(flatten)]
-    fields: &'a T,
+    crate::commands::journal::append(root, JOURNAL, JOURNAL_LIMIT, event, fields)
 }

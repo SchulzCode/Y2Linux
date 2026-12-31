@@ -37,6 +37,7 @@ from pathlib import Path
 CONFIG = Path.home() / '.config/y2linux/r2-reports.json'
 PREFIX = 'reports/'
 LEDGER = 'REVIEWED.md'
+WEEKLY = re.compile(r'weekly/\d{4}-\d{2}-\d{2}/[0-9a-f-]{36}\.json')
 UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 S3 = '{http://s3.amazonaws.com/doc/2006-03-01/}'
 EMPTY_SHA256 = hashlib.sha256(b'').hexdigest()
@@ -111,10 +112,13 @@ class Bucket:
 
 
 def target_for(into, key, flat=False):
-    """reports/<day>/<install>/<report>.tar.gz below into, refusing anything else.
+    """reports/<day>/<install>/<report>.tar.gz below into, refusing anything else but a weekly summary
+    (weekly/<Monday>/<install>.json, in the folder weekly).
 
     flat: one file named like the key with '/' as '_', directly in into."""
     parts = key.split('/')
+    if WEEKLY.fullmatch(key):
+        return Path(into, *parts)
     if (len(parts) != 4 or parts[0] != 'reports' or not parts[3].endswith('.tar.gz')
             or any(p in ('', '.', '..') or p.startswith('.') for p in parts)):
         return None
@@ -175,6 +179,7 @@ def main(argv=None):
     parser.add_argument('--into', type=Path, default=Path(__file__).resolve().parents[2] / 'out/reports')
     parser.add_argument('--config', type=Path, default=CONFIG)
     parser.add_argument('--flat', action='store_true', help='reports_<day>_<install>_<report>.tar.gz in --into')
+    parser.add_argument('--weekly', action='store_true', help='the weekly summaries in place of the reports')
     parser.add_argument('--notify', action='store_true', help='desktop notification when reports arrived')
     parser.add_argument('--list', action='store_true', help='only list what is in the bucket')
     parser.add_argument('--pending', action='store_true',
@@ -187,7 +192,7 @@ def main(argv=None):
     bucket = Bucket(load_config(args.config))
     new = failed = 0
     try:
-        for key, size in bucket.keys():
+        for key, size in bucket.keys('weekly/' if args.weekly else PREFIX):
             target = target_for(args.into, key, args.flat)
             if args.list:
                 print('%9d  %s%s' % (size, key, '' if target and target.exists() else '  (new)'))

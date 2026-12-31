@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Y2Linux error report receiver (docs/design/error-reports.md, R3).
 //
-// One route: POST /v1/report. It accepts a player's scrubbed report (a gzip
+// POST /v1/weekly takes the weekly health summary (at most 4 KiB of numbers, one a player
+// and week, a daily budget of its own). The other route: POST /v1/report. It accepts a player's scrubbed report (a gzip
 // tar, at most 2 MiB), checks it and stores it in the private R2 bucket. It has
 // no read endpoint and stores no IP address.
 //
@@ -17,12 +18,14 @@ export const MAX_BYTES = 2 * 1024 * 1024;
 export const PER_INSTALL_PER_DAY = 10;
 export const PER_ADDRESS_PER_DAY = 30;
 export const DAILY_REPORTS = 100;
+export const WEEKLY_BYTES = 4096;
 export const DAILY_BYTES = 40 * 1024 * 1024;
 const SCHEMA = '1';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const TRIGGERS = new Set(['manual', 'kernel_crash', 'kernel_warning', 'unclean_restart', 'reborn_crash',
-  'reborn_failure', 'update_failure', 'sleep_failure', 'radio_failure', 'display_failure', 'storage_error']);
+  'reborn_failure', 'update_failure', 'sleep_failure', 'radio_failure', 'display_failure', 'storage_error',
+  'program_failure', 'start_failure', 'audio_dropout', 'bluetooth_failure', 'wifi_failure']);
 const RELEASE = /^[0-9A-Za-z.+-]{1,64}$/;
 
 function answer(status, body) {
@@ -119,19 +122,54 @@ export class Quota {
   }
 }
 
-async function admit(env, fields) {
-  const quota = env.QUOTA.get(env.QUOTA.idFromName('daily'));
+async function admit(env, fields, budget = 'daily') {
+  const quota = env.QUOTA.get(env.QUOTA.idFromName(budget));
   const response = await quota.fetch('https://quota/admit', { method: 'POST', body: JSON.stringify(fields) });
   return response.json();
 }
 
+// The Monday of the week a day is in, as YYYY-MM-DD: one summary a player and week.
+export function week(now) {
+  const monday = new Date(now);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return monday.toISOString().slice(0, 10);
+}
+
+async function weekly(request, env, now) {
+  const h = (name) => request.headers.get(name) ?? '';
+  const install = h('x-y2-install-id');
+  if (!UUID.test(install)) return answer(400, { error: 'id' });
+  const declared = Number(h('content-length'));
+  if (!Number.isFinite(declared) || declared <= 0) return answer(411, { error: 'length_required' });
+  if (declared > WEEKLY_BYTES) return answer(413, { error: 'too_large' });
+  const body = await readLimited(request, WEEKLY_BYTES);
+  if (body === null) return answer(413, { error: 'too_large' });
+  let summary;
+  try {
+    summary = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return answer(400, { error: 'not_json' });
+  }
+  if (summary === null || typeof summary !== 'object' || summary.schema !== 1) return answer(400, { error: 'schema' });
+  const key = `weekly/${week(now)}/${install}.json`;
+  if (await env.REPORTS.head(key)) return answer(200, { status: 'duplicate' });
+  const day = now.toISOString().slice(0, 10);
+  const address = await sha256(new TextEncoder().encode(
+    `${env.RATE_SALT ?? ''}|${day}|${network(request.headers.get('cf-connecting-ip') ?? '')}`));
+  const admitted = await admit(env, { day, install, address, bytes: body.byteLength }, 'weekly');
+  if (!admitted.ok) return answer(429, { error: admitted.error });
+  await env.REPORTS.put(key, body, { httpMetadata: { contentType: 'application/json' } });
+  return answer(201, { status: 'stored' });
+}
+
 export async function handle(request, env, now = new Date()) {
   const url = new URL(request.url);
-  if (url.pathname !== '/v1/report') return answer(404, { error: 'not_found' });
+  if (url.pathname !== '/v1/report' && url.pathname !== '/v1/weekly') return answer(404, { error: 'not_found' });
   if (request.method !== 'POST') return answer(405, { error: 'method_not_allowed' });
   const h = (name) => request.headers.get(name) ?? '';
   if (!env.UPLOAD_KEY || !same(h('x-y2-upload-key'), env.UPLOAD_KEY)) return answer(403, { error: 'forbidden' });
   if (h('x-y2-schema') !== SCHEMA) return answer(400, { error: 'schema' });
+  if (url.pathname === '/v1/weekly') return weekly(request, env, now);
   const install = h('x-y2-install-id');
   const report = h('x-y2-report-id');
   const digest = h('x-y2-sha256');

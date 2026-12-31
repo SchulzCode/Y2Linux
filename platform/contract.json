@@ -419,7 +419,9 @@
      "save",
      "check",
      "upload",
-     "work"
+     "work",
+     "weekly-on",
+     "weekly-off"
     ],
     "default": null,
     "required": true,
@@ -14104,6 +14106,142 @@
    "f_numbers": [],
    "env": [],
    "notes": "Already-queued reports keep the old install_id inside report.json and in the X-Y2-Install-Id header (header comes from the queued index). uuid4 = os.urandom (getrandom; may block before CRNG ready). Reborn timeout 10 s."
+  },
+  {
+   "group": "E",
+   "command": "report",
+   "action": "weekly-on",
+   "handler": "weekly::set (reports/weekly.rs)",
+   "arguments": [
+    {
+     "name": "action",
+     "type/choices": "weekly-on|weekly-off",
+     "default": null,
+     "notes": "the weekly summary"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "when": "success"
+    },
+    {
+     "code": 1,
+     "when": "OSError/ValueError -> report_failed"
+    },
+    {
+     "code": 2,
+     "when": "argparse"
+    }
+   ],
+   "stdout": {
+    "format": "status() shape",
+    "sort_keys": true,
+    "schema_id": "1",
+    "top_level_keys": [
+     "schema",
+     "enabled",
+     "install_id",
+     "queued",
+     "last",
+     "weekly",
+     "upload",
+     "destinations"
+    ],
+    "important_fields": {
+     "weekly": "on or off; weekly-on with reports off answers report_failed not_enabled"
+    },
+    "failure_shapes": [
+     "{\"failure\":\"report_failed\",\"reason\":<class>}"
+    ]
+   },
+   "reads": [
+    "/data/system/platform/reports.json",
+    "status reads"
+   ],
+   "writes": [
+    {
+     "path": "/data/system/platform/reports.json",
+     "how": "atomic_json durable",
+     "shape": "weekly, weekly_next"
+    }
+   ],
+   "locks": [],
+   "timeouts": [],
+   "subprocesses": [],
+   "trail_lines": [],
+   "signals": [],
+   "f_numbers": [],
+   "env": [],
+   "notes": "A yes of its own (docs/ERROR-REPORTS.md); disable takes it back. Sent by report work, once a week."
+  },
+  {
+   "group": "E",
+   "command": "report",
+   "action": "weekly-off",
+   "handler": "weekly::set (reports/weekly.rs)",
+   "arguments": [
+    {
+     "name": "action",
+     "type/choices": "weekly-on|weekly-off",
+     "default": null,
+     "notes": "the weekly summary"
+    }
+   ],
+   "exit_codes": [
+    {
+     "code": 0,
+     "when": "success"
+    },
+    {
+     "code": 1,
+     "when": "OSError/ValueError -> report_failed"
+    },
+    {
+     "code": 2,
+     "when": "argparse"
+    }
+   ],
+   "stdout": {
+    "format": "status() shape",
+    "sort_keys": true,
+    "schema_id": "1",
+    "top_level_keys": [
+     "schema",
+     "enabled",
+     "install_id",
+     "queued",
+     "last",
+     "weekly",
+     "upload",
+     "destinations"
+    ],
+    "important_fields": {
+     "weekly": "false"
+    },
+    "failure_shapes": [
+     "{\"failure\":\"report_failed\",\"reason\":<class>}"
+    ]
+   },
+   "reads": [
+    "/data/system/platform/reports.json",
+    "status reads"
+   ],
+   "writes": [
+    {
+     "path": "/data/system/platform/reports.json",
+     "how": "atomic_json durable",
+     "shape": "weekly, weekly_next"
+    }
+   ],
+   "locks": [],
+   "timeouts": [],
+   "subprocesses": [],
+   "trail_lines": [],
+   "signals": [],
+   "f_numbers": [],
+   "env": [],
+   "notes": "Nothing is sent after it."
   },
   {
    "group": "E",

@@ -62,7 +62,7 @@ pub(super) fn read_only_check(
     });
     argv.push(&card.device);
     let started = Instant::now();
-    let result = command::run_with(root, &argv, timeout, command::LIMIT, filesystem == "vfat");
+    let result = command::run_with(root, &argv, timeout, command::LIMIT, true);
     let mut check = Check {
         ok: result.ok,
         reason: result.reason.clone(),
@@ -104,6 +104,10 @@ pub(super) fn read_only_check(
         }
     } else if !result.ok {
         check.findings = Some(vec!["other".into()]);
+        // Of 28 refused cards the report said only that the check failed; its words, without a name.
+        if output.is_some() {
+            check.other = Some(fat_other_shapes(output, 5));
+        }
     }
     check
 }

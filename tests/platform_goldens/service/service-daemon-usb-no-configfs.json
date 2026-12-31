@@ -61,6 +61,26 @@
     "mode": "0o644",
     "type": "file"
    },
+   "/data/system/platform/.usb-journal.lock": {
+    "content": [],
+    "mode": "0o600",
+    "type": "file"
+   },
+   "/data/system/platform/usb-journal.jsonl": {
+    "content": {
+     "boot_id": "boot-a",
+     "cable": null,
+     "detail": "configfs_mount_failed",
+     "event": "failed",
+     "mode": null,
+     "monotonic_s": "<volatile>",
+     "restarts": 0,
+     "schema": 1,
+     "wall_time": "<volatile>"
+    },
+    "mode": "0o600",
+    "type": "file"
+   },
    "/run/y2/coexistence.json": {
     "content": {
      "bluetooth_link": {},

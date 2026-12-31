@@ -16,7 +16,8 @@
    "20261021T100000Z-<uuid>.tar.gz"
   ],
   "schema": 1,
-  "upload": false
+  "upload": false,
+  "weekly": false
  },
  "tree": {
   "added": {},

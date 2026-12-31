@@ -65,7 +65,7 @@ pub(super) const COMMANDS: [(&str, &[&str], f64, usize); 13] = [
 ];
 
 /// Files copied whole (logs keep their newest end). Globs are bounded by `Root::glob`.
-pub(super) const FILES: [&str; 71] = [
+pub(super) const FILES: [&str; 75] = [
     "/sys/fs/pstore/*",
     "/data/logs/system.log",
     "/data/logs/system.log.0",
@@ -108,8 +108,8 @@ pub(super) const FILES: [&str; 71] = [
     "/sys/devices/platform/11200000.usb/uart_switch",
     "/data/system/platform/boot.json",
     "/data/system/platform/previous-boot-evidence.json",
-    "/data/system/platform/power-journal.jsonl",
-    "/data/system/platform/sleep-diagnostics.jsonl",
+    "/data/system/platform/power-journal*.jsonl",
+    "/data/system/platform/sleep-diagnostics*.jsonl",
     "/data/system/platform/suspend-last.json",
     "/data/system/platform/product-sleep-guard.json",
     "/data/system/platform/rtc-policy.json",
@@ -123,6 +123,10 @@ pub(super) const FILES: [&str; 71] = [
     "/data/system/platform/power-profile.json",
     "/data/system/platform/wifi-journal*.jsonl",
     "/data/system/platform/bluetooth-journal*.jsonl",
+    // How programs ended, failed USB copies.
+    "/data/system/platform/program-exits*.jsonl",
+    "/data/system/platform/program-last.json",
+    "/data/system/platform/usb-journal*.jsonl",
     "/data/system/platform/retained/*.tar",
     "/data/updates/*.json",
     "/data/updates/current/manifest.json",
@@ -136,6 +140,9 @@ pub(super) const FILES: [&str; 71] = [
     "/data/network/enabled",
     "/data/network/power-save.json",
     "/data/logs/session/*",
+    // The launcher's output. An app's stays out: it may print anything, a song's name too; how it
+    // ended is in program-exits.jsonl.
+    "/data/logs/session/y2-home/startup-last.jsonl",
     "/data/reborn/logs/*.jsonl",
     "/data/reborn/logs/panic-last.json",
     "/data/reborn/diagnostics/*.tar.gz",

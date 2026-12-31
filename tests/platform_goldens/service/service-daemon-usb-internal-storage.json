@@ -100,6 +100,19 @@
  "stdout": [],
  "tree": {
   "added": {
+   "/data/system/platform/.usb-journal.lock": {
+    "content": [],
+    "mode": "0o600",
+    "type": "file"
+   },
+   "/data/system/platform/usb-journal.jsonl": {
+    "content": [
+     "{\"boot_id\": \"boot-a\", \"cable\": null, \"detail\": \"[Errno 2] No such file or directory: '/usr/sbin/umtprd'\", \"event\": \"failed\", \"mode\": null, \"monotonic_s\": \"<volatile>\", \"restarts\": 0, \"schema\": 1, \"wall_time\": \"<volatile>\"}",
+     "{\"boot_id\": \"boot-a\", \"cable\": null, \"detail\": \"[Errno 2] No such file or directory: '/usr/sbin/umtprd'\", \"event\": \"failed\", \"mode\": null, \"monotonic_s\": \"<volatile>\", \"restarts\": 1, \"schema\": 1, \"wall_time\": \"<volatile>\"}"
+    ],
+    "mode": "0o600",
+    "type": "file"
+   },
    "/dev/ffs-mtp": {
     "mode": "0o755",
     "type": "dir"

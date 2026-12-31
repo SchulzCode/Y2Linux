@@ -5,7 +5,7 @@ use super::{
     json_dict,
     pyre::{self, lazy, S},
     sha256_hex,
-    state::Reports,
+    state::{Lost, Reports, Waiting},
 };
 use crate::commands::reports::{filled, Value};
 use crate::reply::Failure;
@@ -14,6 +14,8 @@ use serde::Deserialize;
 use std::sync::OnceLock;
 use y2p_core::lenient;
 use y2p_core::{command, root::python_strip, Root};
+
+mod faults;
 
 fn crash() -> &'static Regex {
     static CELL: OnceLock<Regex> = OnceLock::new();
@@ -120,9 +122,10 @@ type Fired = Option<(String, String)>;
 /// 2026-12, phase 1b: one boot in five slept at 25-36 mA instead of 2-5 with every logged field the
 /// same; ledger F86 was the first sleep after a boot with the panel lit, 27 mA against 1.2).
 const DRAIN_RUN_HOURS: f64 = 3.0;
-const DRAIN_RUN_MA: f64 = 10.0;
+/// 73 of 264 drain reports were at 10-15 mA: the voltage curve's flat part around 3.8 V, not a drain.
+const DRAIN_RUN_MA: f64 = 15.0;
 
-/// This boot's sleep slept at a drain a good sleep never reaches: once per boot, as a
+/// This boot's sleep slept at a drain a good sleep never reaches: once per release, as a
 /// `sleep_failure` (the receiver's set of triggers stays as it is).
 fn sleep_drain(root: &Root, value: &mut Reports, boot: &str) -> Result<Fired, Failure> {
     use crate::commands::power::energy::{EnergyRecord, RECORD};
@@ -138,7 +141,7 @@ fn sleep_drain(root: &Root, value: &mut Reports, boot: &str) -> Result<Fired, Fa
     else {
         return Ok(None);
     };
-    if !changed(value, "sleep_drain", boot.to_owned())? {
+    if !changed(value, "sleep_drain", release(root))? {
         return Ok(None);
     }
     Ok(Some((
@@ -173,6 +176,11 @@ pub fn check(root: &Root) -> Result<Vec<(String, String)>, Failure> {
         .unwrap_or_default();
     fired.extend(display_failure(root, value, &boot, &kernel)?);
     fired.extend(storage_error(root, value, &boot, &kernel)?);
+    fired.extend(faults::program_failure(root, value)?);
+    fired.extend(faults::start_failure(root, value, &boot)?);
+    fired.extend(faults::incident(root, value, &boot)?);
+    fired.extend(faults::bluetooth_failure(root, value)?);
+    fired.extend(faults::wifi_failure(root, value, &boot)?);
     value.save(root)?;
     Ok(fired)
 }
@@ -283,6 +291,22 @@ struct Installed {
     reborn_version: Option<String>,
 }
 
+fn installed(root: &Root) -> Option<String> {
+    let release = json_dict(root, "/etc/y2linux/release.json");
+    let running: Installed = read_as(if release.as_object().is_none_or(|r| r.is_empty()) {
+        json_dict(root, "/etc/y2linux/versions.json")
+    } else {
+        release
+    });
+    running.reborn_version
+}
+
+/// What a fault that comes back again and again is marked with: one report of it per player and
+/// release says as much as fifty, and the receiver takes 100 reports a day from everyone.
+pub(super) fn release(root: &Root) -> String {
+    installed(root).unwrap_or_else(|| "unknown".into())
+}
+
 /// A new Reborn panic of this release.
 fn reborn_crash(root: &Root, value: &mut Reports) -> Result<Fired, Failure> {
     let panic_path = root.path("/data/reborn/logs/panic-last.json");
@@ -310,13 +334,7 @@ fn reborn_crash(root: &Root, value: &mut Reports) -> Result<Fired, Failure> {
         // resent its old #49 panic once (19a41489, d48362a7). Its hash is still recorded and the
         // file still goes into any report.
         let version = record.version.as_str().map(str::to_owned);
-        let release = json_dict(root, "/etc/y2linux/release.json");
-        let running: Installed = read_as(if release.as_object().is_none_or(|r| r.is_empty()) {
-            json_dict(root, "/etc/y2linux/versions.json")
-        } else {
-            release
-        });
-        let running = running.reborn_version;
+        let running = installed(root);
         let earlier = match (&version, &running) {
             (Some(v), Some(r)) => !r.is_empty() && v != r && !v.starts_with(&format!("{r}-")),
             _ => false,
@@ -358,7 +376,9 @@ fn reborn_failure(root: &Root, value: &mut Reports, boot: &str) -> Result<Fired,
         &["rebornctl", "health", "--json"],
         5.0,
         262_144,
-        false,
+        // Its exit status is the health (2: a required part failed), so the answer of a failing run is
+        // the evidence. Dropped until 10.4.1: no player ever sent this trigger.
+        true,
     );
     let answer: HealthAnswer = health
         .output
@@ -542,41 +562,102 @@ fn storage_error(
     Ok(None)
 }
 
-/// `report check`: queue one report for the triggers fired in this check (when enabled).
+/// Reports that could not be built for a trigger before it is given up.
+const BUILD_ATTEMPTS: u64 = 3;
+
+/// The trigger a report is filed under: a kernel taint is the least telling one (a WARN of the display
+/// driver taints too: 44 of 51 display failures were filed as `kernel_warning`), so it leads only alone.
+fn by_meaning(fired: &mut [Waiting]) {
+    fired.sort_by_key(|w| w.trigger == "kernel_warning");
+}
+
+/// What a trigger says in the report's detail; one of an earlier boot says so (the live state in the
+/// report is not its own).
+fn described(waiting: &Waiting, boot: &str, alone: bool) -> String {
+    let earlier = if waiting.boot_id == boot {
+        ""
+    } else {
+        " (earlier boot)"
+    };
+    if alone {
+        format!("{}{earlier}", waiting.detail)
+    } else {
+        format!("{}{earlier}: {}", waiting.trigger, waiting.detail)
+    }
+}
+
+/// `report check`: queue one report for the triggers fired in this check and those still waiting from
+/// earlier ones (when enabled).
 ///
 /// They usually share a cause (a crash loop: unclean restart, Reborn crash and a rolled-back update
 /// within seconds) and one report carries all of them; one report each sent near copies against the
-/// daily limit.
+/// daily limit. A trigger leaves the record only with its report: `check` marks it as seen, so one the
+/// day's limit or a failed build held back waits here.
 pub fn run_checks(root: &Root) -> Result<Vec<super::upload::Queued>, Failure> {
     if !Reports::load(root).enabled() {
         return Ok(Vec::new());
     }
-    let fired = check(root)?;
-    if fired.is_empty() {
+    let boot = root.boot_id().unwrap_or_default();
+    let new: Vec<Waiting> = check(root)?
+        .into_iter()
+        .map(|(trigger, detail)| Waiting {
+            trigger,
+            detail,
+            boot_id: boot.clone(),
+            attempts: 0,
+        })
+        .collect();
+    let mut state = Reports::load(root);
+    let reported = state.reported(&boot).to_vec();
+    let (mut again, fresh): (Vec<Waiting>, Vec<Waiting>) =
+        new.into_iter().partition(|w| reported.contains(&w.trigger));
+    state.wait(fresh);
+    if state.waiting.is_empty() {
+        if !again.is_empty() {
+            state.count_lost(Lost::Repeated, again.len());
+            state.save(root)?;
+            return Ok(vec![super::upload::Queued {
+                reason: Some("already_reported_this_boot"),
+                trigger: again.first().map(|w| w.trigger.clone()),
+                triggers: Some(again.iter().map(|w| w.trigger.clone()).collect()),
+                ..Default::default()
+            }]);
+        }
         return Ok(Vec::new());
     }
-    let boot = root.boot_id().unwrap_or_default();
-    let state = Reports::load(root);
-    let reported = state.reported(&boot);
-    let fresh: Vec<(String, String)> = fired
+    // On the record before the report is built: a crash or power cut while building loses nothing.
+    state.save(root)?;
+    let mut fired = state.waiting.clone();
+    fired.append(&mut again);
+    by_meaning(&mut fired);
+    let mut triggers: Vec<String> = Vec::new();
+    for waiting in &fired {
+        if !triggers.contains(&waiting.trigger) {
+            triggers.push(waiting.trigger.clone());
+        }
+    }
+    let alone = fired.len() == 1;
+    let detail = fired
         .iter()
-        .filter(|(t, _)| !reported.contains(t))
-        .cloned()
-        .collect();
-    let fired = if fresh.is_empty() { fired } else { fresh };
-    let trigger = fired[0].0.clone();
-    let detail = if fired.len() == 1 {
-        fired[0].1.clone()
-    } else {
-        fired
-            .iter()
-            .map(|(t, d)| format!("{t}: {d}"))
-            .collect::<Vec<_>>()
-            .join("; ")
-    };
-    let triggers: Vec<String> = fired.iter().map(|(t, _)| t.clone()).collect();
-    let mut result = super::upload::queue(root, &triggers, &detail, None, &Progress::quiet())?;
-    result.trigger = Some(trigger);
+        .map(|w| described(w, &boot, alone))
+        .collect::<Vec<_>>()
+        .join("; ");
+    let queued = super::upload::queue(root, &triggers, &detail, None, &Progress::quiet());
+    let mut state = Reports::load(root);
+    match &queued {
+        Ok(result) if result.queued => state.waiting.clear(),
+        // The day's limit: they wait for tomorrow.
+        Ok(_) => {}
+        Err(_) => {
+            state.waiting.iter_mut().for_each(|w| w.attempts += 1);
+            let before = state.waiting.len();
+            state.waiting.retain(|w| w.attempts < BUILD_ATTEMPTS);
+            state.count_lost(Lost::Waiting, before - state.waiting.len());
+        }
+    }
+    state.save(root)?;
+    let mut result = queued?;
+    result.trigger = triggers.first().cloned();
     result.triggers = Some(triggers);
     Ok(vec![result])
 }

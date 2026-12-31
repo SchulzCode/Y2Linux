@@ -132,7 +132,6 @@
     "trigger": "kernel_crash",
     "triggers": [
      "kernel_crash",
-     "kernel_warning",
      "unclean_restart",
      "reborn_crash",
      "reborn_failure",
@@ -140,7 +139,8 @@
      "sleep_failure",
      "radio_failure",
      "display_failure",
-     "storage_error"
+     "storage_error",
+     "kernel_warning"
     ]
    }
   ]
@@ -154,7 +154,7 @@
        "boot_id": "boot-a",
        "build_id": "fixture-build",
        "created_utc": "<volatile>",
-       "detail": "kernel_crash: previous boot; kernel_warning: taint 512; unclean_restart: watchdog wdt last stage application_ready loader warm(3) pmic not_observed; reborn_crash: isolated panic; reborn_failure: audio; update_failure: RolledBack; sleep_failure: suspend_stats fail 3 resume 1 freeze 0 errno -5 step ? dev msdc; radio_failure: connectivity error=-110; display_failure: flip_done timed out; storage_error: EXT4-fs error",
+       "detail": "kernel_crash: previous boot; unclean_restart: watchdog wdt last stage application_ready loader warm(3) pmic not_observed; reborn_crash: isolated panic; reborn_failure: audio; update_failure: RolledBack; sleep_failure: suspend_stats fail 3 resume 1 freeze 0 errno -5 step ? dev msdc; radio_failure: connectivity error=-110; display_failure: flip_done timed out; storage_error: EXT4-fs error; kernel_warning: taint 512",
        "install_id": "<uuid>",
        "kernel": "6.18.0-fixture",
        "release": {
@@ -350,7 +350,6 @@
        "trigger": "kernel_crash",
        "triggers": [
         "kernel_crash",
-        "kernel_warning",
         "unclean_restart",
         "reborn_crash",
         "reborn_failure",
@@ -358,7 +357,8 @@
         "sleep_failure",
         "radio_failure",
         "display_failure",
-        "storage_error"
+        "storage_error",
+        "kernel_warning"
        ],
        "uptime_seconds": "<volatile>",
        "utc_offset_minutes": 60,
@@ -787,7 +787,6 @@
      "boot_triggers": {
       "boot-a": [
        "kernel_crash",
-       "kernel_warning",
        "unclean_restart",
        "reborn_crash",
        "reborn_failure",
@@ -795,7 +794,8 @@
        "sleep_failure",
        "radio_failure",
        "display_failure",
-       "storage_error"
+       "storage_error",
+       "kernel_warning"
       ]
      },
      "daily": {
@@ -809,6 +809,9 @@
       "report_id": "<uuid>",
       "state": "queued",
       "trigger": "kernel_crash"
+     },
+     "lost": {
+      "evicted": 1
      },
      "schema": 1,
      "seen": {

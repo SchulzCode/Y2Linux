@@ -17,6 +17,7 @@ mod tarball;
 mod test_player;
 mod upload;
 mod volume;
+mod weekly;
 
 use super::Command;
 use crate::reply::{Failure, Outcome, Reply};
@@ -39,8 +40,18 @@ const SCOPES: [&str; 6] = [
 pub fn route(args: &[&str]) -> Option<Command> {
     match args {
         ["report", action, rest @ ..] => {
-            const ACTIONS: [&str; 9] = [
-                "status", "enable", "disable", "new-id", "send", "save", "check", "upload", "work",
+            const ACTIONS: [&str; 11] = [
+                "status",
+                "enable",
+                "disable",
+                "new-id",
+                "send",
+                "save",
+                "check",
+                "upload",
+                "work",
+                "weekly-on",
+                "weekly-off",
             ];
             if !ACTIONS.contains(action) {
                 return None;
@@ -110,6 +121,7 @@ fn report(root: &Root, action: &str, to: Option<&str>, topic: Option<&str>) -> O
         "status" => state::status(root),
         "enable" | "disable" => state::set_enabled(root, action == "enable"),
         "new-id" => state::new_install_id(root),
+        "weekly-on" | "weekly-off" => weekly::set(root, action == "weekly-on"),
         "send" => upload::send(root, topic).map(|queued| serde_json::json!(queued)),
         "save" => match to {
             None => Err(Failure::value("save_needs_to")),
@@ -122,7 +134,15 @@ fn report(root: &Root, action: &str, to: Option<&str>, topic: Option<&str>) -> O
         },
         "upload" => upload::upload(root, None, None).map(|run| serde_json::json!(run)),
         "work" => checks::run_checks(root).map(|reports| {
-            serde_json::json!({"reports": reports, "upload": upload::upload_now(root, None, None)})
+            let upload = upload::upload_now(root, None, None);
+            let mut done = serde_json::json!({"reports": reports, "upload": upload});
+            let now = upload::wall(root);
+            if let (Ok(Some(became)), Some(done)) =
+                (weekly::send_due(root, now), done.as_object_mut())
+            {
+                done.insert("weekly".into(), became.into());
+            }
+            done
         }),
         _ => checks::run_checks(root).map(|reports| serde_json::json!({ "reports": reports })),
     };

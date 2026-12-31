@@ -57,6 +57,7 @@ Needs Node 20 or newer (`npx` fetches wrangler) and the Cloudflare account that 
    expiry (step 2 logs in first):
    ```sh
    npx wrangler r2 bucket lifecycle add y2linux-reports delete-after-180-days reports/ --expire-days 180
+   npx wrangler r2 bucket lifecycle add y2linux-reports delete-weekly-after-180-days weekly/ --expire-days 180
    npx wrangler r2 bucket lifecycle list y2linux-reports
    ```
 2. **Log in** from `tools/reports/worker`:

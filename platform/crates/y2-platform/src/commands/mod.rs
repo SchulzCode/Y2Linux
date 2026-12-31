@@ -7,6 +7,7 @@ pub mod boot;
 pub mod capabilities;
 pub mod codec;
 pub mod cpu_idle;
+pub mod journal;
 pub mod network;
 pub mod power_features;
 pub mod sleep;

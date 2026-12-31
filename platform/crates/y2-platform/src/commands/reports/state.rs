@@ -44,6 +44,21 @@ pub struct Reports {
     /// Trigger → the marker it was last reported with.
     #[serde(default, deserialize_with = "lenient::entries")]
     pub seen: BTreeMap<String, String>,
+    /// Triggers that fired but could not be reported yet (the day's limit, a report that could not be
+    /// built): the next checks try them again. Until 10.4.1 they were marked as seen and lost.
+    #[serde(
+        default,
+        deserialize_with = "lenient::or_default",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub waiting: Vec<Waiting>,
+    /// Why evidence never left the player, by reason, since opting in (`Lost`); every report carries it.
+    #[serde(
+        default,
+        deserialize_with = "lenient::entries",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub lost: BTreeMap<String, u64>,
     /// Queue file name → its retry record.
     #[serde(default, deserialize_with = "lenient::entries")]
     pub uploads: BTreeMap<String, Retry>,
@@ -54,8 +69,25 @@ pub struct Reports {
         skip_serializing_if = "Option::is_none"
     )]
     pub last: Option<Last>,
+    /// The weekly health summary (weekly.rs): the owner's yes, and when the next one is due.
+    #[serde(
+        default,
+        deserialize_with = "lenient::or_none",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub weekly: Option<bool>,
+    #[serde(
+        default,
+        deserialize_with = "lenient::or_default",
+        skip_serializing_if = "never"
+    )]
+    pub weekly_next: f64,
     #[serde(flatten)]
     pub other: Map<String, Value>,
+}
+
+fn never(at: &f64) -> bool {
+    *at == 0.0
 }
 
 fn schema() -> i64 {
@@ -71,9 +103,55 @@ impl Default for Reports {
             daily: BTreeMap::new(),
             boot_triggers: BTreeMap::new(),
             seen: BTreeMap::new(),
+            waiting: Vec::new(),
+            lost: BTreeMap::new(),
             uploads: BTreeMap::new(),
             last: None,
+            weekly: None,
+            weekly_next: 0.0,
             other: Map::new(),
+        }
+    }
+}
+
+/// Fired triggers kept for a later check at most.
+const WAITING_MAX: usize = 16;
+
+/// A trigger that fired and still waits for its report.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Waiting {
+    pub trigger: String,
+    pub detail: String,
+    /// The boot it fired on (its live state is gone once this is another one).
+    pub boot_id: String,
+    /// Reports that could not be built for it.
+    pub attempts: u64,
+}
+
+/// Why evidence was lost (the keys of `lost`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Lost {
+    /// The same trigger again on a boot that already reported it.
+    Repeated,
+    /// More triggers waited than are kept, or a report could not be built for one.
+    Waiting,
+    /// A newer report pushed it out of the queue unsent.
+    Evicted,
+    /// Unsent for too long.
+    Expired,
+    /// The receiver refused it.
+    Refused,
+}
+
+impl Lost {
+    fn name(self) -> &'static str {
+        match self {
+            Lost::Repeated => "repeated",
+            Lost::Waiting => "waiting",
+            Lost::Evicted => "evicted",
+            Lost::Expired => "expired",
+            Lost::Refused => "refused",
         }
     }
 }
@@ -134,6 +212,21 @@ impl Reports {
     /// Opted in (`enabled` is `true`; `null` until the owner was asked).
     pub fn enabled(&self) -> bool {
         self.enabled == Some(true)
+    }
+
+    /// Count evidence that never leaves the player.
+    pub fn count_lost(&mut self, reason: Lost, count: usize) {
+        if count > 0 {
+            *self.lost.entry(reason.name().into()).or_default() += count as u64;
+        }
+    }
+
+    /// Keep fired triggers for a later check; the oldest go past [`WAITING_MAX`].
+    pub fn wait(&mut self, fired: Vec<Waiting>) {
+        self.waiting.extend(fired);
+        let over = self.waiting.len().saturating_sub(WAITING_MAX);
+        self.waiting.drain(..over);
+        self.count_lost(Lost::Waiting, over);
     }
 
     /// The triggers reported on `boot`.
@@ -202,6 +295,8 @@ pub fn set_enabled(root: &Root, enabled: bool) -> Result<Value, Failure> {
         value = Reports::load(root);
     }
     if !enabled {
+        value.waiting.clear();
+        value.weekly = None;
         for item in queued(root) {
             crate::reply::unlink_missing_ok(&item)?;
         }
@@ -235,6 +330,7 @@ pub fn status(root: &Root) -> Result<Value, Failure> {
         .with("install_id", json!(value.install_id))
         .with("queued", Value::Array(queued))
         .with("last", json!(value.last))
+        .with("weekly", Value::Bool(value.weekly == Some(true)))
         .with("upload", Value::Bool(upload_key(root).is_some()))
         .with(
             "destinations",

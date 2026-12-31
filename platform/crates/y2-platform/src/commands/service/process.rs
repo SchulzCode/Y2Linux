@@ -13,7 +13,7 @@ use std::{
     io::{self, Write},
     os::unix::process::CommandExt,
     path::Path,
-    process::{Command, Stdio},
+    process::{Command, ExitStatus, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -23,6 +23,7 @@ use y2p_core::Root;
 pub struct Child {
     child: std::process::Child,
     exited: bool,
+    status: Option<ExitStatus>,
 }
 
 /// How a child is started.
@@ -104,6 +105,7 @@ pub fn spawn(root: &Root, argv: &[&str], how: Start) -> Result<Child, Failure> {
         Ok(child) => Ok(Child {
             child,
             exited: false,
+            status: None,
         }),
         Err(error) => Err(Failure::os(error, Path::new(program))),
     }
@@ -118,9 +120,21 @@ impl Child {
     pub fn running(&mut self) -> bool {
         if !self.exited {
             // An unknown child (ECHILD) has exited too.
-            self.exited = !matches!(self.child.try_wait(), Ok(None));
+            let answer = self.child.try_wait();
+            self.exited = !matches!(answer, Ok(None));
+            self.status = answer.ok().flatten();
         }
         !self.exited
+    }
+
+    /// How it ended (`signal 11`, `status 1`); none while it runs or when that cannot be known.
+    pub fn ending(&self) -> Option<String> {
+        use std::os::unix::process::ExitStatusExt;
+        let status = self.status?;
+        Some(match status.signal() {
+            Some(signal) => format!("signal {signal}"),
+            None => format!("status {}", status.code().unwrap_or(-1)),
+        })
     }
 
     /// `wait(timeout)`: whether it ended within `seconds`.

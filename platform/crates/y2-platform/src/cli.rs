@@ -238,6 +238,7 @@ pub const COMMANDS: &[Command] = &[
     command("report", &[
         positional("action").choices(&[
             "status", "enable", "disable", "new-id", "send", "save", "check", "upload", "work",
+            "weekly-on", "weekly-off",
         ]),
         option("--to").choices(&["internal", "sd"]).help("save only: Internal Storage or the SD card"),
         option("--topic").choices(&["sound", "display", "battery", "bluetooth", "wifi", "crash", "other"]),
