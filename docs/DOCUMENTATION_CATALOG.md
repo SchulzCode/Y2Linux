@@ -133,6 +133,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 
 | Page | What it holds |
 | --- | --- |
+| [Y2Linux 1.0 Beta 10.4.4: three fixes from your reports](validation/Y2-LINUX-1.0-BETA-10.4.4.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.3: lyrics from online](validation/Y2-LINUX-1.0-BETA-10.4.3.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.2: error reports that say more](validation/Y2-LINUX-1.0-BETA-10.4.2.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.1: the display starts reliably](validation/Y2-LINUX-1.0-BETA-10.4.1.md) | Changes, tests and known issues |

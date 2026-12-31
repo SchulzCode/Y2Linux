@@ -1,6 +1,6 @@
 # Roadmap
 
-What is open, as of 1.0 Beta 10.4.3 (31 December 2026). What the player does today is in the
+What is open, as of 1.0 Beta 10.4.4 (31 December 2026). What the player does today is in the
 [current state](../CURRENT_PLATFORM_STATE.md); what 1.0 contains is fixed in the [feature baseline](../FEATURE-BASELINE.md).
 A line here is not permission to build, flash or publish anything.
 
