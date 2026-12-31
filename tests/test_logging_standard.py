@@ -37,6 +37,12 @@ class LoggingStandard(unittest.TestCase):
                    and not fnmatch.fnmatchcase(name, 'service-*-exits.jsonl') and name != 'startup-last.jsonl']
         self.assertEqual(missing, [], 'describe it in docs/LOGGING.md')
 
+    def test_the_older_halves_of_the_large_logs_stay_out_of_reports(self):
+        """They doubled a report on a player (578 KB to 1.05 MB, build 367); the receiver takes 40 MiB a day."""
+        sources = (ROOT / 'platform/crates/y2-platform/src/commands/reports/build/sources.rs').read_text()
+        for name in ('power-journal', 'sleep-diagnostics'):
+            self.assertIn(f'"/data/system/platform/{name}.jsonl"', sources)
+
 
 if __name__ == '__main__':
     unittest.main()

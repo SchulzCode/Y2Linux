@@ -108,8 +108,9 @@ pub(super) const FILES: [&str; 76] = [
     "/sys/devices/platform/11200000.usb/uart_switch",
     "/data/system/platform/boot.json",
     "/data/system/platform/previous-boot-evidence.json",
-    "/data/system/platform/power-journal*.jsonl",
-    "/data/system/platform/sleep-diagnostics*.jsonl",
+    // Not the older halves of these two: up to 10 MB, they doubled a report (receiver: 40 MiB a day).
+    "/data/system/platform/power-journal.jsonl",
+    "/data/system/platform/sleep-diagnostics.jsonl",
     "/data/system/platform/suspend-last.json",
     "/data/system/platform/product-sleep-guard.json",
     "/data/system/platform/rtc-policy.json",
