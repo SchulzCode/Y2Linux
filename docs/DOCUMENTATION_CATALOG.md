@@ -133,6 +133,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 
 | Page | What it holds |
 | --- | --- |
+| [Y2Linux 1.0 Beta 10.4.2: error reports that say more](validation/Y2-LINUX-1.0-BETA-10.4.2.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.1: the display starts reliably](validation/Y2-LINUX-1.0-BETA-10.4.1.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4: mixes from your own music](validation/Y2-LINUX-1.0-BETA-10.4.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.3.2: a fix for copying folders from a computer](validation/Y2-LINUX-1.0-BETA-10.3.2.md) | Changes, tests and known issues |
