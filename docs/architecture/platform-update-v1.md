@@ -155,8 +155,12 @@ an actually presented first KMS frame, a responsive application after ten second
 and healthy root/data/filesystem/display/render/audio/input checks. It then calls
 the native exact-source/boot acknowledgement. Timeout queues rollback for the
 **next owner reboot**; it does not start a reboot loop. A kernel/app hang is not
-automatically recovered by an unqualified AP watchdog. An earlier owner reboot
-also rolls back an unacknowledged image. Optional radios need not be enabled.
+automatically recovered by an unqualified AP watchdog. An unacknowledged image has
+two boots (`HEALTH_BOOTS`); the owner reboot after the second rolls it back. When all
+that is missing on the first boot is the first frame, the timeout does not queue the
+rollback: the worker keeps waiting, a late picture still confirms the update, and the
+next owner reboot is the second and last try (F17: a display that came up badly once
+took a good update back). Optional radios need not be enabled.
 
 A signed `rollback_allowed` policy permits `y2-platform update rollback` after
 acknowledgement. Only the most recent complete previous-root backup is retained;

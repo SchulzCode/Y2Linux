@@ -35,7 +35,7 @@
  	const u32 reg_cmdq_off;
  	const u32 reg_vm_cmd_off;
  	const u32 reg_shadow_dbg_off;
-@@ -200,6 +207,23 @@
+@@ -200,6 +207,26 @@
  };
  
  struct mtk_dsi {
@@ -49,6 +49,9 @@
 +    /* F89: a command's switch to command mode timed out; no further command
 +     * goes out until the next power-on programs the engine afresh. */
 +    bool y2_cmd_stuck;
++    /* Open only while both DSI clocks run (y2_dsi_irq_gate()). */
++    bool y2_irq_open;
++    int y2_irq;
 +    struct drm_crtc *y2_crtc;
 +    bool y2_vblank;
 +    /* F17 (3e55b45e): vblank count at enable and DSI restarts since then. */
@@ -59,7 +62,7 @@
  	struct device *dev;
  	struct mipi_dsi_host host;
  	struct drm_encoder encoder;
-@@ -229,6 +253,171 @@
+@@ -229,6 +256,171 @@
  	const struct mtk_dsi_driver_data *driver_data;
  };
  
@@ -112,17 +115,16 @@
 +};
 +#define Y2_SNAP_WORDS 2048
 +/* Slot 0: probe, before Linux touches LK's live pipeline (LK's clocks are
-+ * protected from the unused sweep). Slot 1: right after the inherited DSI is
-+ * parked (POWER-FINAL-40: is SMI larb0 already busy when Linux takes over
-+ * after a restart?). The sampler took two more after every enable until F96:
-+ * CPU0 locked up for good on boots with lagging DSI reads (0f6faacd,
-+ * be137e74), each time within the seconds in which such a dump of 1 400
-+ * registers in ten blocks was due. The restart defect they were for is solved. */
-+#define Y2_SNAP_SLOTS 2
++ * protected from the unused sweep). Never dump the DSI later than this: until
++ * 1.0 Beta 10.4 a second slot was taken right after the inherited DSI was
++ * parked, with its two clocks already off. All 128 reads answered the same
++ * junk (0x0000000a), and on three boots in ten the register port then stayed
++ * one answer behind (POWER-FINAL-44, F17, F89, F96). */
++#define Y2_SNAP_SLOTS 1
 +static u32 y2_snap[Y2_SNAP_SLOTS][Y2_SNAP_WORDS];
 +static unsigned y2_snap_taken;
 +static u64 y2_snap_vblank[Y2_SNAP_SLOTS];
-+static const char *const y2_snap_names[Y2_SNAP_SLOTS] = {"handover", "parked"};
++static const char *const y2_snap_names[Y2_SNAP_SLOTS] = {"handover"};
 +static void __iomem *y2_block_base(struct mtk_dsi *dsi, unsigned base)
 +{
 +    switch (base) {
@@ -203,14 +205,15 @@
 +    /* F17 (3e55b45e, ST7701S cold boot): video mode started but the DSI stayed
 +     * idle (status 0), vblank stayed at 1 and every commit waited out its
 +     * flip_done timeouts for the rest of the boot; nothing ever turned the
-+     * CRTC off, which cleared it on 51f3b06d. With no frame 250 ms after the
++     * CRTC off, which cleared it on 51f3b06d. An engine that waits for a lost
++     * clock lane reads busy instead (58db8859: the first picture came after
++     * 310 s and the update was taken back). With no frame 250 ms after the
 +     * enable, power-cycle the DSI here, twice at most per enable. */
 +    if (!dsi->y2_samples && dsi->y2_vblank && dsi->enabled && dsi->y2_restarts < 2 &&
-+        drm_crtc_vblank_count(dsi->y2_crtc) - dsi->y2_vblank_start < 2 &&
-+        !(readl(dsi->regs + DSI_INTSTA) & DSI_BUSY)) {
++        drm_crtc_vblank_count(dsi->y2_crtc) - dsi->y2_vblank_start < 2) {
 +        dsi->y2_restarts++;
-+        dev_warn(dsi->dev, "Y2SCAN no frame since the enable and the DSI is idle: restarting the DSI (attempt %u)\n",
-+                 dsi->y2_restarts);
++        dev_warn(dsi->dev, "Y2SCAN no frame since the enable and the DSI is %s: restarting the DSI (attempt %u)\n",
++                 readl(dsi->regs + DSI_INTSTA) & DSI_BUSY ? "busy" : "idle", dsi->y2_restarts);
 +        y2_dsi_restart(dsi);
 +        dsi->y2_vblank_start = drm_crtc_vblank_count(dsi->y2_crtc);
 +        schedule_delayed_work(&dsi->y2_sample, msecs_to_jiffies(250));
@@ -231,7 +234,7 @@
  static inline struct mtk_dsi *bridge_to_dsi(struct drm_bridge *b)
  {
  	return container_of(b, struct mtk_dsi, bridge);
-@@ -269,6 +458,22 @@
+@@ -269,6 +461,22 @@
  	timing->clk_hs_zero = timing->clk_hs_trail * 4;
  	timing->clk_hs_exit = 2 * timing->clk_hs_trail;
  
@@ -254,10 +257,12 @@
  	timcon0 = FIELD_PREP(LPX, timing->lpx) |
  		  FIELD_PREP(HS_PREP, timing->da_hs_prepare) |
  		  FIELD_PREP(HS_ZERO, timing->da_hs_zero) |
-@@ -293,6 +498,25 @@
+@@ -291,6 +499,25 @@
+ 	writel(timcon1, dsi->regs + DSI_PHY_TIMECON1);
+ 	writel(timcon2, dsi->regs + DSI_PHY_TIMECON2);
  	writel(timcon3, dsi->regs + DSI_PHY_TIMECON3);
- }
- 
++}
++
 +/* POWER-FINAL-44: on some boots (archive 20261016/143, the restart-entered
 + * recovery after 43's install) the DSI register port answers every read with
 + * the data of the previous read: the whole register file reads shifted by one
@@ -275,12 +280,31 @@
 +	dev_warn(dsi->dev, "Y2SCAN DSI read-back ps=%08x vact=%08x expected vact=%08x dcm1=%08x\n",
 +		 ps, vact, dsi->vm.vactive, dsi->y2_mm ? readl(dsi->y2_mm + 0x12c) : 0xdeadbeef);
 +	return true;
+ }
+ 
+ static void mtk_dsi_enable(struct mtk_dsi *dsi)
+@@ -640,19 +867,45 @@
+ 	return ret;
+ }
+ 
++/* The interrupt line is open only while both DSI clocks run: the handler reads
++ * registers, and a read without clocks upsets the register port for the rest
++ * of the boot (see Y2_SNAP_SLOTS). Call after the clocks came on and before
++ * they go off. */
++static void y2_dsi_irq_gate(struct mtk_dsi *dsi, bool open)
++{
++	if (!dsi->driver_data->mt6582 || dsi->y2_irq_open == open)
++		return;
++	dsi->y2_irq_open = open;
++	if (open)
++		enable_irq(dsi->y2_irq);
++	else
++		disable_irq(dsi->y2_irq);
 +}
 +
- static void mtk_dsi_enable(struct mtk_dsi *dsi)
+ static irqreturn_t mtk_dsi_irq(int irq, void *dev_id)
  {
- 	mtk_dsi_mask(dsi, DSI_CON_CTRL, DSI_EN, DSI_EN);
-@@ -646,13 +870,24 @@
+ 	struct mtk_dsi *dsi = dev_id;
  	u32 status, tmp;
  	u32 flag = LPRX_RD_RDY_INT_FLAG | CMD_DONE_INT_FLAG | VM_DONE_INT_FLAG;
  
@@ -305,7 +329,7 @@
  
  		mtk_dsi_mask(dsi, DSI_INTSTA, status, 0);
  		mtk_dsi_irq_data_set(dsi, status);
-@@ -680,14 +915,17 @@
+@@ -680,14 +933,17 @@
  	struct device *dev = dsi->host.dev;
  	int ret;
  	u32 bit_per_pixel;
@@ -324,7 +348,7 @@
  	}
  	bit_per_pixel = ret;
  
-@@ -700,7 +938,10 @@
+@@ -700,7 +956,10 @@
  		goto err_refcount;
  	}
  
@@ -336,15 +360,16 @@
  
  	ret = clk_prepare_enable(dsi->engine_clk);
  	if (ret < 0) {
-@@ -714,6 +955,7 @@
+@@ -714,6 +973,8 @@
  		goto err_disable_engine_clk;
  	}
  
++	y2_dsi_irq_gate(dsi, true);
 +	if (dsi->driver_data->mt6582) dev_info(dev, "modeset: PHY/clocks ready, initialize DSI\n");
  	mtk_dsi_enable(dsi);
  
  	if (dsi->driver_data->has_shadow_ctl)
-@@ -727,6 +969,44 @@
+@@ -727,6 +988,46 @@
  	mtk_dsi_set_vm_cmd(dsi);
  	mtk_dsi_config_vdo_timing(dsi);
  	mtk_dsi_set_interrupt_enable(dsi);
@@ -359,6 +384,7 @@
 +				dev_warn(dev, "modeset: DSI register reads lag after 3 power cycles; reading every DSI register twice\n");
 +				WRITE_ONCE(y2_dsi_twice, dsi->regs);
 +			}
++			y2_dsi_irq_gate(dsi, false);
 +			clk_disable_unprepare(dsi->digital_clk);
 +			clk_disable_unprepare(dsi->engine_clk);
 +			phy_power_off(dsi->phy);
@@ -376,6 +402,7 @@
 +		dev_warn(dev, "modeset: DSI register writes were lost (con=%08x inten=%08x), attempt %u\n",
 +			 readl(dsi->regs + DSI_CON_CTRL), readl(dsi->regs + DSI_INTEN), ++unset);
 +		if (unset <= 3) {
++			y2_dsi_irq_gate(dsi, false);
 +			clk_disable_unprepare(dsi->digital_clk);
 +			clk_disable_unprepare(dsi->engine_clk);
 +			phy_power_off(dsi->phy);
@@ -389,14 +416,54 @@
  
  	return 0;
  err_disable_engine_clk:
-@@ -801,6 +1081,37 @@
- 	dsi->enabled = true;
+@@ -764,6 +1065,7 @@
+ 
+ 	mtk_dsi_disable(dsi);
+ 
++	y2_dsi_irq_gate(dsi, false);
+ 	clk_disable_unprepare(dsi->engine_clk);
+ 	clk_disable_unprepare(dsi->digital_clk);
+ 
+@@ -787,6 +1089,23 @@
+ 	}
  }
  
++/* F17 (58db8859 and 15 more boots): with the reads lagging, the clock lane's
++ * high-speed bit did not land. The engine then waits for its clock for good:
++ * busy, no frame, every commit runs into its 10 s timeout. */
++static void y2_dsi_confirm_hs(struct mtk_dsi *dsi)
++{
++	unsigned int writes = 0;
++
++	while (!mtk_dsi_clk_hs_state(dsi) && writes < 5) {
++		writes++;
++		mtk_dsi_mask(dsi, DSI_PHY_LCCON, LC_HS_TX_EN, LC_HS_TX_EN);
++		udelay(1);
++	}
++	if (writes)
++		dev_warn(dsi->dev, "modeset: clock lane high speed was lost, set after %u more write(s): lcc=%08x\n",
++			 writes, readl(dsi->regs + DSI_PHY_LCCON));
++}
++
+ static void mtk_output_dsi_enable(struct mtk_dsi *dsi)
+ {
+ 	if (dsi->enabled)
+@@ -795,10 +1114,44 @@
+ 	mtk_dsi_lane_ready(dsi);
+ 	mtk_dsi_set_mode(dsi);
+ 	mtk_dsi_clk_hs_mode(dsi, 1);
++	if (dsi->driver_data->mt6582)
++		y2_dsi_confirm_hs(dsi);
+ 
+ 	mtk_dsi_start(dsi);
+ 
+ 	dsi->enabled = true;
++}
++
 +/* F17: the body of mtk_dsi_poweroff() and mtk_dsi_poweron() plus the output
 + * enable, for an enabled DSI that streams nothing. Runs from the sampler, which
 + * the bridge disable cancels synchronously first; panel commands only run in
-+ * prepare/unprepare, outside the enabled window. The engine is idle, so the
++ * prepare/unprepare, outside the enabled window. No frame is under way, so the
 + * switch to command mode does not wait for VM_DONE. */
 +static void y2_dsi_restart(struct mtk_dsi *dsi)
 +{
@@ -409,6 +476,7 @@
 +	mtk_dsi_clk_ulp_mode_enter(dsi);
 +	writel(0, dsi->regs + DSI_TXRX_CTRL);
 +	mtk_dsi_disable(dsi);
++	y2_dsi_irq_gate(dsi, false);
 +	clk_disable_unprepare(dsi->engine_clk);
 +	clk_disable_unprepare(dsi->digital_clk);
 +	phy_power_off(dsi->phy);
@@ -422,12 +490,10 @@
 +		return;
 +	}
 +	mtk_output_dsi_enable(dsi);
-+}
-+
+ }
+ 
  static void mtk_output_dsi_disable(struct mtk_dsi *dsi)
- {
- 	if (!dsi->enabled)
-@@ -834,6 +1145,11 @@
+@@ -834,6 +1187,11 @@
  {
  	struct mtk_dsi *dsi = bridge_to_dsi(bridge);
  
@@ -439,7 +505,7 @@
  	mtk_output_dsi_disable(dsi);
  }
  
-@@ -846,6 +1162,17 @@
+@@ -846,6 +1204,17 @@
  		return;
  
  	mtk_output_dsi_enable(dsi);
@@ -457,7 +523,7 @@
  }
  
  static void mtk_dsi_bridge_atomic_pre_enable(struct drm_bridge *bridge,
-@@ -1127,12 +1454,62 @@
+@@ -1127,12 +1496,62 @@
  	u32 dsi_mode;
  	int ret, i;
  
@@ -521,7 +587,7 @@
  	}
  
  	if (MTK_DSI_HOST_IS_READ(msg->type))
-@@ -1192,6 +1569,88 @@
+@@ -1192,6 +1611,88 @@
  	.transfer = mtk_dsi_host_transfer,
  };
  
@@ -610,7 +676,7 @@
  static int mtk_dsi_probe(struct platform_device *pdev)
  {
  	struct mtk_dsi *dsi;
-@@ -1233,26 +1692,78 @@
+@@ -1233,26 +1734,80 @@
  	if (irq_num < 0)
  		return irq_num;
  
@@ -688,7 +754,6 @@
 +  }
 +  ret = mt6582_dsi_park(dsi);
 +  if (dsi->y2_larb && dsi->y2_smi && dsi->y2_infra && dsi->y2_top && dsi->y2_spm && dsi->y2_apmixed) {
-+   y2_snapshot(dsi, 1, 0);
 +   dev_info(dev, "handoff: parked larb0 stat=%08x greq=%08x OVL sta=%08x rdma0=%08x RDMA irq=%08x\n",
 +            readl(dsi->y2_larb), readl(dsi->y2_larb + 0x450), readl(dsi->y2_ovl),
 +            readl(dsi->y2_ovl + 0xc0), readl(dsi->y2_rdma + 4));
@@ -699,7 +764,10 @@
 + platform_set_drvdata(pdev, dsi);
 + dsi->bridge.of_node = dev->of_node;
 + dsi->bridge.type = DRM_MODE_CONNECTOR_DSI;
-+ ret = devm_request_irq(dev, irq_num, mtk_dsi_irq, IRQF_TRIGGER_NONE, dev_name(dev), dsi);
++ dsi->y2_irq = irq_num;
++ ret = devm_request_irq(dev, irq_num, mtk_dsi_irq,
++                        dsi->driver_data->mt6582 ? IRQF_NO_AUTOEN : IRQF_TRIGGER_NONE,
++                        dev_name(dev), dsi);
 + if (ret) return dev_err_probe(dev, ret, "DSI irq\n");
 + dsi->host.ops = &mtk_dsi_ops;
 + dsi->host.dev = dev;
@@ -709,7 +777,7 @@
  
  	return 0;
  }
-@@ -1261,6 +1772,11 @@
+@@ -1261,6 +1816,11 @@
  {
  	struct mtk_dsi *dsi = platform_get_drvdata(pdev);
  
@@ -721,19 +789,19 @@
  	mtk_output_dsi_disable(dsi);
  	mipi_dsi_host_unregister(&dsi->host);
  }
-@@ -1277,6 +1793,11 @@
+@@ -1275,6 +1835,11 @@
+ 	.reg_cmdq_off = 0x180,
+ 	.reg_vm_cmd_off = 0x130,
  	.reg_shadow_dbg_off = 0x190
- };
- 
++};
++
 +static const struct mtk_dsi_driver_data mt6582_dsi_driver_data = {
 + .mt6582 = true, .reg_cmdq_off = 0x180, .reg_vm_cmd_off = 0x130,
 + .reg_shadow_dbg_off = 0x190,
-+};
-+
+ };
+ 
  static const struct mtk_dsi_driver_data mt8183_dsi_driver_data = {
- 	.reg_cmdq_off = 0x200,
- 	.reg_vm_cmd_off = 0x130,
-@@ -1304,6 +1825,7 @@
+@@ -1304,6 +1869,7 @@
  };
  
  static const struct of_device_id mtk_dsi_of_match[] = {

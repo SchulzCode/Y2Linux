@@ -355,6 +355,52 @@ mod tests {
     }
 
     #[test]
+    fn a_first_boot_without_a_picture_gets_a_second_try_and_no_third() {
+        let pending = |boots: i64| {
+            let clock = std::sync::Arc::new(y2p_core::clock::Manual::at(50_000_000_000, 0));
+            let core = |action: &str| {
+                ok(
+                    &["/usr/sbin/y2-update-core", action],
+                    r#"{"state": "RollbackPending"}"#,
+                )
+            };
+            let fixture = Fixture::new()
+                .with_answers(vec![core("rollback"), core("prepare")])
+                .with_clock(clock.clone());
+            fixture
+                .put("/proc/sys/kernel/random/boot_id", "boot-a\n")
+                .put_json(
+                    "/data/updates/state.json",
+                    &json!({"schema": 2, "state": "PendingHealth", "health_boots": boots}),
+                );
+            assert!(health_ack(&fixture.root).is_ok());
+            clock.advance(200_000_000_000);
+            (fixture, clock)
+        };
+        let (first, clock) = pending(1);
+        let waiting = health_ack(&first.root).ok().unwrap();
+        assert_eq!(waiting["reason"], json!("application_first_frame_missing"));
+        assert!(first.calls().is_empty());
+        // A picture that comes late has its full time from then on, but no healthy answer behind
+        // it is the update's own fault.
+        first.put_json(
+            "/run/y2/application-ready.json",
+            &json!({"boot_id": "boot-a", "first_frame": true}),
+        );
+        clock.advance(100_000_000_000);
+        let waiting = health_ack(&first.root).ok().unwrap();
+        assert_eq!(waiting["state"], json!("PendingHealth"));
+        assert!(first.calls().is_empty());
+        clock.advance(80_000_000_000);
+        let asked = health_ack(&first.root).ok().unwrap();
+        assert_eq!(asked["state"], json!("RollbackPending"));
+        let (second, _) = pending(2);
+        let asked = health_ack(&second.root).ok().unwrap();
+        assert_eq!(asked["state"], json!("RollbackPending"));
+        assert_eq!(second.calls().len(), 2);
+    }
+
+    #[test]
     fn maintenance_renews_the_workload_lease_until_it_ends() {
         let fixture = Fixture::new();
         fixture.put("/dev/y2-workload", "");
