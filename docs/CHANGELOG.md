@@ -9,6 +9,7 @@ against the [feature baseline](FEATURE-BASELINE.md).
 
 | Release | Date | Build | Sequence | What it brought |
 | --- | --- | --- | --- | --- |
+| [10.4.3](validation/Y2-LINUX-1.0-BETA-10.4.3.md) | 2026-12-31 | 369 | 27400 | Find Lyrics Online: lyrics from LRCLIB for songs that bring none |
 | [10.4.2](validation/Y2-LINUX-1.0-BETA-10.4.2.md) | 2026-12-31 | 368 | 27300 | Error reports that say more: the log before a crash is kept, more faults report themselves, Mark a Problem, Weekly Summary |
 | [10.4.1](validation/Y2-LINUX-1.0-BETA-10.4.1.md) | 2026-12-31 | 364 | 26900 | Fix: the display starts reliably, which also caused freezes and undone updates; audiobooks open faster |
 | [10.4](validation/Y2-LINUX-1.0-BETA-10.4.md) | 2026-12-30 | 363 | 26800 | [For You](FOR-YOU.md): mixes from your own music, made from what you play |

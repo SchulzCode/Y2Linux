@@ -12,7 +12,10 @@ You can install games and tools from the app store or use the included SDK to wr
 **[Installation guide](docs/INSTALL.md)** · **[Known issues](#known-issues)** ·
 **[Explore Reborn](https://schulzcode.github.io/Y2Reborn/)** · **[Make an app](#make-an-app)**
 
-**[1.0 Beta 10.4.2](docs/validation/Y2-LINUX-1.0-BETA-10.4.2.md)** (31 December 2026) makes error reports say more, so
+**[1.0 Beta 10.4.3](docs/validation/Y2-LINUX-1.0-BETA-10.4.3.md)** (31 December 2026) finds lyrics online for songs that
+bring none, when you turn it on.
+
+[Beta 10.4.2](docs/validation/Y2-LINUX-1.0-BETA-10.4.2.md) makes error reports say more, so
 faults are found sooner.
 
 [Beta 10.4.1](docs/validation/Y2-LINUX-1.0-BETA-10.4.1.md) fixes a display fault at the
@@ -245,17 +248,17 @@ See the [developer guide](docs/developer/README.md) for system interfaces and th
 [coding standard](docs/CODING-STANDARD.md) and check that `tools/development/platform-gate.sh` prints
 `GATE OK` before committing.
 
-| Component | 1.0 Beta 10.4.2 (Baseline 368) |
+| Component | 1.0 Beta 10.4.3 (Baseline 369) |
 | --- | --- |
-| Tag in both repositories | `baseline-368` (previously `baseline-364`) |
-| Release and kernel | `1.0.0-beta.10.4.2` and `6.18.71-y2linux-1.0.0-beta.10.4.2` (Linux 6.18 LTS) |
-| Root filesystem | `2026.08-platform-v1.388` (Buildroot 2026.08.3) |
+| Tag in both repositories | `baseline-369` (previously `baseline-368`) |
+| Release and kernel | `1.0.0-beta.10.4.3` and `6.18.71-y2linux-1.0.0-beta.10.4.3` (Linux 6.18 LTS) |
+| Root filesystem | `2026.08-platform-v1.389` (Buildroot 2026.08.3) |
 | Platform | `y2-platform` (Rust 1.99) provides power, wireless, storage, USB, update, app and reporting services. No Python runtime on the Y2. |
 | Program interface | 3, with support for interface 2 apps |
-| Player | Y2Reborn 1.0.0-beta.10.4.2 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
+| Player | Y2Reborn 1.0.0-beta.10.4.3 (Rust 1.99, OpenGL ES on Mali-400 via DRM and Lima, FFmpeg, SQLite) |
 | Bluetooth audio | SBC, AAC (fdk-aac-free) and LDAC |
 | Toolchain and libraries | GCC 15.3, glibc 2.44, Mesa 26.2.8, FFmpeg 9.0.3, BlueZ 5.88, OpenSSL 4.0.4 |
-| Image sources | Y2Linux `7a5c6eac` and Y2Reborn `af7e967e` ([Beta 10.4.2 report](docs/validation/Y2-LINUX-1.0-BETA-10.4.2.md)) |
+| Image sources | Y2Linux `c4647541` and Y2Reborn `0b516209` ([Beta 10.4.3 report](docs/validation/Y2-LINUX-1.0-BETA-10.4.3.md)) |
 
 | Path | Contents |
 | --- | --- |
