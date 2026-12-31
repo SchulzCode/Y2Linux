@@ -112,8 +112,18 @@ Only with *Error Reports* on. At most one report per trigger class per boot, at 
 | Sleep failure (a failed resume, tasks that would not freeze, a driver error other than -EBUSY; not a sleep a wake event cancelled) | `/sys/power/suspend_stats` |
 | Radio failure (the connectivity chip reports an error) | connectivity status `error=` (not `wifi-failure.json`: it is rewritten on every connection and names the network's answers) |
 | Dark display (DSI register lag, no frame) | kernel log lines of the display driver |
+| Program failure (the home or an app ended badly, a service gave up) | `program-exits.jsonl`, `service-*-exits.jsonl` |
+| Start failure (the recovery's reason for not starting the system) | the start's note in pstore |
+| Sound dropouts (three breaks in a minute) | the home's `incident-last.json`; once a release |
+| Bluetooth failure (four links lost to a timeout in one start) | `bluetooth-journal.jsonl`; once a release |
+| Wi-Fi failure (three repairs with the network in range) | `wifi-journal.jsonl`; once a release |
 | Storage error (ext4 errors, eMMC I/O errors, read-only remount; not a pulled SD card) | ext4 counters, kernel log |
-| Manual | *Send Report Now* and *Save Report*, no topic (since 8.10 and 8.9: every report holds everything; `--topic` stays optional on the command line) |
+| Manual | *Send Report Now* (asks what went wrong; only a label, every report holds everything) and *Save Report* |
+
+A trigger that fires while no report can be made (the daily limit, a failed build) waits in `reports.json` and is
+tried again, three times at most. What is lost anyway is counted there by reason (`lost`) and in each report. When
+several fire together the report is named after the most telling one; a kernel warning comes last. A receiver that
+does not know a trigger yet answers 400 `trigger`, and the player sends the report under the nearest older name.
 
 A trigger collects at once (the logs are fresh) and queues the report; uploading waits for Wi-Fi and runs at low
 priority (the platform's NetworkTransfer workload class), never during an update and never below 15 % battery unless
@@ -140,6 +150,14 @@ charging.
   `out/reports/` (or a scheduled pull to the home server).
 - Code in `tools/reports/worker/` (JavaScript, `wrangler.toml`, unit tests with `node --test`); the owner deploys it
   with `wrangler deploy` in his Cloudflare account.
+
+## The weekly summary
+
+`POST /v1/weekly`: at most 4 KiB of JSON from players that turned on *Weekly Summary*, one per install ID and week
+(`weekly/<Monday>/<install-id>.json`), with a budget of its own (100 a day), so it takes nothing from the reports.
+Written by `reports/weekly.rs`: the release, hours and mAh per power state, program ends by reason, USB failures and
+Wi-Fi repairs by event, lost evidence by reason. A word that is not lower-case letters is left out, so no name can get
+in. Players try again a day later after a failure, a week later after 404 (a receiver from before it).
 
 ## Player settings and screens
 

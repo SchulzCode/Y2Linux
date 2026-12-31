@@ -35,6 +35,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | [Cartridge: Game Boy games and their controls](CARTRIDGE.md) | Which button does what, leaving a game, why the buttons are as they are |
 | [Battery: what is normal, and what to do about drain](BATTERY.md) | Normal use, fixed causes, testing and reporting drain |
 | [Error reports](ERROR-REPORTS.md) | What a report holds and how to send one |
+| [Logging standard](LOGGING.md) | What every service writes down, and the rules |
 | [Recovery and updates: how the Y2 updates itself](RECOVERY-AND-UPDATES.md) | Updates, going back, the recovery image |
 
 ## Building and contributing
