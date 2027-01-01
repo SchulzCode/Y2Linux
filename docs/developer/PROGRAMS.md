@@ -11,7 +11,7 @@ the sound to itself.
 **Want to make an app? [Make an app](APP-GUIDE.md) is the guide.** This page is the contract underneath, for other
 languages, for homes, and for the curious. The owner's side: [Apps](../APPS.md).
 
-Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later, interface 3 (`music`) in Beta 10.1, interface 4 (`buttons`) in Beta 10.3. Interface 5 (`listening`) is built and not released yet.
+Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later, interface 3 (`music`) in Beta 10.1, interface 4 (`buttons`) in Beta 10.3. Interface 5 (`listening`) is in Beta 10.4.10 and later.
 
 ## Install it
 
