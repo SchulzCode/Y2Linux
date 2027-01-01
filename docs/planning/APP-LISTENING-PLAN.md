@@ -1,6 +1,6 @@
 # Apps may read the listening history: the `listening` permission
 
-Status: phases 0 to 2 built on 2027-01-01, not released; the measurements on a player are open. Checked against Y2Linux `fb89b7c2` (1.0 Beta 10.4.7) and Y2Reborn `main` of the same day.
+Status: phases 0 to 2 built on 2027-01-01, not released; measured on a player the same day (results in the [audit](roadmap-gap-audit.md)). Checked against Y2Linux `fb89b7c2` (1.0 Beta 10.4.7) and Y2Reborn `main` of the same day.
 First user: [Listening Stats](https://github.com/SchulzCode/Y2Reborn/issues/416).
 
 ## Goal

@@ -45,22 +45,25 @@ time. Owner request 2027-01-01, after an app that counts plays was submitted
 like you planned". [Plan](APP-LISTENING-PLAN.md).
 
 **Evidence (origin, limits):** the submitted app reads `.scrobbler.log`, which has no heard time, skips, genre, album artist or time zone, and
-parses tags itself. Host tests only; nothing of this has run on a player.
+parses tags itself. Tried on the owner's player with build 379 (1.0 Beta 10.4.10, test build).
 
 | Part | Now | With this change | Checked |
 | --- | --- | --- | --- |
 | History | Reborn alone | a copy with chosen fields, made when such an app opens, in memory (`/run/y2`), deleted when Reborn is back | tests in Reborn; the database is never handed out |
 | Private parts | in `listening.db` | hearts, playlists, wishlist, origin and Last.fm's plays are not in the copy | a test looks for each |
 | Internet | `network` for any app | refused together with `listening` | session, SDK and store tests |
-| End of Reborn | waits 1.5 s for the history | 3 s when a copy is made, of the 5 s the session gives | 300,000 plays and 20,000 songs: 0.15 s on a PC; NOT measured on a player |
+| End of Reborn | waits 1.5 s for the history | 3 s when a copy is made, of the 5 s the session gives | on the player with 5,345 songs: 0.06 s at 16 plays, 0.4 s at 20,000 (build 378), 1.9 s at 300,000. NOT measured with 20,000 songs |
 | Kernel, partitions | | unchanged | |
-| Memory | | the copy: 11 MB at 300,000 plays and 20,000 songs, under 1 MB for a usual year | size measured on a PC |
+| Memory | | the copy: 11 MB at 300,000 plays and 20,000 songs, under 1 MB for a usual year | 10.5 MB at 300,000 plays and 5,345 songs on the player |
 
 **What stays possible:** an app could keep what it read in its own folder and ask for `network` in a later version. The player says
 "New in this version" before an update, and the store's review list points at it.
 
-**Owed before a release:** on the owner's player, the time of the copy with 20,000 and 300,000 plays, the last song in it, the
-copy gone afterwards, and an older player refusing the app.
+**Seen on the player:** the last song is in the copy, the copy is gone when Reborn is back, the app can't open it by itself, 10.4.8 refuses
+the app (`needs_newer_player`), and one that also wants `network` is refused. **Found by it:** a song that went on after a start was never
+written down, because the queue knows only its files until the library is read; older than this change, fixed with it.
+
+**Owed:** a library of 20,000 songs.
 
 ## Logging (kernel log kept at every level, watchdogs that only report): scope audit — 2026-12-31
 
