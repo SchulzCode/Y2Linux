@@ -1,6 +1,6 @@
 # Media Sync: music and videos from your own servers, in one app
 
-Status: accepted by the owner, 2027-01-01. Step 1 is done, step 2 is in the store. Checked against Y2Linux `fb89b7c2` and Y2Reborn `064e5296`
+Status: accepted by the owner, 2027-01-01. Steps 1 to 3 are built: music and the new look, then movies and shows with 1.0 Beta 10.5. Checked against Y2Linux `fb89b7c2` and Y2Reborn `064e5296`
 (1.0 Beta 10.4.7).
 
 ## Goal

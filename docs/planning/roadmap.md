@@ -1,6 +1,6 @@
 # Roadmap
 
-What is open, as of 1.0 Beta 10.4.10 (1 January 2027). What the player does today is in the
+What is open, as of 1.0 Beta 10.5 (1 January 2027). What the player does today is in the
 [current state](../CURRENT_PLATFORM_STATE.md); what 1.0 contains is fixed in the [feature baseline](../FEATURE-BASELINE.md).
 A line here is not permission to build, flash or publish anything.
 
@@ -14,7 +14,7 @@ A line here is not permission to build, flash or publish anything.
 | Apps | Update and Update All with a real update; several pages of apps; sleep with an app in front | [Audit](roadmap-gap-audit.md) |
 | For You | A source for music that is not on the player (Last.fm wants a Pro account since December 2026); weeks of real listening to judge the mixes; a large library with poor tags | [Audit](roadmap-gap-audit.md) |
 | Apps that read what was played | The copy's time with a library of 20,000 songs | [Plan](APP-LISTENING-PLAN.md) |
-| Sync apps | SD card pulled during a sync, full SD card, battery use | [Audit](roadmap-gap-audit.md) |
+| Sync apps | A long film over Wi-Fi, SD card pulled during a sync, full SD card, battery use | [Audit](roadmap-gap-audit.md) |
 | SD card as a USB drive | Windows, macOS, FAT32, cable pulled without ejecting | [Design](../design/sd-card-usb-drive.md) |
 | USB copies | Cable pulled during a copy, Windows Explorer, USB after many wakes | [Receive DMA](../knowledge/usb-receive-dma.md) |
 | Going back to stock | A complete restore, confirmed by an owner | [Installation](../INSTALL.md#going-back-to-stock) |

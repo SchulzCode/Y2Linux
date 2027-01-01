@@ -135,6 +135,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 
 | Page | What it holds |
 | --- | --- |
+| [Y2Linux 1.0 Beta 10.5: movies and shows from your own server](validation/Y2-LINUX-1.0-BETA-10.5.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.10: Wi-Fi no longer interrupts Bluetooth](validation/Y2-LINUX-1.0-BETA-10.4.10.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.7: a new Get Apps](validation/Y2-LINUX-1.0-BETA-10.4.7.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.6: one rule for covers](validation/Y2-LINUX-1.0-BETA-10.4.6.md) | Changes, tests and known issues |

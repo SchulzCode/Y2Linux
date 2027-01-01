@@ -9,6 +9,7 @@ against the [feature baseline](FEATURE-BASELINE.md).
 
 | Release | Date | Build | Sequence | What it brought |
 | --- | --- | --- | --- | --- |
+| [10.5](validation/Y2-LINUX-1.0-BETA-10.5.md) | 2027-01-01 | 382 | 28700 | Apps may save movies and shows; a cloud marks what an app keeps; long converted films open |
 | [10.4.10](validation/Y2-LINUX-1.0-BETA-10.4.10.md) | 2027-01-01 | 379 | 28400 | Turning on Wi-Fi no longer interrupts Bluetooth music; a song continued after a start counts; apps may read what was played |
 | [10.4.7](validation/Y2-LINUX-1.0-BETA-10.4.7.md) | 2027-01-01 | 376 | 28100 | Get Apps with search, categories and pictures; no break in the music when the next song opens slowly |
 | [10.4.6](validation/Y2-LINUX-1.0-BETA-10.4.6.md) | 2027-01-01 | 375 | 28000 | One rule for the covers of music, audiobooks, podcasts and videos; the cover moves between Home and Now Playing |

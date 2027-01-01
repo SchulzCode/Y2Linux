@@ -54,7 +54,7 @@ screen off (360 MB in 75 s, app at 7 MB of memory, no card error).
 | Converted videos | | the app checks the pieces and the length of the MP4 and keeps none that is short | converter killed on purpose: not kept, whole the next time |
 | Battery | an app can't see it | percent and charging, for every app; nothing else | session and SDK tests |
 | Reborn | | a cloud at synced songs, videos, albums and playlists, in every skin; "Synced By" in Song Info | tests, pictures of all shipped skins |
-| Long converted films | Reborn refused one of two hours: opening a file may read 32 MB, and each piece's header is read (45 MB) | for MP4 a quarter of the file's size more | found on the player with build 380; a test with 3,000 pieces fails without the change |
+| Long converted films | Reborn refused one of two hours: opening a file may read 32 MB, and each piece's header is read (45 MB) | for MP4 a quarter of the file's size more, and every folder is looked through once after the update | found on the player with build 380; a test with 3,000 pieces fails without the change |
 | Kernel, partitions, decoder | | unchanged | |
 
 **Gate decision:** build, host tests and a test build on the owner's player. Publishing stays a decision of the owner.
