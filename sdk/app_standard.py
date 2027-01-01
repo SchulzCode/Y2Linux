@@ -89,8 +89,8 @@ def permissions(wanted: list, everything: str):
     for name in wanted:
         if name in USES and not re.search(USES[name], everything):
             yield f'The permission "{name}" is asked for, but no function that needs it is used.'
-    if "music" in wanted and "y2_music_remove" in everything and "y2_confirm" not in everything:
-        yield "It removes music, but never asks with y2_confirm."
+    if "music" in wanted and "y2_music_remove" in everything and not re.search(r"y2_(confirm|question)\b", everything):
+        yield "It removes music, but never asks with y2_confirm or y2_question."
     if "music" in wanted and not re.search(r"\by2_(choose_storage|music_storages)\b", everything):
         yield "The owner should choose where music is saved: y2_choose_storage."
 

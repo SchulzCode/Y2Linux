@@ -1,7 +1,7 @@
 /* What the library's parts share. Not for apps. SPDX-License-Identifier: MIT */
 #ifndef Y2INTERNAL_H
 #define Y2INTERNAL_H
-#include "y2program.h"
+#include "y2ui.h"
 
 /* The front of each backend's own struct. */
 struct y2_program {
@@ -44,6 +44,21 @@ typedef struct {
 } y2i_answer;
 /* The status, or -1 with errno set. */
 int y2i_web(y2_program *, const char *url, const y2_ask *, y2i_answer *);
+
+/* Reborn's look (y2reborn.c): y2_reborn() was called, and how the ready-made pages are drawn then. */
+bool y2i_reborn(void);
+y2_font *y2i_font_open(const void *data, size_t size, int em);         /* letters as wide as they are, not whole pixels */
+int y2i_menu_rows(void);
+void y2i_draw_menu(y2_program *, const char *title, const y2_item *items, int count, int first, int at);
+int y2i_draw_message(y2_program *, const char *title, const char *text, int first, int *shown);      /* how many lines it has */
+void y2i_draw_question(y2_program *, const char *title, const char *text, const char *const answers[2], int at);
+void y2i_draw_keys(y2_program *, const char *title, const char *text, const char *keys, int count, int across, int at);
+void y2i_draw_working(y2_program *, const char *text, int part);
+int y2i_draw_phone(y2_program *, const char *title, const char *address);                           /* the x of the code's middle */
+/* What an event does in a list (y2ui.c): a row, Y2_WENT_BACK, Y2_MUST_END, or Y2I_GO_ON with `at` and `draw` set. */
+#define Y2I_GO_ON (-3)
+int y2i_choose(y2_event, int *at, int count, int shown, bool *draw);
+int y2i_scrolled(int first, int at, int shown);        /* the first row to show so that `at` is seen */
 
 /* What y2draw.c and y2font.c share. */
 unsigned y2i_next(const char **text);                  /* the next character of UTF-8 text */

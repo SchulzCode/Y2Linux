@@ -1,5 +1,6 @@
-/* Ready-made pages, drawn with the public functions alone. SPDX-License-Identifier: MIT */
-#include "y2ui.h"
+/* Ready-made pages, drawn here, or by y2reborn.c as Reborn looks. SPDX-License-Identifier: MIT */
+#include "y2reborn.h"
+#include "y2internal.h"
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -39,49 +40,65 @@ static void rail(y2_program *p, int first, int shown, int count) {
     y2_fill(p, y2_width(p) - 8, TOP + (room - size) * first / (count - shown), 4, size, y2_style.dim);
 }
 
+int y2i_scrolled(int first, int at, int shown) { return at < first ? at : at >= first + shown ? at - shown + 1 : first; }
+int y2i_choose(y2_event e, int *at, int count, int shown, bool *draw) {
+    int to = *at;
+    *draw = e.kind == Y2_REDRAW;
+    if (e.kind == Y2_END) return Y2_MUST_END;
+    if (went_back(e)) return Y2_WENT_BACK;
+    if (e.kind != Y2_PRESSED || !count) return Y2I_GO_ON;
+    if (e.button == Y2_SELECT) return to;
+    if (e.button == Y2_WHEEL_ON) to++;
+    if (e.button == Y2_WHEEL_BACK) to--;
+    if (e.button == Y2_NEXT) to += shown;
+    if (e.button == Y2_PREVIOUS) to -= shown;
+    to = to < 0 ? 0 : to >= count ? count - 1 : to;
+    *draw = to != *at;
+    *at = to;
+    return Y2I_GO_ON;
+}
+static void draw_menu(y2_program *p, const char *title, const y2_item *items, int count, int first, int at, int row, int shown) {
+    page(p, title);
+    for (int i = first; i < count && i < first + shown; i++) {
+        int y = TOP + (i - first) * row, right = y2_width(p) - EDGE;
+        bool on = i == at;
+        if (on) y2_fill(p, EDGE - 12, y, y2_width(p) - 2 * EDGE + 24, row - 2, y2_style.accent);
+        if (items[i].note) {
+            right -= y2_text_width(items[i].note, Y2_SMALL);
+            y2_text_sized(p, right, y + (row - y2_line_height(Y2_SMALL)) / 2, items[i].note,
+                          on ? y2_style.on_accent : y2_style.dim, Y2_SMALL);
+            right -= 12;
+        }
+        line(p, EDGE, y + 5, items[i].label, right - EDGE, on ? y2_style.on_accent : y2_style.text, Y2_NORMAL);
+    }
+    rail(p, first, shown, count);
+}
 int y2_menu(y2_program *p, const char *title, const y2_item *items, int count, int start) {
-    int row = y2_line_height(Y2_NORMAL) + 12, shown = (y2_height(p) - TOP - 8) / row, first = 0;
+    int row = y2_line_height(Y2_NORMAL) + 12, shown = y2i_reborn() ? y2i_menu_rows() : (y2_height(p) - TOP - 8) / row, first = 0;
     int at = start < 0 || start >= count ? 0 : start;
     for (bool draw = true;;) {
         if (draw) {
-            if (at < first) first = at;
-            if (at >= first + shown) first = at - shown + 1;
-            page(p, title);
-            for (int i = first; i < count && i < first + shown; i++) {
-                int y = TOP + (i - first) * row, right = y2_width(p) - EDGE;
-                bool on = i == at;
-                if (on) y2_fill(p, EDGE - 12, y, y2_width(p) - 2 * EDGE + 24, row - 2, y2_style.accent);
-                if (items[i].note) {
-                    right -= y2_text_width(items[i].note, Y2_SMALL);
-                    y2_text_sized(p, right, y + (row - y2_line_height(Y2_SMALL)) / 2, items[i].note,
-                                  on ? y2_style.on_accent : y2_style.dim, Y2_SMALL);
-                    right -= 12;
-                }
-                line(p, EDGE, y + 5, items[i].label, right - EDGE, on ? y2_style.on_accent : y2_style.text, Y2_NORMAL);
-            }
-            rail(p, first, shown, count);
+            first = y2i_scrolled(first, at, shown);
+            if (y2i_reborn()) y2i_draw_menu(p, title, items, count, first, at);
+            else draw_menu(p, title, items, count, first, at, row, shown);
             y2_present(p);
         }
-        y2_event e = y2_wait(p, -1);
-        draw = e.kind == Y2_REDRAW;
-        if (e.kind == Y2_END) return Y2_MUST_END;
-        if (went_back(e)) return Y2_WENT_BACK;
-        if (e.kind != Y2_PRESSED) continue;
-        if (e.button == Y2_WHEEL_ON && at + 1 < count) { at++; draw = true; }
-        if (e.button == Y2_WHEEL_BACK && at > 0) { at--; draw = true; }
-        if (e.button == Y2_NEXT && at + 1 < count) { at = at + shown < count ? at + shown : count - 1; draw = true; }
-        if (e.button == Y2_PREVIOUS && at > 0) { at = at > shown ? at - shown : 0; draw = true; }
-        if (e.button == Y2_SELECT && count) return at;
+        int said = y2i_choose(y2_wait(p, -1), &at, count, shown, &draw);
+        if (said != Y2I_GO_ON) return said;
     }
 }
 
 int y2_message(y2_program *p, const char *title, const char *text) {
     int row = y2_line_height(Y2_NORMAL) + 2, shown = (y2_height(p) - TOP - 8) / row, first = 0;
-    int width = y2_width(p) - 2 * EDGE;
+    int width = y2_width(p) - 2 * EDGE, lines = 0;
     for (bool draw = true;;) {
         int count = 0;
         const char *at = text;
-        if (draw) page(p, title);
+        if (y2i_reborn()) {
+            if (draw) lines = y2i_draw_message(p, title, text, first, &shown);
+            count = lines;
+            at = "";
+        } else if (draw) page(p, title);
         while (*at) {
             size_t length = y2_text_fit(at, width, Y2_NORMAL);
             if (draw && count >= first && count < first + shown) {
@@ -93,7 +110,8 @@ int y2_message(y2_program *p, const char *title, const char *text) {
             if (*at == ' ' || *at == '\n') at++;
             count++;
         }
-        if (draw) { rail(p, first, shown, count); y2_present(p); }
+        if (draw && !y2i_reborn()) rail(p, first, shown, count);
+        if (draw) y2_present(p);
         y2_event e = y2_wait(p, -1);
         draw = e.kind == Y2_REDRAW;
         if (e.kind == Y2_END) return Y2_MUST_END;
@@ -105,11 +123,13 @@ int y2_message(y2_program *p, const char *title, const char *text) {
     }
 }
 
-int y2_confirm(y2_program *p, const char *title, const char *text, const char *yes) {
+int y2_confirm(y2_program *p, const char *title, const char *text, const char *yes) { return y2_question(p, title, text, "Cancel", yes); }
+int y2_question(y2_program *p, const char *title, const char *text, const char *no, const char *yes) {
     int row = y2_line_height(Y2_NORMAL) + 12, bottom = y2_height(p) - 2 * row - 8, width = y2_width(p) - 2 * EDGE;
-    const char *answers[2] = {"Cancel", yes};
+    const char *answers[2] = {no, yes};
     for (int at = 0, draw = 1;;) {
-        if (draw) {
+        if (draw && y2i_reborn()) { y2i_draw_question(p, title, text, answers, at); y2_present(p); }
+        else if (draw) {
             page(p, title);
             int y = TOP;
             for (const char *s = text; *s && y + row < bottom; y += y2_line_height(Y2_NORMAL)) {
@@ -144,7 +164,8 @@ static const char *const keys[2] = {"abcdefghijklmnopqrstuvwxyz0123456789 .,-@/:
 int y2_enter_text(y2_program *p, const char *title, char *text, size_t size) {
     int at = 0, which = 0, count = (int)strlen(keys[0]);
     for (bool draw = true;;) {
-        if (draw) {
+        if (draw && y2i_reborn()) { y2i_draw_keys(p, title, text, keys[which], count, ACROSS, at); y2_present(p); }
+        else if (draw) {
             int cell = (y2_width(p) - 2 * EDGE) / ACROSS, top = TOP + 48, tall = 44;
             page(p, title);
             y2_fill(p, EDGE - 8, TOP - 4, y2_width(p) - 2 * EDGE + 16, 40, 0x232a31);
@@ -215,6 +236,7 @@ int y2_choose_storage(y2_program *p, const char *title, char storage[12]) {
 }
 
 void y2_working(y2_program *p, const char *text, int part) {
+    if (y2i_reborn()) { y2i_draw_working(p, text, part); y2_present(p); return; }
     int middle = y2_height(p) / 2, width = y2_width(p) - 4 * EDGE;
     y2_fill(p, 0, 0, y2_width(p), y2_height(p), y2_style.background);
     int wide = y2_text_width(text, Y2_NORMAL), room = y2_width(p) - 2 * EDGE;

@@ -13,7 +13,7 @@ import zlib
 from pathlib import Path
 
 SDK = Path(__file__).resolve().parents[1] / 'sdk' / 'c'
-SHARED = ('y2draw.c', 'y2font.c', 'y2json.c', 'y2music.c', 'y2picture.c', 'y2system.c', 'y2ui.c')
+SHARED = ('y2draw.c', 'y2font.c', 'y2json.c', 'y2music.c', 'y2picture.c', 'y2reborn.c', 'y2system.c', 'y2ui.c')
 CHECKED = ['-g', '-O1', '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined']
 HEAD = '#include "y2program.h"\n#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'
 
@@ -208,6 +208,40 @@ int snd_pcm_close(void *p) { (void)p; FILE *f = fopen("told", "a"); fprintf(f, "
 '''
 
 
+REBORN = HEAD + r'''
+#include "y2reborn.h"
+int main(void) {
+    y2_program *p = y2_open();
+    uint32_t *at = y2_pixels(p);
+    bool there = y2_reborn(p);
+    printf("%d %d\n", there, there || errno == ENOENT);
+    if (!there) return 0;
+#define AT(x, y) at[(y) * 480 + (x)]
+    y2_round(p, 100, 100, 40, 40, 12, 0xFFFFFFFF);
+    printf("%x %x %x\n", AT(100, 100), AT(120, 100), AT(139, 139));
+    y2_round(p, 200, 100, 40, 40, 12, 0x80FFFFFF);
+    printf("%x\n", AT(220, 120));
+    y2_round(p, -20, -20, 40, 40, 90, 0xFFFF0000); y2_round(p, 460, 340, 400, 400, 20, 0xFF00FF00); y2_round(p, 9, 9, 0, 0, 5, 0xFFFFFFFF);
+    printf("%x %x\n", AT(0, 0), AT(479, 359));
+    y2_fill(p, 0, 0, 480, 360, 0);
+    y2_write(p, 100, 50, 60, "A very long title, with an \u00e4 \u20ac", Y2_S15, 0xFFFFFF, Y2_LEFT);
+    y2_write(p, 100, 80, 3, "No room", Y2_S15, 0xFFFFFF, Y2_LEFT);
+    int inside = 0, outside = 0;
+    for (int y = 0; y < 360; y++) for (int x = 0; x < 480; x++) if (AT(x, y)) { if (x >= 99 && x <= 161) inside++; else outside++; }
+    printf("%d %d\n", inside > 50, outside);
+    int narrow = y2_write_lines(p, 0, 0, 100, 9, "one two three four five six seven", Y2_R13, 1, Y2_MIDDLE), wide = y2_write_lines(p, 0, 0, 400, 9, "one two", Y2_R13, 1, Y2_LEFT);
+    printf("%d %d\n", narrow > wide, y2_write_lines(p, 0, 7, 100, 9, "", Y2_R13, 1, Y2_LEFT));
+    for (int i = -1; i <= Y2_ICONS; i++) y2_draw_icon(p, (y2_icon)i, 460, 340, 60, 0xFFFFFF);
+    const y2_row rows[] = {{"One", "Note", Y2_ICON_SONG, Y2_TILE_BLUE, true}, {"Two", NULL, Y2_NO_ICON, 0, false}};
+    printf("%d\n", y2_halves_menu(p, &(y2_halves){.title = "Half", .rows = rows, .count = 2}, 0));
+    printf("%d\n", y2_question(p, "Sure?", "Text", "No", "Yes"));
+    printf("%d\n", y2_message(p, "Hello", "Text"));
+    y2_close(p);
+    return 0;
+}
+'''
+
+
 def png(width, height, rgba):
     def chunk(kind, data):
         return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
@@ -297,6 +331,14 @@ class MediaTest(unittest.TestCase):
             self.skipTest('needs a TrueType font')
         shutil.copyfile(fonts[0], self.work / 'assets/font.ttf')
         self.assertEqual(self.lines(FONT), ['1 1 0', '120 1', '7', '1 1'])
+
+    def test_reborns_look(self):
+        self.assertEqual(self.lines(REBORN), ['0 1'])            # the fonts are missing, and it says so
+        for path in (SDK.parent / 'fonts').glob('*.ttf'):
+            shutil.copy(path, self.work / 'assets')
+        script = 'wait 50; wheel 1; select; wait 50; wheel 1; select; wait 50; select; wait 50; end'
+        self.assertEqual(self.lines(REBORN, Y2_SIM_SCRIPT=script),
+                         ['1 1', '0 ffffff 0', '808080', 'ff0000 ff00', '1 0', '1 7', '1', '1', '0'])
 
     def test_requests_say_what_they_were_told_and_go_nowhere_else(self):
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Server)

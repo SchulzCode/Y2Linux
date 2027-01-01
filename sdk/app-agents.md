@@ -14,7 +14,7 @@ In a copy of https://github.com/SchulzCode/Y2Linux:
 
 ## Rules
 
-- Use only functions that are in `sdk/c/y2program.h`, `y2ui.h` and `y2json.h`. Look them up there. If one is missing, say so: never invent one,
+- Use only functions that are in `sdk/c/y2program.h`, `y2ui.h`, `y2reborn.h`, `y2phone.h` and `y2json.h`. Look them up there. If one is missing, say so: never invent one,
   and don't load libraries of the player.
 - Use the SDK's pages and the recipes before you write your own.
 - The app is for everybody: no address, account or key in the code, and everything is set up on the player.

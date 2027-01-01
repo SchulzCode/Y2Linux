@@ -114,6 +114,21 @@ a second, and a fast turn has short gaps: ask for careful turning, not for speed
 
 They answer `Y2_WENT_BACK` for Back and `Y2_MUST_END` when the app has to end. Colours: `y2_style`.
 
+**Looking like Reborn.** Copy the two fonts of `sdk/fonts` (with their license `OpenSans-OFL.txt`) into your app: the fonts into
+`assets`, the license beside your own. Then `#include "y2reborn.h"` and call `y2_reborn(p)` once after `y2_open`. All pages above
+now have Reborn's text, colours and round shapes. For pages of your own there are
+
+| | |
+|---|---|
+| `y2_halves_menu` | Rows with icons at the left, a card about the row in focus at the right, as in Reborn's settings |
+| `y2_question` | A question with two answers of your choice |
+| `y2_page`, `y2_write`, `y2_round`, `y2_round_image` | A title, text that ends with "…" where the room ends, round boxes and covers |
+| `y2_tile`, `y2_bar`, `y2_button`, `y2_mark`, `y2_rail` | Icon tiles, progress, buttons, the round select mark, where a list is |
+
+Keep to its rules: blue is for what is on or moving, never for the row in focus; one line under a title at most. An app always has
+Reborn's own look, whatever skin the owner uses. [Media Sync](https://github.com/SchulzCode/Y2Reborn/tree/main/community-apps/media-sync)
+is an example.
+
 ## 5. Permissions
 
 An app gets nothing beyond the screen and the buttons unless its `manifest.json` names it. The owner reads the list before

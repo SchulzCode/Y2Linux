@@ -56,7 +56,7 @@ server. Ten minutes here can save you weeks:
 
 ## 3. At home on the player
 
-- **Use the SDK's pages** (`y2_menu`, `y2_message`, `y2_confirm`, `y2_enter_text`, `y2_choose_storage`, `y2_working`). People know
+- **Use the SDK's pages** (`y2_menu`, `y2_message`, `y2_confirm`, `y2_question`, `y2_enter_text`, `y2_choose_storage`, `y2_working`). People know
   them, and they get better with the SDK. Draw your own only for what they can't show. If one lacks something,
   [tell us](https://github.com/SchulzCode/Y2Linux/issues/new/choose) instead of copying it.
 - **Buttons mean what they mean everywhere:** the wheel moves, Select opens, Back goes one page back.

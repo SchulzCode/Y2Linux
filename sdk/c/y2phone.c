@@ -192,15 +192,26 @@ static bool open_form(form *f, char *address, size_t size) {
     snprintf(address, size, "http://%s:%d%s", host, ntohs(at.sin_port), f->path);
     return true;
 }
+static void draw_code(y2_program *p, const uint8_t *code, int left, int top, int dot) {
+    int size = qrcodegen_getSize(code);
+    for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+            if (qrcodegen_getModule(code, x, y)) y2_fill(p, left + x * dot, top + y * dot, dot, dot, 0);
+}
 static void draw(y2_program *p, const char *title, const char *address, const uint8_t *code) {
     int size = qrcodegen_getSize(code), dot = 224 / (size + 8), side = dot * (size + 8), left = (y2_width(p) - side) / 2, top = 52;
+    if (y2i_reborn()) {
+        dot = 192 / size;
+        int x = y2i_draw_phone(p, title, address) - dot * size / 2, y = 56 + 108 - dot * size / 2;
+        draw_code(p, code, x, y, dot);
+        y2_present(p);
+        return;
+    }
     const char *const words[] = {address, "Scan with your phone, in the same Wi-Fi.", "Select: write here instead"};
     y2_fill(p, 0, 0, y2_width(p), y2_height(p), y2_style.background);
     y2_text(p, 24, 12, title, y2_style.text);
     y2_fill(p, left, top, side, side, 0xffffff);
-    for (int y = 0; y < size; y++)
-        for (int x = 0; x < size; x++)
-            if (qrcodegen_getModule(code, x, y)) y2_fill(p, left + (x + 4) * dot, top + (y + 4) * dot, dot, dot, 0);
+    draw_code(p, code, left + 4 * dot, top + 4 * dot, dot);
     for (int i = 0; i < 3; i++)
         y2_text_sized(p, (y2_width(p) - y2_text_width(words[i], Y2_SMALL)) / 2, top + side + 4 + i * (y2_line_height(Y2_SMALL) + 1), words[i],
                       i ? y2_style.dim : y2_style.text, Y2_SMALL);
