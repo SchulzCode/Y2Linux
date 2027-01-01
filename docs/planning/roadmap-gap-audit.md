@@ -37,6 +37,27 @@ full verification boundary. Do not rehash the unchanged entire source tree or
 redo ROM/SPFT provenance without relevant cause. A documentation-only request
 never triggers a build or hardware operation to fill a missing audit datum.
 
+## Books, an e-reader app: scope audit — 2027-01-01
+
+**Boundary:** e-books stood under "After 1.0" in the feature baseline, and [#151](https://github.com/SchulzCode/Y2Linux/issues/151) was closed on
+2026-12-15 because a reader "would be a whole second app to keep working". The app store exists since then, and the owner changed the decision
+on 2027-01-01: a reader as an app of its own. Nothing of it goes into Reborn.
+
+| Part | With this change |
+| --- | --- |
+| System, kernel, partitions, SDK | unchanged: interface 2, permission `files` (reading) alone, no internet |
+| Reborn | unchanged |
+| App | `community-apps/book-reader` in Y2Reborn: EPUB, FB2, HTML, Markdown and plain text. No DRM, no PDF |
+| Files from outside | every size is limited, fonts in books are not used; tests damage books at random under the compiler's memory checks |
+
+**Evidence, on the owner's player (1.0 Beta 10.5):** a chapter of *Moby Dick* (62 KB) is laid out in 27 ms, a page of text drawn in under 10 ms; a cover that fills the
+page takes 0.6 s the first time. 4 MB of memory, no CPU time while a page is only shown. Dark after 60 s, back with Power; place and bookmark
+were saved, and Reborn came back. The owner tried it the same day and likes it.
+
+**Gate decision:** version 1 may be built and tried on the owner's player. Publishing it is a decision of the owner, after they have read with it.
+
+**Owed on the player:** the battery used in an hour of reading.
+
 ## Apps may add videos, and ask for the battery (interface 6): scope audit — 2027-01-01
 
 **Boundary:** a new permission for apps inside the 1.0 feature freeze, and videos from a new source. Owner request 2027-01-01: "do the sdk
