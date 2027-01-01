@@ -9,6 +9,7 @@ against the [feature baseline](FEATURE-BASELINE.md).
 
 | Release | Date | Build | Sequence | What it brought |
 | --- | --- | --- | --- | --- |
+| [10.4.7](validation/Y2-LINUX-1.0-BETA-10.4.7.md) | 2027-01-01 | 376 | 28100 | Get Apps with search, categories and pictures; no break in the music when the next song opens slowly |
 | [10.4.6](validation/Y2-LINUX-1.0-BETA-10.4.6.md) | 2027-01-01 | 375 | 28000 | One rule for the covers of music, audiobooks, podcasts and videos; the cover moves between Home and Now Playing |
 | [10.4.5](validation/Y2-LINUX-1.0-BETA-10.4.5.md) | 2026-12-31 | 372 | 27700 | A new Lyrics page: it looks like Now Playing, and you can play from a line |
 | [10.4.4](validation/Y2-LINUX-1.0-BETA-10.4.4.md) | 2026-12-31 | 371 | 27600 | Fixes: Recently Added goes by when a song came to the player, the SD card's USB drive switch stays as set, the Lowercase skin |
