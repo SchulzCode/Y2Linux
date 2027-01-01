@@ -11,7 +11,7 @@ the sound to itself.
 **Want to make an app? [Make an app](APP-GUIDE.md) is the guide.** This page is the contract underneath, for other
 languages, for homes, and for the curious. The owner's side: [Apps](../APPS.md).
 
-Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later, interface 3 (`music`) in Beta 10.1, interface 4 (`buttons`) in Beta 10.3. Interface 5 (`listening`) is in Beta 10.4.10 and later.
+Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later, interface 3 (`music`) in Beta 10.1, interface 4 (`buttons`) in Beta 10.3. Interface 5 (`listening`) is in Beta 10.4.10 and later, interface 6 (`video`, the battery) in Beta 10.5.
 
 ## Install it
 
@@ -40,12 +40,12 @@ y2-platform app home --id launcher     # starts with the player from now on; --i
 
 | Field | Meaning |
 |---|---|
-| `schema`, `api` | Use `schema` 1 and `api` 2 for a standard app. The `music` permission requires `api` 3, `listening` requires 5. Older players reject unsupported API versions. |
+| `schema`, `api` | Use `schema` 1 and `api` 2 for a standard app. The `music` permission requires `api` 3, `listening` requires 5, `video` requires 6. Older players reject unsupported API versions. |
 | `id` | Lowercase letters, digits, `-` and `.`. Its folder and its data keep this name. |
 | `name`, `version`, `description` | What the player shows; `description` may be left out. |
 | `role` | `app` or `home`. |
 | `exec`, `args` | The program inside its folder, and its arguments (may be left out). |
-| `permissions` | Since interface 2: `sound`, `network`, `files`, `vibration`, `full_access`; since interface 3: `music`; since interface 5: `listening`, which is refused together with `network`. May be left out. |
+| `permissions` | Since interface 2: `sound`, `network`, `files`, `vibration`, `full_access`; since interface 3: `music`; since interface 5: `listening`, which is refused together with `network`; since interface 6: `video`. May be left out. |
 | `buttons` | Since interface 4, for an app: `game` gives it every button, also Back held ([below](#an-app-with-every-button)). Left out or `standard`: holding Back leaves it. |
 
 `icon.png` beside the manifest, a square PNG of 80 to 512 pixels and at most 256 KB, is its picture.
@@ -108,10 +108,12 @@ With permissions, each answered with one line; ask them on a connection of their
 | `{"op":"sound"}` | `sound` | The output that fits now is on: `{"ok":true,"volume":40,"output":"headphones"}`, or `"speaker"` (it plays the left channel), or `null`. Ask again every few seconds: the headphones may have been plugged in or out |
 | `{"op":"sound_off"}` | `sound` | The amplifier rests |
 | `{"op":"volume","change":5}` | `sound` | The same as `sound`; from 0 to 100 |
-| `{"op":"music_storages"}` | `music` | `{"ok":true,"storages":[{"name":"internal","free":1,"total":2},{"name":"sd",…}]}`: those that are there, bytes; `problem` when nothing can be added now |
+| `{"op":"music_storages"}` | `music` or `video` | `{"ok":true,"storages":[{"name":"internal","free":1,"total":2},{"name":"sd",…}]}`: those that are there, bytes; `problem` when nothing can be added now |
 | `{"op":"music_add","path":"sd/A/1.mp3","size":9}` | `music` | A stream socket to send the file into, as below; `size` may be left out |
 | `{"op":"music_list","path":"sd"}` | `music` | A stream socket with a line `{"file":"sd/A/1.mp3","size":9}` for each file the app added, and `{"ok":true}` last; without that line it is not whole |
 | `{"op":"music_remove","path":"sd/A/1.mp3"}` | `music` | Done, with the folders it left empty |
+| `video_add`, `video_list`, `video_remove` | `video` | As with music, in the app's folder for videos |
+| `{"op":"battery"}` | | `{"ok":true,"percent":71,"charging":false}`; `percent` is `null` when it isn't known |
 
 Otherwise `{"ok":false,"reason":"not_allowed"}`, `"busy"`, `"no_such_file"` or `"no_such_storage"`. An isolated app can ask
 nothing about other programs or the player.
@@ -123,7 +125,8 @@ the whole file was sent. The answer is one line, `{"ok":true}` once the file is 
 `stalled` (nothing for 60 seconds), `too_large`, `storage_failed`. Closing the socket before that gives the file up. A name
 has 1 to 200 bytes, no `<>:"\|?*` or control characters, and neither starts with a dot or space nor ends with one
 (`bad_name`); at most five folders deep. The kinds are Reborn's music, `jpg`, `jpeg`, `png`, `lrc`, `m3u` and `m3u8`
-(`not_music`). The SD card is writable only while something is added or removed, and `card_has_errors`,
+(`not_music`). Videos go to `App Videos/<id>`: `mp4`, `m4v`, `mov`, `mkv`, `webm`, `avi`, subtitles (`srt`, `ass`, `ssa`, `vtt`), `jpg`,
+`jpeg` and `png` (`not_video`). The SD card is writable only while something is added or removed, and `card_has_errors`,
 `card_being_checked` or `media_operation_in_progress` say why it can't be. One request at a time (`busy`). The files stay
 when the app is removed.
 

@@ -37,6 +37,28 @@ full verification boundary. Do not rehash the unchanged entire source tree or
 redo ROM/SPFT provenance without relevant cause. A documentation-only request
 never triggers a build or hardware operation to fill a missing audit datum.
 
+## Apps may add videos, and ask for the battery (interface 6): scope audit — 2027-01-01
+
+**Boundary:** a new permission for apps inside the 1.0 feature freeze, and videos from a new source. Owner request 2027-01-01: "do the sdk
+update and media sync 3 now". It is steps 2 and 3 of the entry below.
+
+**Evidence (origin, limits):** the findings of the entry below, on the owner's player; a real Jellyfin 12.4 on a PC, with the app in the
+simulator. **Not seen on the player yet:** anything of this entry.
+
+| Part | Now | With this change | Checked |
+| --- | --- | --- | --- |
+| Writing to the storages | `App Music/<id>`, by the session | also `App Videos/<id>`, the same code with other file kinds | session tests: own folder, own permission, wrong kinds refused |
+| Large files | songs, written back at the end | written back every 16 MB, so that the last step doesn't wait for a gigabyte | host tests only; speed and memory on a card OWED |
+| 4 GB on FAT32 | never reached | the SDK says so beforehand, the app leaves such a file out | test |
+| Converted videos | | the app checks the pieces and the length of the MP4 and keeps none that is short | converter killed on purpose: not kept, whole the next time |
+| Battery | an app can't see it | percent and charging, for every app; nothing else | session and SDK tests |
+| Reborn | | a cloud at synced songs, videos, albums and playlists, in every skin; "Synced By" in Song Info | tests, pictures of all shipped skins |
+| Kernel, partitions, decoder | | unchanged | |
+
+**Gate decision:** build, host tests and a test build on the owner's player. Publishing stays a decision of the owner.
+
+**Owed on the player:** a film of two hours over Wi-Fi with the screen off, its battery use, playing it, a card pulled during a sync.
+
 ## Media Sync, our own sync app: scope audit — 2027-01-01
 
 **Boundary:** the entry of 2026-12-29 said "no sync service of our own". The owner changed that on 2027-01-01: one app for music

@@ -33,10 +33,11 @@ SDK = Path(__file__).resolve().parent
 sys.path.insert(0, str(SDK))
 import app_standard  # noqa: E402
 
-API = 5
+API = 6
 PERMISSIONS = {"sound": "play sound", "network": "use the internet", "files": "read Internal Storage and the SD card",
                "vibration": "vibrate", "music": "add music to its own folder, and remove it there",
                "listening": "see your songs and what you played",
+               "video": "add videos to its own folder, and remove them there",
                "full_access": "change everything on the player"}
 FIELDS = {"schema": int, "id": str, "name": str, "version": str, "api": int, "role": str, "exec": str, "args": list,
           "description": str, "permissions": list, "buttons": str}
@@ -97,6 +98,7 @@ def manifest_problems(manifest) -> list[str]:
         (manifest["api"] > 1 or not named, '"permissions" need "api": 2'),
         (manifest["api"] > 2 or "music" not in named, 'the permission "music" needs "api": 3'),
         (manifest["api"] > 4 or "listening" not in named, 'the permission "listening" needs "api": 5'),
+        (manifest["api"] > 5 or "video" not in named, 'the permission "video" needs "api": 6'),
         (not {"listening", "network"} <= set(map(str, named)),
          'the permissions "listening" and "network" don\'t go together: what was played stays on the player'),
         (manifest.get("buttons", "standard") in ("standard", "game"), '"buttons" has to be "standard" or "game"'),
@@ -361,7 +363,7 @@ def history_file(asked: str | None, work: Path) -> Path | None:
 
 
 def simulate(app: Path, script: str | None = None, shots: Path | None = None, storages: Path | None = None,
-             card: str | None = None, listening: str | None = None) -> None:
+             card: str | None = None, listening: str | None = None, battery: str | None = None) -> None:
     """Build the app for this computer, with the checks of the compiler, and run it."""
     manifest = read_manifest(app)
     work = app / "build" / "sim"
@@ -379,13 +381,15 @@ def simulate(app: Path, script: str | None = None, shots: Path | None = None, st
     environment = {**os.environ, "Y2_PROGRAM_ID": manifest["id"], "Y2_PROGRAM_DATA": str(data), "HOME": str(data),
                    "Y2_SIM_PERMISSIONS": " ".join(manifest.get("permissions", [])), "Y2_SIM_BUTTONS": manifest.get("buttons", "standard"),
                    "ASAN_OPTIONS": "detect_leaks=0:hard_rss_limit_mb=1024"}
-    for name in ("Y2_SIM_SCRIPT", "Y2_SIM_CARD", "Y2_SIM_LISTENING"):
+    for name in ("Y2_SIM_SCRIPT", "Y2_SIM_CARD", "Y2_SIM_LISTENING", "Y2_SIM_BATTERY"):
         environment.pop(name, None)
     if card:
         environment["Y2_SIM_CARD"] = card
+    if battery:
+        environment["Y2_SIM_BATTERY"] = battery
     if "listening" in manifest.get("permissions", []) and (history := history_file(listening, work)):
         environment["Y2_SIM_LISTENING"] = str(history)
-    if not storages and "music" in manifest.get("permissions", []):
+    if not storages and {"music", "video"} & set(manifest.get("permissions", [])):
         storages = work / "files"           # what the app added is there to look at
         for name in ("internal", "sd"):
             (storages / name).mkdir(parents=True, exist_ok=True)
@@ -437,7 +441,8 @@ def main() -> int:
     for command in each.values():
         command.add_argument("app", nargs="?", type=Path, default=Path("."))
     each["sim"].add_argument("--files", type=Path, metavar="DIR", help="DIR/internal and DIR/sd are the storages")
-    each["sim"].add_argument("--card", choices=("full", "missing", "damaged"), help="an SD card that takes no music")
+    each["sim"].add_argument("--card", choices=("full", "missing", "damaged"), help="an SD card that takes nothing")
+    each["sim"].add_argument("--battery", metavar="N", help="how full the battery is, 0 to 100; 12+ while it charges")
     each["sim"].add_argument("--listening", metavar="empty|none|FILE", help="what was played; without it a made-up history")
     each["sim"].add_argument("--shots", type=Path, metavar="DIR", help="no window: run screenshots.txt, pictures into DIR")
     each["sim"].add_argument("--script", help='with --shots: the steps, such as "wheel 2; select; shot list; end"')
@@ -452,7 +457,7 @@ def main() -> int:
         if args.command == "sim":
             steps = app / "screenshots.txt"
             script = args.script or (steps.read_text() if steps.is_file() else SCRIPT) if args.shots or args.script else None
-            simulate(app, script, args.shots, args.files, args.card, args.listening)
+            simulate(app, script, args.shots, args.files, args.card, args.listening, args.battery)
             return 0
         out = build(app)
         manifest, files = check_built(out)

@@ -25,6 +25,7 @@ submit apps and a store like the skin store's, and no app may harm a player. Fol
 | `sound` | Playing sound, asking for a volume | group on `/dev/snd`; mixer writes filtered; volume by the session |
 | `network` | Internet and local network sockets | seccomp on `socket` |
 | `files` | Reading Internal Storage and the SD card | the session's file request |
+| `music`, `video` (interfaces 3 and 6) | Adding, listing and removing files in its own folder of the storages | the session writes each file; the app never gets one it can write |
 | `listening` (interface 5) | A copy of the songs and plays; refused together with `network` | the session's request for that one file; the manifest |
 | `vibration` | The motor | group on its input device |
 | `full_access` | Everything, as root | nothing: the owner's decision |

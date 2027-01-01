@@ -1,5 +1,5 @@
-//! Music an app with the `music` permission adds: one folder of its own on each storage
-//! (`App Music/<id>`), written here and never by the app. So a download cut short leaves no half song,
+//! Music and videos an app with the `music` or `video` permission adds: a folder of its own for each
+//! on each storage (`App Music/<id>`, `App Videos/<id>`), written here and never by the app. So a download cut short leaves no half song,
 //! free space and file types are checked in one place, and the SD card is writable only meanwhile.
 // SPDX-License-Identifier: GPL-2.0-only
 use super::Reason;
@@ -19,6 +19,7 @@ use std::{
     },
     time::{Duration, Instant},
 };
+use y2p_contract::programs::Permission;
 use y2p_core::{sys, Root};
 
 struct Storage {
@@ -44,15 +45,46 @@ const STORAGES: [Storage; 2] = [
         keep: 16 << 20,
     },
 ];
-/// The folder that holds every app's folder.
-const PARENT: &CStr = c"App Music";
+/// What an app adds: where it goes, and what Reborn takes there.
+#[derive(Debug, PartialEq)]
+pub struct Shelf {
+    permission: Permission,
+    /// The folder that holds every app's folder.
+    parent: &'static CStr,
+    /// The kinds of files. Nothing else: no apps, skins or firmware.
+    kinds: &'static [&'static str],
+    /// A file of another kind.
+    wrong: &'static str,
+}
+
+impl Shelf {
+    fn open_to(&self, permissions: &[Permission]) -> bool {
+        let fits = [self.permission, Permission::FullAccess];
+        permissions.iter().any(|one| fits.contains(one))
+    }
+}
+
+/// What Reborn plays, with covers, lyrics and playlists.
+pub static MUSIC: Shelf = Shelf {
+    permission: Permission::Music,
+    parent: c"App Music",
+    kinds: &[
+        "flac", "mp3", "aac", "m4a", "m4b", "ogg", "oga", "opus", "wav", "aiff", "aif", "aifc",
+        "ape", "wv", "jpg", "jpeg", "png", "lrc", "m3u", "m3u8",
+    ],
+    wrong: "not_music",
+};
+/// What Reborn shows in Videos, with subtitles and pictures.
+pub static VIDEOS: Shelf = Shelf {
+    permission: Permission::Video,
+    parent: c"App Videos",
+    kinds: &[
+        "mp4", "m4v", "mov", "mkv", "webm", "avi", "srt", "ass", "ssa", "vtt", "jpg", "jpeg", "png",
+    ],
+    wrong: "not_video",
+};
 /// The file being received, in the app's folder; hidden, so no scan reads it.
 const INCOMING: &CStr = c".incoming";
-/// What Reborn plays, with covers, lyrics and playlists. Nothing else: no apps, skins or firmware.
-const KINDS: [&str; 20] = [
-    "flac", "mp3", "aac", "m4a", "m4b", "ogg", "oga", "opus", "wav", "aiff", "aif", "aifc", "ape",
-    "wv", "jpg", "jpeg", "png", "lrc", "m3u", "m3u8",
-];
 const NAME_MAX: usize = 200;
 const PATH_MAX: usize = 900;
 const DEPTH_MAX: usize = 6;
@@ -67,15 +99,30 @@ const RENEW: Duration = Duration::from_secs(10);
 const HOLDER: &str = "app";
 /// Free space is looked at again after this much.
 const LOOK: u64 = 4 << 20;
+/// A large file goes to the storage in steps of this much. Else its end would have to wait for all
+/// that is still in memory, longer than the card's window and the app's patience.
+const SETTLE: u64 = 16 << 20;
 
 /// What an app asks.
 #[derive(Debug, PartialEq)]
 pub enum Ask {
     Storages,
     /// A file to receive, and its size when the app knows it.
-    Add(String, Option<u64>),
-    List(String),
-    Remove(String),
+    Add(&'static Shelf, String, Option<u64>),
+    List(&'static Shelf, String),
+    Remove(&'static Shelf, String),
+}
+
+impl Ask {
+    /// Whether an app with one of these may ask it.
+    fn open_to(&self, permissions: &[Permission]) -> bool {
+        match self {
+            Self::Storages => true,
+            Self::Add(shelf, ..) | Self::List(shelf, _) | Self::Remove(shelf, _) => {
+                shelf.open_to(permissions)
+            }
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -129,7 +176,7 @@ fn name_fits(name: &str) -> bool {
 }
 
 /// `sd/Artist/Album/01.flac` as its storage, the folders, and the file's name.
-fn parse(path: &str) -> Result<(&'static Storage, Vec<CString>, CString), Reason> {
+fn parse(shelf: &Shelf, path: &str) -> Result<(&'static Storage, Vec<CString>, CString), Reason> {
     let (storage, rest) = path.split_once('/').ok_or("bad_name")?;
     let storage = storage_named(storage)?;
     let mut names: Vec<&str> = rest.split('/').collect();
@@ -139,8 +186,8 @@ fn parse(path: &str) -> Result<(&'static Storage, Vec<CString>, CString), Reason
     }
     let file = names.pop().ok_or("bad_name")?;
     let kind = file.rsplit_once('.').map(|(_, kind)| kind);
-    if !kind.is_some_and(|kind| KINDS.contains(&kind.to_ascii_lowercase().as_str())) {
-        return Err("not_music".into());
+    if !kind.is_some_and(|kind| shelf.kinds.contains(&kind.to_ascii_lowercase().as_str())) {
+        return Err(shelf.wrong.into());
     }
     let plain = |name: &str| CString::new(name).map_err(|_| Reason::from("bad_name"));
     let folders = names.into_iter().map(plain).collect::<Result<_, _>>()?;
@@ -166,14 +213,21 @@ fn folder_in(parent: &OwnedFd, name: &CStr, make: bool) -> Result<OwnedFd, Reaso
         .ok_or_else(|| "name_taken".into())
 }
 
-/// The app's own folder on `storage`.
-fn own_folder(root: &Root, storage: &Storage, app: &CStr, make: bool) -> Result<OwnedFd, Reason> {
+/// An app's own folder on a shelf.
+#[derive(Clone, Copy)]
+struct Own<'a> {
+    shelf: &'static Shelf,
+    app: &'a CStr,
+}
+
+/// It on `storage`.
+fn own_folder(root: &Root, storage: &Storage, own: Own, make: bool) -> Result<OwnedFd, Reason> {
     if storage.card && media::unwritable(root) == Some("not_mounted") {
         return Err("no_such_storage".into());
     }
     let place = File::open(root.path(storage.place)).map_err(|_| "no_such_storage")?;
-    let parent = folder_in(&place.into(), PARENT, make)?;
-    folder_in(&parent, app, make)
+    let parent = folder_in(&place.into(), own.shelf.parent, make)?;
+    folder_in(&parent, own.app, make)
 }
 
 /// Let the card be written for a while; Internal Storage always can.
@@ -253,14 +307,14 @@ impl Space<'_> {
 /// Receive one file and put it in its place once it is whole.
 fn receive(
     root: &Root,
-    app: &CStr,
+    whose: Own,
     (path, size): (&str, Option<u64>),
     accept: impl FnOnce() -> io::Result<UnixStream>,
 ) -> Result<UnixStream, (Option<UnixStream>, Reason)> {
     let early = |reason: Reason| (None, reason);
-    let (storage, folders, name) = parse(path).map_err(early)?;
+    let (storage, folders, name) = parse(whose.shelf, path).map_err(early)?;
     open_window(root, storage).map_err(early)?;
-    let own = own_folder(root, storage, app, true).map_err(early)?;
+    let own = own_folder(root, storage, whose, true).map_err(early)?;
     let mut space = Space { storage, left: 0 };
     space.take(&own, size.unwrap_or(1)).map_err(early)?;
     // One that a power cut left.
@@ -275,7 +329,7 @@ fn receive(
     let mut from = accept().map_err(|error| early(discard(why(&error))))?;
     let mut whole = || -> Result<(), Reason> {
         let io = |error: io::Error| why(&error);
-        let (mut room, mut had, mut renewed) = (Vec::new(), 0, Instant::now());
+        let (mut room, mut had, mut held, mut renewed) = (Vec::new(), 0, 0, Instant::now());
         space.left = 0;
         while let Some(part) = piece(&mut from, &mut room)? {
             space.take(&own, part.len() as u64)?;
@@ -285,6 +339,11 @@ fn receive(
             }
             file.write_all(part).map_err(io)?;
             had += part.len() as u64;
+            held += part.len() as u64;
+            if held >= SETTLE {
+                file.sync_data().map_err(io)?;
+                held = 0;
+            }
         }
         if size.is_some_and(|size| size != had) || had == 0 {
             return Err("not_whole".into());
@@ -328,10 +387,10 @@ fn list(to: &mut impl Write, folder: &OwnedFd, below: &str, left: &mut usize) ->
     Ok(())
 }
 
-fn remove(root: &Root, app: &CStr, path: &str) -> Result<(), Reason> {
-    let (storage, folders, name) = parse(path)?;
+fn remove(root: &Root, own: Own, path: &str) -> Result<(), Reason> {
+    let (storage, folders, name) = parse(own.shelf, path)?;
     open_window(root, storage)?;
-    let mut way = vec![own_folder(root, storage, app, false)?];
+    let mut way = vec![own_folder(root, storage, own, false)?];
     for next in &folders {
         let folder = folder_in(&way[way.len() - 1], next, false)?;
         way.push(folder);
@@ -364,10 +423,10 @@ fn say(stream: &UnixStream, result: Result<(), Reason>, storages: Option<Vec<Fou
 fn work(root: &Root, app: &CStr, ask: Ask, stream: &UnixStream) {
     match ask {
         Ask::Storages => say(stream, Ok(()), Some(storages(root))),
-        Ask::Remove(path) => say(stream, remove(root, app, &path), None),
-        Ask::List(name) => {
+        Ask::Remove(shelf, path) => say(stream, remove(root, Own { shelf, app }, &path), None),
+        Ask::List(shelf, name) => {
             let listed = storage_named(&name).and_then(|storage| {
-                match own_folder(root, storage, app, false) {
+                match own_folder(root, storage, Own { shelf, app }, false) {
                     // Nothing was added yet.
                     Err(reason) if reason == "no_such_file" => Ok((storage, None)),
                     folder => folder.map(|folder| (storage, Some(folder))),
@@ -394,7 +453,7 @@ fn work(root: &Root, app: &CStr, ask: Ask, stream: &UnixStream) {
                 say(&to, Ok(()), None);
             }
         }
-        Ask::Add(path, size) => {
+        Ask::Add(shelf, path, size) => {
             let accept = || {
                 let (ours, theirs) = UnixStream::pair()?;
                 ours.set_read_timeout(Some(STALLED))?;
@@ -402,7 +461,7 @@ fn work(root: &Root, app: &CStr, ask: Ask, stream: &UnixStream) {
                 sys::send_descriptor(stream.as_fd(), b"{\"ok\":true}\n", theirs.as_fd())?;
                 Ok(ours)
             };
-            match receive(root, app, (&path, size), accept) {
+            match receive(root, Own { shelf, app }, (&path, size), accept) {
                 Ok(from) => say(&from, Ok(()), None),
                 Err((Some(from), reason)) => say(&from, Err(reason), None),
                 Err((None, reason)) => say(stream, Err(reason), None),
@@ -415,19 +474,27 @@ fn work(root: &Root, app: &CStr, ask: Ask, stream: &UnixStream) {
 /// being heard.
 pub struct Music {
     app: CString,
+    permissions: Vec<Permission>,
     busy: Arc<AtomicBool>,
 }
 
 impl Music {
-    pub fn new(id: &str) -> Option<Self> {
+    /// None for an app that may add nothing.
+    pub fn new(id: &str, permissions: Vec<Permission>) -> Option<Self> {
+        let adds = [&MUSIC, &VIDEOS].iter().any(|s| s.open_to(&permissions));
+        let app = CString::new(id).ok().filter(|_| adds)?;
         Some(Self {
-            app: CString::new(id).ok()?,
+            app,
+            permissions,
             busy: Arc::default(),
         })
     }
 
     /// Do it and answer on `stream`; `Err`: nothing was started, the caller answers.
     pub fn start(&self, root: &Root, ask: Ask, stream: UnixStream) -> Result<(), Reason> {
+        if !ask.open_to(&self.permissions) {
+            return Err("not_allowed".into());
+        }
         if self.busy.swap(true, Ordering::AcqRel) {
             return Err("busy".into());
         }
@@ -475,6 +542,7 @@ mod tests {
 
     #[test]
     fn only_music_with_plain_names_has_a_place() {
+        let parse = |path: &str| super::parse(&MUSIC, path);
         let good = parse("sd/AC-DC/Back in Black/01 Hells Bells.FLAC").unwrap();
         assert_eq!((good.0.name, good.1.len()), ("sd", 2));
         assert_eq!(good.2.to_str().unwrap(), "01 Hells Bells.FLAC");
@@ -497,5 +565,17 @@ mod tests {
         }
         let long = format!("sd/{}.mp3", "x".repeat(NAME_MAX));
         assert_eq!(parse(&long).map(|_| ()).unwrap_err(), "bad_name");
+    }
+
+    #[test]
+    fn videos_bring_subtitles_and_pictures_and_no_songs() {
+        for kind in ["mp4", "MKV", "srt", "jpg"] {
+            let path = format!("sd/Home/Show/Season 1/E01.{kind}");
+            assert!(parse(&VIDEOS, &path).is_ok(), "{path}");
+        }
+        for kind in ["mp3", "m3u8", "sh"] {
+            let path = format!("sd/Home/Show/Season 1/E01.{kind}");
+            assert_eq!(parse(&VIDEOS, &path).map(|_| ()).unwrap_err(), "not_video");
+        }
     }
 }

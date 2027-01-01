@@ -1,4 +1,4 @@
-/* Adding music to the app's own folders. The backend (y2player.c, y2sim.c) has the storages; names, loading from the web
+/* Adding music and videos to the app's own folders. The backend (y2player.c, y2sim.c) has the storages; names, loading from the web
  * and the words for what went wrong are here. SPDX-License-Identifier: MIT */
 #include "y2internal.h"
 #include "y2json.h"
@@ -13,6 +13,7 @@
 int y2i_music_errno(const char *reason) {
     static const struct { const char *reason; int error; } all[] = {
         {"no_space", ENOSPC}, {"no_such_storage", ENODEV}, {"not_allowed", EACCES}, {"bad_name", EINVAL}, {"not_music", EINVAL},
+        {"not_video", EINVAL},
         {"read_only", EROFS}, {"card_has_errors", EROFS}, {"card_being_checked", EBUSY}, {"media_operation_in_progress", EBUSY},
         {"name_taken", EEXIST}, {"no_such_file", ENOENT}, {"too_large", EFBIG}, {"busy", EAGAIN}, {"cancelled", ECANCELED}};
     for (size_t i = 0; i < sizeof(all) / sizeof(*all); i++)
@@ -29,7 +30,7 @@ const char *y2_music_problem(int error) {
     case EACCES: return "This app doesn't have permission.";
     case EINVAL: case EEXIST: return "Choose a different file name.";
     case ECANCELED: return "Stopped.";
-    case EBADMSG: return "The server returned no music.";
+    case EBADMSG: return "The server sent no music or video.";
     case ENOENT: return "File not found.";
     default: return "Check your connection and storage. Try again.";
     }
@@ -58,16 +59,18 @@ char *y2_music_name(const char *text) {
 }
 
 struct y2_music { void *file; };
-y2_music *y2_music_add(y2_program *p, const char *path, int64_t size) {
+static y2_music *add(y2_program *p, bool video, const char *path, int64_t size) {
     y2_music *m = calloc(1, sizeof(*m));
     if (!m) return NULL;
-    m->file = y2i_music_open(p, path, size);
+    m->file = y2i_music_open(p, video, path, size);
     if (m->file) return m;
     int error = errno;
     free(m);
     errno = error;
     return NULL;
 }
+y2_music *y2_music_add(y2_program *p, const char *path, int64_t size) { return add(p, false, path, size); }
+y2_music *y2_video_add(y2_program *p, const char *path, int64_t size) { return add(p, true, path, size); }
 int y2_music_write(y2_music *m, const void *data, size_t size) {
     for (const char *from = data; size;) {
         size_t part = size > 65536 ? 65536 : size;
@@ -87,6 +90,7 @@ void y2_music_drop(y2_music *m) { int error = errno; if (m) finish(m, false); er
 
 typedef struct {
     y2_program *p;
+    bool video;
     const char *path;
     y2_music *music;
     y2i_answer *answer;
@@ -98,7 +102,9 @@ typedef struct {
 /* The server's error page in place of a song. */
 static bool only_words(const loading *l) {
     const char *kind = strrchr(l->path, '.'), *type = l->answer->type;
-    if (kind && (!strcmp(kind, ".lrc") || !strncmp(kind, ".m3u", 4))) return false;
+    static const char texts[] = " .lrc .m3u .m3u8 .srt .ass .ssa .vtt ";
+    char word[16];
+    if (kind && (size_t)snprintf(word, sizeof(word), " %s ", kind) < sizeof(word) && strcasestr(texts, word)) return false;
     return !strncmp(type, "text/", 5) || strstr(type, "json") || strstr(type, "xml");
 }
 static bool take(void *with, const char *data, size_t size) {
@@ -106,7 +112,7 @@ static bool take(void *with, const char *data, size_t size) {
     if (l->answer->status != 200) return true;     /* what it says about the error is not kept */
     if (!l->music) {
         if (only_words(l)) { errno = EBADMSG; return false; }
-        l->music = y2_music_add(l->p, l->path, l->answer->length);
+        l->music = add(l->p, l->video, l->path, l->answer->length);
         if (!l->music) return false;
     }
     if (l->look) l->look(l->with, data, size);
@@ -123,10 +129,11 @@ int y2_music_load(y2_program *p, const char *url, const char *const *headers, co
                   bool (*go_on)(void *with, int64_t have, int64_t all), void *with) {
     return y2_music_load_checked(p, url, headers, path, &(y2_music_check){.go_on = go_on, .with = with});
 }
-int y2_music_load_checked(y2_program *p, const char *url, const char *const *headers, const char *path,
-                          const y2_music_check *check) {
-    loading l = {.p = p, .path = path, .go_on = check->go_on, .look = check->look, .with = check->with};
-    y2i_answer answer = {.take = take, .go_on = still, .with = &l};
+/* Seconds: a server that converts may think for a while. The session gives a file up after 60. */
+#define PATIENCE 50
+static int load(y2_program *p, bool video, const char *url, const char *const *headers, const char *path, const y2_music_check *check) {
+    loading l = {.p = p, .video = video, .path = path, .go_on = check->go_on, .look = check->look, .with = check->with};
+    y2i_answer answer = {.take = take, .go_on = still, .with = &l, .patience = PATIENCE};
     y2_ask ask = {.headers = headers};
     l.answer = &answer;
     int status = y2i_web(p, url, headers ? &ask : NULL, &answer);
@@ -135,10 +142,16 @@ int y2_music_load_checked(y2_program *p, const char *url, const char *const *hea
     if (check->whole && !check->whole(check->with)) { y2_music_drop(l.music); errno = EBADMSG; return -1; }
     return y2_music_keep(l.music) ? -1 : 200;
 }
+int y2_music_load_checked(y2_program *p, const char *url, const char *const *headers, const char *path, const y2_music_check *check) {
+    return load(p, false, url, headers, path, check);
+}
+int y2_video_load(y2_program *p, const char *url, const char *const *headers, const char *path, const y2_music_check *check) {
+    return load(p, true, url, headers, path, check);
+}
 
-int y2_music_list(y2_program *p, const char *storage, y2_music_file **files) {
+static int list(y2_program *p, bool video, const char *storage, y2_music_file **files) {
     size_t size = 0, lines = 1;
-    char *text = y2_read(y2i_music_list(p, storage), &size);
+    char *text = y2_read(y2i_music_list(p, video, storage), &size);
     int count = 0;
     bool whole = false;
     *files = NULL;
@@ -165,4 +178,7 @@ int y2_music_list(y2_program *p, const char *storage, y2_music_file **files) {
     *files = found;
     return count;
 }
-int y2_music_remove(y2_program *p, const char *path) { return y2i_music_remove(p, path); }
+int y2_music_list(y2_program *p, const char *storage, y2_music_file **files) { return list(p, false, storage, files); }
+int y2_video_list(y2_program *p, const char *storage, y2_music_file **files) { return list(p, true, storage, files); }
+int y2_music_remove(y2_program *p, const char *path) { return y2i_music_remove(p, false, path); }
+int y2_video_remove(y2_program *p, const char *path) { return y2i_music_remove(p, true, path); }

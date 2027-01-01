@@ -153,11 +153,11 @@ int y2i_music_storages(y2_program *p, y2_storage storages[2]) {
     y2_json_free(told);
     return count;
 }
-void *y2i_music_open(y2_program *p, const char *path, int64_t size) {
+void *y2i_music_open(y2_program *p, bool video, const char *path, int64_t size) {
     (void)p;
     int *file = malloc(sizeof(*file));
     if (!file) return NULL;
-    *file = ask_music("music_add", path, size, NULL);
+    *file = ask_music(video ? "video_add" : "music_add", path, size, NULL);
     if (*file >= 0) return file;
     int error = *file == -2 ? errno : EIO;
     free(file);
@@ -208,15 +208,15 @@ int y2i_music_end(void *file, bool keep) {
     errno = error;
     return done;
 }
-int y2i_music_list(y2_program *p, const char *storage) {
+int y2i_music_list(y2_program *p, bool video, const char *storage) {
     (void)p;
-    int fd = ask_music("music_list", storage, -1, NULL);
+    int fd = ask_music(video ? "video_list" : "music_list", storage, -1, NULL);
     if (fd == -1) errno = EIO;
     return fd < 0 ? -1 : fd;
 }
-int y2i_music_remove(y2_program *p, const char *path) {
+int y2i_music_remove(y2_program *p, bool video, const char *path) {
     (void)p;
-    int fd = ask_music("music_remove", path, -1, NULL);
+    int fd = ask_music(video ? "video_remove" : "music_remove", path, -1, NULL);
     if (fd >= 0) close(fd);
     return fd == -2 ? -1 : 0;
 }
@@ -224,6 +224,14 @@ int y2i_music_remove(y2_program *p, const char *path) {
 static int number(const char *answer, const char *key) {
     const char *at = strstr(answer, key);
     return at ? atoi(at + strlen(key)) : -1;
+}
+int y2_battery(y2_program *p, bool *charging) {
+    (void)p;
+    char answer[256];
+    int fd = ask("{\"op\":\"battery\"}\n", answer, sizeof(answer));
+    if (fd >= 0) close(fd);
+    if (charging) *charging = strstr(answer, "\"charging\":true");
+    return strstr(answer, "\"percent\":null") ? -1 : number(answer, "\"percent\":");
 }
 int y2i_volume(y2_program *p, int steps) {
     (void)p;

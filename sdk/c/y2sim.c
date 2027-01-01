@@ -79,29 +79,31 @@ int y2i_listening(y2_program *p) {
     return open(file, O_RDONLY | O_CLOEXEC);
 }
 
-/* ---- Music: DIR/internal and DIR/sd as the player's storages, with "App Music/<id>" in each ---- */
+/* ---- Music and videos: DIR/internal and DIR/sd as the player's storages, "App Music/<id>" and "App Videos/<id>" in each ---- */
 
 #define CARD_FREE (3 << 20)          /* what `--card full` leaves */
 static bool card_is(const char *state) {
     const char *card = getenv("Y2_SIM_CARD");
     return card && !strcmp(card, state);
 }
+static const char *shelf(bool video) { return video ? "App Videos" : "App Music"; }
 /* DIR/<storage>/App Music/<id><rest>, or -1 as the player would say it. */
-static int music_path(const char *path, char *to, size_t size) {
+static int music_path(bool video, const char *path, char *to, size_t size) {
     const char *files = getenv("Y2_SIM_FILES"), *id = getenv("Y2_PROGRAM_ID"), *rest = strchrnul(path, '/');
     int length = (int)(rest - path);
     bool sd = length == 2 && !strncmp(path, "sd", 2);
     struct stat there;
-    if (!may("music")) return -1;
+    if (!may(video ? "video" : "music")) return -1;
     if (!files || !id || (!sd && (length != 8 || strncmp(path, "internal", 8)))) { errno = ENODEV; return -1; }
     snprintf(to, size, "%s/%.*s", files, length, path);
     if ((sd && card_is("missing")) || stat(to, &there)) { errno = ENODEV; return -1; }
-    if ((size_t)snprintf(to, size, "%s/%.*s/App Music/%s%s", files, length, path, id, rest) >= size) { errno = EINVAL; return -1; }
+    if ((size_t)snprintf(to, size, "%s/%.*s/%s/%s%s", files, length, path, shelf(video), id, rest) >= size) { errno = EINVAL; return -1; }
     return 0;
 }
 /* As the player: platform/crates/y2-platform/src/commands/session/music.rs, `parse`. */
-static bool good_path(const char *path) {
-    static const char kinds[] = " flac mp3 aac m4a m4b ogg oga opus wav aiff aif aifc ape wv jpg jpeg png lrc m3u m3u8 ";
+static bool good_path(bool video, const char *path) {
+    static const char videos[] = " mp4 m4v mov mkv webm avi srt ass ssa vtt jpg jpeg png ";
+    static const char music[] = " flac mp3 aac m4a m4b ogg oga opus wav aiff aif aifc ape wv jpg jpeg png lrc m3u m3u8 ";
     const char *at = strchr(path, '/'), *dot = strrchr(path, '.');
     char kind[16] = "";
     int deep = 0;
@@ -114,7 +116,7 @@ static bool good_path(const char *path) {
     }
     if (dot && strlen(dot) < 8) snprintf(kind, sizeof(kind), " %s ", dot + 1);
     for (char *c = kind; *c; c++) if (*c >= 'A' && *c <= 'Z') *c += 32;
-    if (*kind && strstr(kinds, kind)) return true;
+    if (*kind && strstr(video ? videos : music, kind)) return true;
     fprintf(stderr, "simulator: the player takes no such file: %s\n", path);
     return false;
 }
@@ -127,11 +129,12 @@ int y2i_music_storages(y2_program *p, y2_storage storages[2]) {
     (void)p;
     static const struct { const char *id, *name; } all[2] = {{"internal", "Internal Storage"}, {"sd", "SD card"}};
     int count = 0;
-    if (!may("music")) return -1;
+    bool video = !may("music");
+    if (video && !may("video")) return -1;
     for (int i = 0; i < 2; i++) {
         char path[PATH_MAX];
         struct statvfs space;
-        if (music_path(all[i].id, path, sizeof(path))) continue;
+        if (music_path(video, all[i].id, path, sizeof(path))) continue;
         snprintf(path, sizeof(path), "%s", getenv("Y2_SIM_FILES"));
         if (statvfs(path, &space)) continue;
         y2_storage *s = &storages[count++];
@@ -150,18 +153,18 @@ static void make_folders(char *path) {
         *slash = '/';
     }
 }
-void *y2i_music_open(y2_program *p, const char *path, int64_t size) {
+void *y2i_music_open(y2_program *p, bool video, const char *path, int64_t size) {
     (void)p;
     sim_file *f = calloc(1, sizeof(*f));
     if (!f) return NULL;
     int error = 0;
-    if (music_path(path, f->path, sizeof(f->path))) error = errno;
-    else if (!good_path(path)) error = EINVAL;
+    if (music_path(video, path, f->path, sizeof(f->path))) error = errno;
+    else if (!good_path(video, path)) error = EINVAL;
     else if (!strncmp(path, "sd", 2) && card_is("damaged")) error = EROFS;
     else {
         f->left = space_left(path, getenv("Y2_SIM_FILES")); f->size = size;
-        snprintf(f->half, sizeof(f->half), "%s/%.*s/App Music/%s/.incoming", getenv("Y2_SIM_FILES"),
-                 (int)strcspn(path, "/"), path, getenv("Y2_PROGRAM_ID"));
+        snprintf(f->half, sizeof(f->half), "%s/%.*s/%s/%s/.incoming", getenv("Y2_SIM_FILES"),
+                 (int)strcspn(path, "/"), path, shelf(video), getenv("Y2_PROGRAM_ID"));
         make_folders(f->half);
         if (size > f->left) error = ENOSPC;
         else if (!(f->file = fopen(f->half, "wb"))) error = errno;
@@ -203,10 +206,10 @@ static void list_folder(FILE *to, const char *folder, const char *below) {
     }
     if (open) closedir(open);
 }
-int y2i_music_list(y2_program *p, const char *storage) {
+int y2i_music_list(y2_program *p, bool video, const char *storage) {
     (void)p;
     char folder[PATH_MAX];
-    if (music_path(storage, folder, sizeof(folder))) return -1;
+    if (music_path(video, storage, folder, sizeof(folder))) return -1;
     FILE *to = tmpfile();
     if (!to) return -1;
     list_folder(to, folder, storage);
@@ -216,11 +219,11 @@ int y2i_music_list(y2_program *p, const char *storage) {
     if (fd >= 0) lseek(fd, 0, SEEK_SET);
     return fd;
 }
-int y2i_music_remove(y2_program *p, const char *path) {
+int y2i_music_remove(y2_program *p, bool video, const char *path) {
     (void)p;
     char real[PATH_MAX];
-    if (music_path(path, real, sizeof(real))) return -1;
-    if (!good_path(path)) { errno = EINVAL; return -1; }
+    if (music_path(video, path, real, sizeof(real))) return -1;
+    if (!good_path(video, path)) { errno = EINVAL; return -1; }
     if (!strncmp(path, "sd", 2) && card_is("damaged")) { errno = EROFS; return -1; }
     if (unlink(real)) return -1;
     char *own = real + strlen(real) - strlen(strchr(path, '/'));       /* the app's folder stays */
@@ -231,6 +234,12 @@ int y2i_music_remove(y2_program *p, const char *path) {
     return 0;
 }
 
+int y2_battery(y2_program *p, bool *charging) {      /* "12", or "12+" while it charges */
+    (void)p;
+    const char *told = getenv("Y2_SIM_BATTERY");
+    if (charging) *charging = told && strchr(told, '+');
+    return told ? atoi(told) : 80;
+}
 int y2i_volume(y2_program *p, int steps) {
     simulator *s = (simulator *)p;
     if (!may("sound")) return -1;

@@ -6,7 +6,7 @@ use crate::power::ProcessIdentity;
 use serde::{Deserialize, Serialize};
 
 /// The version of the program interface: a manifest asking for a newer one is refused.
-pub const API: u32 = 5;
+pub const API: u32 = 6;
 
 /// Where a home that keeps a listening history leaves its copy for an app with
 /// [`Permission::Listening`], as it ends (the format: docs/developer/PROGRAMS.md). In memory, so it
@@ -28,6 +28,8 @@ pub enum Permission {
     /// Reading which songs there are and what was played, from the home's copy (since interface 5).
     /// Never together with [`Self::Network`]: the history stays on the player.
     Listening,
+    /// Adding, listing and removing videos in its own folder on each storage (since interface 6).
+    Video,
     /// Runs as root with everything: never in the store.
     FullAccess,
 }
@@ -41,6 +43,7 @@ impl Permission {
         match self {
             Self::Music => 3,
             Self::Listening => 5,
+            Self::Video => 6,
             _ => 2,
         }
     }

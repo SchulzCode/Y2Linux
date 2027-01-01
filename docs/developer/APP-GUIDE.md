@@ -1,6 +1,6 @@
 # Make an app
 
-> **Source-contract scope.** Interface 2 is supported from Beta 9.3.80. Interface 3 adds the `music` permission in Beta 10.1, interface 4 `"buttons": "game"` in Beta 10.3. The tool:
+> **Source-contract scope.** Interface 2 is supported from Beta 9.3.80. Interface 3 adds the `music` permission in Beta 10.1, interface 4 `"buttons": "game"` in Beta 10.3, interface 6 the `video` permission in Beta 10.5. The tool:
 > [`sdk/y2app`](../../sdk/y2app). The library: [`sdk/c`](../../sdk/c). What happens underneath:
 > [Programs on Y2Linux](PROGRAMS.md).
 
@@ -141,12 +141,13 @@ installing, so ask for what you use and nothing else.
 | `files` | **Reading** Internal Storage and the SD card | `y2_open_file`, `y2_list` |
 | `vibration` | The motor | `y2_vibrate` |
 | `music` (`"api": 3`) | Adding, listing and removing music in **its own folder**, on Internal Storage and the SD card | `y2_music_load`, `y2_music_load_checked`, `y2_music_add`, `y2_music_list`, `y2_music_remove` |
+| `video` (`"api": 6`) | The same with videos, their subtitles and pictures, in a folder of its own | `y2_video_load`, `y2_video_add`, `y2_video_list`, `y2_video_remove` |
 | `listening` (`"api": 5`) | **Reading** which songs there are and what was played. Not together with `network` | `y2_listening_read` |
 
 The app's own files need none: `y2_save` and `y2_load`. They stay when the app is updated and go when it is removed.
 
 An app is a user of its own on the player. It can't read other apps, the player's settings or passwords, can't change
-music outside its own folder, can't use Bluetooth, and can't start or stop anything. It cannot do more by trying: a call it may not make
+music or videos outside its own folders, can't use Bluetooth, and can't start or stop anything. It cannot do more by trying: a call it may not make
 fails with `EACCES` or `EPERM`, and very few end the app.
 
 **Sound.** `y2_sound_write` takes what fits, about 0.2 seconds, and returns how much that was. Fill it, then
@@ -198,6 +199,10 @@ In the simulator's scripts it asks nobody; `Y2_SIM_NEARBY` names a port of your 
 the app's folder `App Music/<id>`. It is there whole or not at all, and Reborn finds it when the app is left. An app that
 syncs with a server is explained in [Sync apps](SYNC-APPS.md), with an example that works.
 
+**Adding videos.** `y2_video_load` does the same in `App Videos/<id>`. `Film (2020).srt` and `Film (2020).jpg` beside `Film (2020).mp4`
+are its subtitles and its picture. [What the player shows](../VIDEO.md): H.264 up to the screen's size is the safe choice, HEVC and AV1
+don't play. Look at `y2_battery(p, &charging)` before work that takes an hour.
+
 **What was played.** `y2_listening_read(p)` gives all songs with their tags and every play: when, how many seconds were heard, and
 whether the song was finished or skipped. You read no tags and no `.scrobbler.log`. Show `y2_working` before it and read it once: it
 can't change while your app is open.
@@ -225,7 +230,8 @@ can't change while your app is open.
 }
 ```
 
-`api` is the interface the app needs: 2, or 3 for the permission `music`, 4 for `"buttons": "game"`, 5 for `listening`. An older player then says that it needs a newer
+`api` is the interface the app needs: 2, or 3 for the permission `music`, 4 for `"buttons": "game"`, 5 for `listening`, 6 for
+`video` and `y2_battery`. An older player then says that it needs a newer
 Y2Linux.
 
 Keep `id` for good: it is the app's folder and its saved files. `version` is any short text. Pictures and other data go
@@ -256,8 +262,9 @@ If it ends by itself, the last lines it wrote to `stderr` are on the player in
 | [news](../../sdk/news/news.c) | The internet, writing with the wheel |
 | [music-sync](../../sdk/music-sync) | Music from a server: login, choosing, loading, removing; with a small server to try it |
 
-`y2app sim reader --files FOLDER` uses `FOLDER/internal` and `FOLDER/sd` as the storages. For an app with `music` they are in
+`y2app sim reader --files FOLDER` uses `FOLDER/internal` and `FOLDER/sd` as the storages. For an app with `music` or `video` they are in
 `build/sim/files` unless you say otherwise, and `--card full`, `missing` or `damaged` shows how it does without a good card.
+`--battery 12` is an almost empty battery, `12+` one that charges.
 
 An app with `listening` gets a made-up history, the same each time and ending yesterday. Try `--listening empty` (a new player) and
 `--listening none` as well, or give it a file in [the player's format](PROGRAMS.md#what-was-played).

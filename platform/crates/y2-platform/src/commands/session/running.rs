@@ -10,7 +10,7 @@ use super::{
     music::{self, Music},
     policy::{Act, Policy},
     sandbox::{self, Identity},
-    server::{Answer, Asked, Request, APP_SOCKET, SOCKET},
+    server::{Answer, Asked, Battery, Request, APP_SOCKET, SOCKET},
     sound::Sound,
     storage::{Files, Wanted},
 };
@@ -203,9 +203,7 @@ impl<'s> Running<'s> {
             user,
             sound: (entry.may(Permission::Sound)).then(|| Sound::new(&session.root)),
             files: Files::default(),
-            music: Some(entry)
-                .filter(|e| e.may(Permission::Music))
-                .and_then(|e| Music::new(e.id())),
+            music: Music::new(entry.id(), entry.manifest.granted()),
             space_at: now + session.scaled(LOOK_AT_SPACE),
         });
         let running = Self {
@@ -407,6 +405,10 @@ impl<'s> Running<'s> {
             Request::Sound => self.sound(client, Sound::start),
             Request::SoundOff => self.sound(client, Sound::stop),
             Request::Volume(change) => self.sound(client, |sound| sound.change(change)),
+            Request::Battery => {
+                let battery = Battery::read(&self.session.root);
+                self.session.server.say(client, &battery);
+            }
             Request::Status(id) => {
                 let status = self.status();
                 self.session.server.result(client, &id, Ok(status));

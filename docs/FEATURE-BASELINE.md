@@ -102,7 +102,8 @@ features that are in releases but tried on few players; they get Fixes, not grow
 - Deep sleep when the screen turns off; Power wakes it; Battery Saver; charging and power-off on a charger.
 - Quick Menu (hold Power).
 - Videos from storage with subtitles, browsed like music: folders, Continue, Watched (**Early**; owner's decision of
-  2026-12-29). Otherwise fixes only; no new sources, apps or import paths.
+  2026-12-29). Since 2027-01-01 apps may add videos with the permission `video`, as they add music
+  (owner's decision). Otherwise fixes only.
 
 **Look and feel**
 - The shipped skins, Reborn's own look and Reborn Light; skins copied into `Skins`.
@@ -130,9 +131,9 @@ starts again, and some of it fits an app better than the core.
 | Area | What waits | Open issues and pull requests |
 |---|---|---|
 | Sound path | 24-bit, 48 kHz or higher, bit-perfect, USB DAC output, headphone measurement | [Y2Linux #162](https://github.com/SchulzCode/Y2Linux/issues/162), [Y2Linux #163](https://github.com/SchulzCode/Y2Linux/issues/163) (PR), [Y2Reborn #232](https://github.com/SchulzCode/Y2Reborn/issues/232) (PR), [Y2Reborn #167](https://github.com/SchulzCode/Y2Reborn/issues/167) (PR) |
-| Media servers and network sources | Streaming inside Reborn from Navidrome, Jellyfin, Plex, Subsonic, Audiobookshelf, network shares, any cloud. Copying music from them onto the player is a matter for apps since Beta 10.1: [SYNC-APPS.md](developer/SYNC-APPS.md) | [Y2Reborn #190](https://github.com/SchulzCode/Y2Reborn/issues/190), [Y2Reborn #127](https://github.com/SchulzCode/Y2Reborn/issues/127) (PR) |
+| Media servers and network sources | Streaming inside Reborn from Navidrome, Jellyfin, Plex, Subsonic, Audiobookshelf, network shares, any cloud. Copying music and videos from them onto the player is a matter for apps since Beta 10.1 and 10.5: [SYNC-APPS.md](developer/SYNC-APPS.md) | [Y2Reborn #190](https://github.com/SchulzCode/Y2Reborn/issues/190), [Y2Reborn #127](https://github.com/SchulzCode/Y2Reborn/issues/127) (PR) |
 | Other software on the player | Sockets into Reborn, import APIs, plugins inside Reborn (separate programs: [PROGRAMS.md](developer/PROGRAMS.md), owner decision 2026-12-27) | [Y2Linux #168](https://github.com/SchulzCode/Y2Linux/issues/168) (PR), [Y2Reborn #243](https://github.com/SchulzCode/Y2Reborn/issues/243) (PR), [Y2Reborn #226](https://github.com/SchulzCode/Y2Reborn/issues/226) |
-| Video beyond what plays today | Downloads, streaming, new sources | [Y2Reborn #230](https://github.com/SchulzCode/Y2Reborn/issues/230) (PR) |
+| Video beyond what plays today | Streaming and downloads inside Reborn, more formats. Copying videos onto the player is a matter for apps since Beta 10.5 | [Y2Reborn #230](https://github.com/SchulzCode/Y2Reborn/issues/230) (PR) |
 | New listening services | ListenBrainz and other scrobblers, podcast feeds and downloads | [Y2Reborn #211](https://github.com/SchulzCode/Y2Reborn/issues/211), [Y2Reborn #19](https://github.com/SchulzCode/Y2Reborn/issues/19) |
 | New library features | Ratings, CUE sheets, Y2Wrapped (a year of listening to look back on and share) | [Y2Reborn #184](https://github.com/SchulzCode/Y2Reborn/issues/184), [Y2Reborn #136](https://github.com/SchulzCode/Y2Reborn/issues/136) |
 | Beyond music | E-books | [Y2Linux #151](https://github.com/SchulzCode/Y2Linux/issues/151) |

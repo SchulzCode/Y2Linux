@@ -81,6 +81,17 @@ int main(void) {
     y2_close(p);
 }
 """
+# The same with videos: other functions, another folder and other kinds.
+VIDEOS = {'y2_music_add': 'y2_video_add', 'y2_music_list': 'y2_video_list', 'y2_music_remove': 'y2_video_remove', '.mp3': '.mp4', '.FLAC': '.MKV',
+          '.wav': '.avi', 'App Music': 'App Videos', 'music network': 'video'}
+
+
+def for_videos(text):
+    for music, video in VIDEOS.items():
+        text = text.replace(music, video)
+    return text
+
+
 LOAD = HEAD + r"""
 static int calls;
 static bool go_on(void *with, int64_t have, int64_t all) { (void)have; (void)all; calls++; return !*(bool *)with; }
@@ -178,6 +189,15 @@ class MusicTest(unittest.TestCase):
         self.assertTrue((self.work / 'files/internal/App Music/tool/2.FLAC').is_file())
         self.assertEqual(self.lines(ADD, Y2_SIM_CARD='missing')[0], 'internal 1 good; ')
         self.assertIn('sd 1 SD card errors', self.lines(ADD, Y2_SIM_CARD='damaged')[0])
+        videos = self.lines(for_videos(ADD), Y2_SIM_CARD='full', Y2_SIM_PERMISSIONS='video')
+        self.assertEqual(videos, [for_videos(line) for line in said])
+        self.assertTrue((self.work / 'files/internal/App Videos/tool/2.MKV').is_file())
+        refused = self.lines(for_videos(ADD))
+        self.assertIn('sd -1Permission denied', refused)
+
+    def test_the_battery(self):
+        source = HEAD + """int main(void) { y2_program *p = y2_open(); bool on; int full = y2_battery(p, &on); printf("%d %d\\n", full, on); y2_close(p); }"""
+        self.assertEqual([self.lines(source, Y2_SIM_BATTERY=said) for said in ('7', '55+')], [['7 0'], ['55 1']])
 
     def test_loading_leaves_a_whole_file_or_none(self):
         web = 'http://' + serving(self, http.server.ThreadingHTTPServer(('127.0.0.1', 0), Web))
@@ -189,6 +209,12 @@ class MusicTest(unittest.TestCase):
             self.assertEqual((self.work / 'files/sd/App Music/tool/a.mp3').stat().st_size, 9 << 20)
 
     def test_the_player_is_asked_in_its_own_words(self):
+        for kind, fit in (('music', str), ('video', for_videos)):
+            with self.subTest(kind):
+                self.setUp()
+                self.ask_the_player(kind, fit)
+
+    def ask_the_player(self, kind, fit):
         """As y2-platform's session answers (its own tests: session/daemon_tests.rs)."""
         listener = socket.socket(socket.AF_UNIX)
         self.addCleanup(listener.close)
@@ -218,9 +244,9 @@ class MusicTest(unittest.TestCase):
             asked = json.loads(talk.recv(4096))
             heard.append(asked)
             op, path = asked['op'], asked['path']
-            no = {'music_add': 'bad_name' if '"' in path else 'not_music' if path.endswith('.exe') else None,
-                  'music_list': None if path in ('sd', 'internal') else 'no_such_storage',
-                  'music_remove': None if path in there else 'no_such_file'}.get(op)
+            no = {f'{kind}_add': 'bad_name' if '"' in path else f'not_{kind}' if path.endswith('.exe') else None,
+                  f'{kind}_list': None if path in ('sd', 'internal') else 'no_such_storage',
+                  f'{kind}_remove': None if path in there else 'no_such_file'}.get(op)
             if len(heard) == 2:
                 no = 'busy'                  # once; asked again
             if no:
@@ -228,13 +254,13 @@ class MusicTest(unittest.TestCase):
             if op == 'music_storages':
                 return talk.sendall(b'{"ok":true,"storages":[{"name":"internal","free":5,"total":9},'
                                     b'{"name":"sd","free":5,"total":9,"problem":"card_has_errors"}]}\n')
-            if op == 'music_remove':
+            if op == f'{kind}_remove':
                 del there[path]
                 return talk.sendall(b'{"ok":true}\n')
             ours, theirs = socket.socketpair()
             with theirs:
                 socket.send_fds(talk, [b'{"ok":true}\n'], [theirs.fileno()])
-            if op == 'music_add':
+            if op == f'{kind}_add':
                 return threading.Thread(target=receive, args=(ours, asked), daemon=True).start()
             with ours:
                 for name, size in there.items():
@@ -252,13 +278,13 @@ class MusicTest(unittest.TestCase):
                     answer(talk)
         threading.Thread(target=session, daemon=True).start()
         # y2_open() needs the player's screen; none of these does.
-        source = ADD.replace('y2_open()', 'NULL').replace('    y2_close(p);\n', '')
+        source = fit(ADD).replace('y2_open()', 'NULL').replace('    y2_close(p);\n', '')
         said = self.lines(source, backend='y2player.c', Y2_SESSION_SOCKET=str(self.work / 's'))
-        self.assertEqual(said, ['internal 1 good; sd 1 SD card errors. Open Settings > Music & Storage > Storage to repair the card.; ', '1 1', '0 0',
+        self.assertEqual(said, [fit(line) for line in ['internal 1 good; sd 1 SD card errors. Open Settings > Music & Storage > Storage to repair the card.; ', '1 1', '0 0',
                                 '1 1', 'sd 1 sd/A/B/1.mp3=200000', 'internal 1 internal/2.FLAC=5', 'usb -1No such device', '0 1',
-                                'sd 0', '1'])
-        self.assertIn({'op': 'music_add', 'path': 'sd/A/B/1.mp3', 'size': 200000}, heard)
-        self.assertIn({'op': 'music_add', 'path': 'internal/2.FLAC'}, heard)
+                                'sd 0', '1']])
+        self.assertIn({'op': f'{kind}_add', 'path': fit('sd/A/B/1.mp3'), 'size': 200000}, heard)
+        self.assertIn({'op': f'{kind}_add', 'path': fit('internal/2.FLAC')}, heard)
 
 
 @unittest.skipUnless(shutil.which('gcc'), 'needs gcc')

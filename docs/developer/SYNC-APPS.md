@@ -1,6 +1,7 @@
-# Sync apps: music from a server onto the player
+# Sync apps: music and videos from a server onto the player
 
-Status: **since Beta 10.1** (`"api": 3`). Tested on one player. Music Sync is an SDK example. There’s no sync app in the store yet.
+Status: music **since Beta 10.1** (`"api": 3`), videos **since Beta 10.5** (`"api": 6`). Tested on one player. Music Sync is an SDK example;
+Media Sync, in the store, does both.
 
 An app can bring music from a server or service onto the player. Reborn needs no change for it: the app loads the files,
 and when it is left they are in the library like any others. This page is for people who want to make such an app. Read
@@ -9,7 +10,7 @@ and when it is left they are in the library like any others. This page is for pe
 ## Is it in Media Sync already?
 
 [Media Sync](https://github.com/SchulzCode/Y2Reborn/tree/main/community-apps/media-sync) is our own app for several servers of
-different kinds: Jellyfin, Navidrome and others that speak Subsonic. **If your service has playlists, artists and albums, add it
+different kinds: Jellyfin, Navidrome and others that speak Subsonic. **If your service has playlists, artists and albums, or movies and shows, add it
 there** instead of making an app: one file in `services/`, one line in `services.c`, and a small server in
 `tools/apps/tests/test_media_sync.py`, where the same tests run for every service. Ask first in an issue.
 
@@ -38,7 +39,8 @@ y2app sim sdk/music-sync                                                 # the a
 ## What the player does for you
 
 - **One folder for your app** on each storage: `App Music/<id>`. You name files `sd/Artist/Album/01 Song.flac` or
-  `internal/…`; other music can't be read, changed or deleted.
+  `internal/…`; other music can't be read, changed or deleted. Videos have a folder like it, `App Videos/<id>`, and the permission `video`.
+- **Reborn marks what is there** with a small cloud, and Song Info names your app.
 - **Transfers use temporary files.** Y2Linux moves each file into place once the transfer finishes.
   The [device tests](../validation/Y2-LINUX-1.0-BETA-10.1.md#how-it-was-tested) covered interrupted Wi-Fi
   and closing the app mid-transfer. **Exit the app before removing the SD card.** Pulling the card during
@@ -67,6 +69,8 @@ What it doesn't do: sync in the background. An app works while it is open, also 
 7. **Show what happens,** and let Back stop it at any time. Return `false` from `go_on` for that.
    A server that converts a song can stop early, and the load still ends like a good one: a song of half its length. Compare how
    long it plays with what the server says, with `y2_music_load_checked`.
+   For videos that is the rule, not the exception: most have to be converted, and a converter that dies leaves a film that plays
+   and ends early. [`mp4.c`](https://github.com/SchulzCode/Y2Reborn/blob/main/community-apps/media-sync/mp4.c) in Media Sync checks one while it loads.
 8. **One bad song is not the end;** a full or missing storage is. Say at the end how many did not come.
 9. **Say in the form which servers it talks to** and what it sends there. Only services whose terms allow downloads by
    such an app, and only what the owner may have: no apps that take music from streaming services or get around a

@@ -18,9 +18,9 @@ EXAMPLE = re.compile(r"(^|\.)(example\.(com|org|net)|example|invalid|test|localh
 SERVICES = ("audiobookshelf", "bookorbit", "jellyfin", "plex", "emby", "navidrome", "subsonic", "nextcloud", "youtube", "spotify",
             "deezer", "tidal", "soundcloud", "bandcamp", "kavita", "komga")
 STREAMING = re.compile(r"(?<![a-z])(yt[-_]?dlp|youtube-dl|googlevideo|youtube|spotify|deezer|tidal\.com|soundcloud)(?![a-z])", re.I)
-USES = {"sound": r"\by2_(sound_open|play|volume)\b", "network": r"\by2_(fetch|request|music_load(_checked)?|ask_nearby|phone_form)\b|\bsocket\s*\(|\bcurl_",
+USES = {"sound": r"\by2_(sound_open|play|volume)\b", "network": r"\by2_(fetch|request|music_load(_checked)?|video_load|ask_nearby|phone_form)\b|\bsocket\s*\(|\bcurl_",
         "files": r"\by2_(open_file|list)\b", "vibration": r"\by2_vibrate\b", "listening": r"\by2_listening_read\b",
-        "music": r"\by2_music_(load(_checked)?|add|list|remove|storages)\b"}
+        "music": r"\by2_music_(load(_checked)?|add|list|remove|storages)\b", "video": r"\by2_video_(load|add|list|remove)\b"}
 # Sound handed over without looking at how much was taken: a call alone, or one only asked whether it failed.
 UNCOUNTED = re.compile(r"(?:[;{})]|\bif\s*\()\s*y2_sound_write\s*\([^;{}]{0,300}?\)\s*(?:;|<\s*0|==\s*-\s*1)")
 # The seconds since the start as a float: (float)frame / RATE.
@@ -89,10 +89,11 @@ def permissions(wanted: list, everything: str):
     for name in wanted:
         if name in USES and not re.search(USES[name], everything):
             yield f'The permission "{name}" is asked for, but no function that needs it is used.'
-    if "music" in wanted and "y2_music_remove" in everything and not re.search(r"y2_(confirm|question)\b", everything):
-        yield "It removes music, but never asks with y2_confirm or y2_question."
-    if "music" in wanted and not re.search(r"\by2_(choose_storage|music_storages)\b", everything):
-        yield "The owner should choose where music is saved: y2_choose_storage."
+    adds = {"music", "video"} & set(wanted)
+    if adds and re.search(r"\by2_(music|video)_remove\b", everything) and not re.search(r"y2_(confirm|question)\b", everything):
+        yield "It removes music or videos, but never asks with y2_confirm or y2_question."
+    if adds and not re.search(r"\by2_(choose_storage|music_storages)\b", everything):
+        yield "The owner should choose where music and videos are saved: y2_choose_storage."
 
 
 def service_apart(said: dict, code: dict):

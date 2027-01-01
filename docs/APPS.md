@@ -17,6 +17,10 @@ system settings, passwords or another app’s private data.
 The app can add, replace and delete songs only in its own folder, `App Music/<id>`. When you return to
 Reborn, the library reflects those changes. Uninstalling the app leaves the music in place.
 
+**Adding videos (Beta 10.5 and later)** works the same way, with a permission and a folder of its own, `App Videos/<id>`.
+
+A small cloud marks songs, videos, albums and playlists that an app keeps on the player. **Song Info** says which app.
+
 Keep a sync app open until the transfer finishes. The screen can turn off, but music playback stops.
 **Exit the app before removing the SD card.** The project hasn’t tested removing it during a sync.
 
@@ -26,16 +30,25 @@ the internet. **Settings → Music & Storage → Listening History** turns the r
 
 ### Media Sync
 
-Media Sync is in the store, under Music & Sync. It brings music from your own servers: Jellyfin, Navidrome and others that speak Subsonic.
+Media Sync is in the store, under Music & Sync. It brings music from your own servers, Jellyfin, Navidrome and others that speak
+Subsonic, and movies and shows from Jellyfin. Videos need Beta 10.5.
 
-1. Turn on Wi-Fi, open Media Sync and choose **Add server**.
+1. Turn on Wi-Fi, open Media Sync and choose **Add Server**.
 2. **Jellyfin:** choose your server. The player shows a code; enter it in Jellyfin under **Quick Connect**.
    **Navidrome, Subsonic:** scan the QR code with your phone, in the same Wi-Fi, and enter the address, user and password there.
    The page isn't encrypted, so use it in your own Wi-Fi only. You can also write with the wheel.
-3. Choose playlists, favorites, artists or albums, then **Sync all**.
+3. Choose playlists, favorites, artists, albums, movies or shows, then **Sync Now**.
 
-**Audio format** keeps the songs as they are or has the server make smaller MP3s. Removing a server asks whether its music stays.
-Videos can't be synced yet. Large libraries, a full SD card and battery use haven't been tested.
+**Shows:** choose the next 3, 5 or 10 unwatched episodes, or all. They begin after the last one watched **on the server**. Once you mark
+episodes as watched there, the next sync brings new ones and asks before it removes the old ones. What you watch on the player isn't
+reported to the server.
+
+**Video Quality:** small videos the player can show come as they are. Your server makes the others fit the screen first, which takes it
+a while: a movie of two hours is about 835 MB, or 401 MB with **Smaller**. Subtitles come along when they are text and the server
+shows them by default.
+
+**Music Quality** keeps the songs as they are or has the server make smaller MP3s. Removing a server asks whether its files stay.
+Large libraries, a full SD card and battery use haven't been tested.
 
 Developers find a smaller example in [Music Sync](developer/SYNC-APPS.md).
 
@@ -75,8 +88,8 @@ An app is one folder with a file named `manifest.json` in it.
   your place in the song.
 - **Update:** copy the new folder over the old one in **Apps**, then hold Select on it and choose **Update**. Apps from
   the store update there too, or all together under **Manage > Update All**. What the app saved stays.
-- **Remove:** hold Select on it, **Remove**. What it saved is removed too. Music it added stays; delete it with a computer,
-  in `App Music`, or in the app before you remove it, if it offers that.
+- **Remove:** hold Select on it, **Remove**. What it saved is removed too. Music and videos it added stay; delete them with a
+  computer, in `App Music` and `App Videos`, or in the app before you remove it, if it offers that.
 
 ## Start with something other than Reborn
 

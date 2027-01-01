@@ -8,7 +8,8 @@ expect bugs.** This page says what it does and what it does not do yet. How it i
 ## Using it
 
 Copy video files onto Internal Storage or the SD card, like songs (USB file transfer, or the card in a
-computer). Any folder works; a folder of your own such as `Videos` keeps them together. After the next scan **Videos** stands on Home. A film plays on Now Playing: the
+computer). Any folder works; a folder of your own such as `Videos` keeps them together. [Media Sync](APPS.md#media-sync) brings movies and
+shows from your own Jellyfin server. After the next scan **Videos** stands on Home. A film plays on Now Playing: the
 picture fills the screen, and a button press shows its title and a time line for three seconds (always while
 paused). Play/Pause, Previous/Next, the wheel and the volume work as they do for a song, and the sound goes to
 whatever output is chosen. A film goes on where it was left. The screen stays on while a film plays.

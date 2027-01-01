@@ -71,7 +71,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(y2app.manifest_problems({**GOOD, 'permissions': ['sound', 'files']}), [])
         self.assertEqual(y2app.manifest_problems({**GOOD, 'api': 4, 'buttons': 'game'}), [])
         for change, word in [({'id': 'Tool'}, '"id"'), ({'id': '../x'}, '"id"'), ({'name': ''}, '"name"'),
-                             ({'api': 6}, '"api"'), ({'api': True}, '"api"'), ({'exec': '../sh'}, '"exec"'), ({'exec': '/bin/sh'}, '"exec"'),
+                             ({'api': 7}, '"api"'), ({'api': True}, '"api"'), ({'exec': '../sh'}, '"exec"'), ({'exec': '/bin/sh'}, '"exec"'),
                              ({'permissions': ['root']}, '"permissions"'), ({'permissions': ['sound', 'sound']}, 'twice'),
                              ({'permissions': [[]]}, '"permissions"'), ({'api': 1, 'permissions': ['sound']}, '"api": 2'),
                              ({'permissions': ['music']}, '"api": 3'),

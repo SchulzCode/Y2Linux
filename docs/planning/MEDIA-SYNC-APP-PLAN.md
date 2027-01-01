@@ -182,6 +182,14 @@ sync; a full SD card; battery use of a long sync.
 half a minute, stopping and going on, the result and the start page. The app takes 11 MB of memory. An app learns neither the time zone
 nor the battery, so there is no clock and no battery in its title line.
 
+**Steps 3 to 5, in the simulator with a real Jellyfin 12.4 (version 3 of the app):** two films and the next three episodes of a show. HEVC
+and large files came converted to 480×270, small H.264 as it was, each with its picture, text subtitles beside it. A second sync loaded
+nothing. Two episodes marked as watched on the server: the app asked, removed both and brought the next two. With the converter killed
+in the middle the film was not kept, and came whole the next time.
+
+**Left out:** what was watched on the player is not reported to the server, because an app can't see it. Albums are marked when every
+song in them is synced.
+
 ## Decisions
 
 The owner accepted all four proposals on 2027-01-01.

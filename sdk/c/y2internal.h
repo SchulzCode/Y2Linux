@@ -22,11 +22,12 @@ void y2i_output_off(y2_program *);
 bool y2i_online(y2_program *);                         /* may use the web at all */
 void y2i_awake(y2_program *, bool on);
 int y2i_music_storages(y2_program *, y2_storage storages[2]);
-void *y2i_music_open(y2_program *, const char *path, int64_t size);
+/* `video`: in the folder for videos, not that for music. */
+void *y2i_music_open(y2_program *, bool video, const char *path, int64_t size);
 int y2i_music_piece(void *file, const void *data, size_t size);
 int y2i_music_end(void *file, bool keep);              /* frees `file` */
-int y2i_music_list(y2_program *, const char *storage); /* a descriptor with {"file":…,"size":…} lines, {"ok":true} last */
-int y2i_music_remove(y2_program *, const char *path);
+int y2i_music_list(y2_program *, bool video, const char *storage); /* a descriptor with {"file":…,"size":…} lines, {"ok":true} last */
+int y2i_music_remove(y2_program *, bool video, const char *path);
 /* Whom y2_ask_nearby() asks: all, or in the simulator's tests one address. */
 struct sockaddr_in;
 void y2i_nearby(struct sockaddr_in *to);
@@ -38,6 +39,7 @@ typedef struct {
     bool (*take)(void *with, const char *data, size_t size);            /* false with errno set: stop */
     bool (*go_on)(void *with, int64_t have, int64_t all);               /* false: stop; or NULL */
     void *with;
+    long patience;                   /* seconds without a byte before it is given up; 0: the usual */
     long status;                     /* these three are known when the first `take` comes */
     int64_t length;                  /* -1: not told */
     char type[64];

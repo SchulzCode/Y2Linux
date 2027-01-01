@@ -12,7 +12,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 use super::{music, sandbox};
 use crate::{
-    commands::power::unix,
+    commands::power::{published::PowerState, unix},
     reply::{At, Failure},
 };
 use serde::{Deserialize, Serialize};
@@ -46,6 +46,27 @@ pub struct Answer {
     pub reason: Option<String>,
 }
 
+/// The answer to `battery`.
+#[derive(Debug, Serialize)]
+pub struct Battery {
+    ok: bool,
+    /// 0 to 100, as the home shows it; none while it isn't known.
+    percent: Option<i64>,
+    charging: bool,
+}
+
+impl Battery {
+    pub fn read(root: &Root) -> Self {
+        let state = PowerState::read(root);
+        let reading = state.battery.reading();
+        Self {
+            ok: true,
+            percent: reading.percent,
+            charging: reading.charging,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub enum Request {
     Ready,
@@ -60,12 +81,14 @@ pub enum Request {
     File(String),
     /// The songs there are and what was played, to read.
     Listening,
-    /// The app's own folders of music.
+    /// The app's own folders of music and videos.
     Music(music::Ask),
     /// The output on, at the app's volume.
     Sound,
     SoundOff,
     Volume(i32),
+    /// How full the battery is.
+    Battery,
     /// A platform request with its id, to answer with [`Server::result`].
     Status(Value),
     SleepPrepare(Value),
@@ -128,9 +151,17 @@ impl Request {
             ("file", _) => Request::File(line.path),
             ("listening", _) => Request::Listening,
             ("music_storages", _) => Request::Music(music::Ask::Storages),
-            ("music_add", _) => Request::Music(music::Ask::Add(line.path, line.size)),
-            ("music_list", _) => Request::Music(music::Ask::List(line.path)),
-            ("music_remove", _) => Request::Music(music::Ask::Remove(line.path)),
+            ("music_add", _) => {
+                Request::Music(music::Ask::Add(&music::MUSIC, line.path, line.size))
+            }
+            ("music_list", _) => Request::Music(music::Ask::List(&music::MUSIC, line.path)),
+            ("music_remove", _) => Request::Music(music::Ask::Remove(&music::MUSIC, line.path)),
+            ("video_add", _) => {
+                Request::Music(music::Ask::Add(&music::VIDEOS, line.path, line.size))
+            }
+            ("video_list", _) => Request::Music(music::Ask::List(&music::VIDEOS, line.path)),
+            ("video_remove", _) => Request::Music(music::Ask::Remove(&music::VIDEOS, line.path)),
+            ("battery", _) => Request::Battery,
             ("sound", _) => Request::Sound,
             ("sound_off", _) => Request::SoundOff,
             ("volume", _) => Request::Volume(line.change),
@@ -155,6 +186,7 @@ impl Request {
             | Request::Sound
             | Request::SoundOff
             | Request::Volume(_)
+            | Request::Battery
             | Request::Close => true,
             Request::Open(_)
             | Request::Home(_)

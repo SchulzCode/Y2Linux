@@ -439,7 +439,7 @@ int y2i_web(y2_program *p, const char *url, const y2_ask *with, y2i_answer *answ
     }
     /* What an app sends goes to the address it named and to no other. */
     set(ask, FOLLOWLOCATION, with ? 0L : 1L); set(ask, MAXREDIRS, 5L); set(ask, NOSIGNAL, 1L);
-    set(ask, CONNECTTIMEOUT, 8L); set(ask, LOW_SPEED_LIMIT, 1L); set(ask, LOW_SPEED_TIME, 20L);
+    set(ask, CONNECTTIMEOUT, 8L); set(ask, LOW_SPEED_LIMIT, 1L); set(ask, LOW_SPEED_TIME, answer->patience ? answer->patience : 20L);
     set(ask, WRITEFUNCTION, hand_on); set(ask, WRITEDATA, &t);
     set(ask, NOPROGRESS, 0L); set(ask, XFERINFOFUNCTION, go_on); set(ask, XFERINFODATA, &t);
     int failed = perform(ask);
