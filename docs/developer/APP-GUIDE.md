@@ -266,8 +266,9 @@ If it ends by itself, the last lines it wrote to `stderr` are on the player in
 `build/sim/files` unless you say otherwise, and `--card full`, `missing` or `damaged` shows how it does without a good card.
 `--battery 12` is an almost empty battery, `12+` one that charges.
 
-An app with `listening` gets a made-up history, the same each time and ending yesterday. Try `--listening empty` (a new player) and
-`--listening none` as well, or give it a file in [the player's format](PROGRAMS.md#what-was-played).
+An app with `listening` gets a made-up history, the same each time and ending yesterday. Its songs have paths but no files, so
+`y2_open_file()` fails for them, as with a card that was taken out. Try `--listening empty` (a new player) and `--listening none` as
+well, or give it a file in [the player's format](PROGRAMS.md#what-was-played).
 
 ## 9. Pictures without a window
 

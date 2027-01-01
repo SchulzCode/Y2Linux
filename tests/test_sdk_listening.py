@@ -110,6 +110,9 @@ class ListeningTest(unittest.TestCase):
         said = self.read(made).split(', ')
         self.assertEqual(said[0], '120 songs')
         self.assertGreater(int(said[1].split()[0]), 1000)
+        paths = {line.split('\t')[6] for line in made.splitlines() if line.startswith('song')}
+        self.assertEqual(len(paths), 120)
+        self.assertTrue(all(path.startswith('sd/') for path in paths))
         plays = [list(map(int, line.split('\t')[1:])) for line in made.splitlines() if line.startswith('play')]
         self.assertEqual([p[1] for p in plays], sorted(p[1] for p in plays))
         self.assertEqual({p[4] for p in plays}, {0, 1, 2})

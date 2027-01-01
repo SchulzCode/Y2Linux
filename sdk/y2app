@@ -335,7 +335,8 @@ def made_up_history(songs: int = 120, days: int = 400) -> str:
         artist, album = n // 8, n // 4
         name = f"The Example {artist + 1}"
         guest = f"{name};A Guest" if n % 9 == 8 else name
-        lines.append(f"song\t{guest}\tSong {n + 1}\tAlbum {album + 1}\t{name}\t{genres[artist % 5]}\t\t{1985 + album}\t{seconds}")
+        path = f"sd/Music/{name}/Album {album + 1}/Song {n + 1}.flac"      # there is no such file: an app finds no cover
+        lines.append(f"song\t{guest}\tSong {n + 1}\tAlbum {album + 1}\t{name}\t{genres[artist % 5]}\t{path}\t{1985 + album}\t{seconds}")
     today = int(time.time() + zone) // 86400 * 86400 - zone
     liked = [1 / (n + 3) for n in range(songs - 10)]           # the last ten were never played
     for day in range(days, 0, -1):
