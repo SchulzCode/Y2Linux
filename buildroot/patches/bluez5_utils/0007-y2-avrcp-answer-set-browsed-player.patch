@@ -1,0 +1,64 @@
+From eb804e1c13b691146f81d1406c6e047f11c80b79 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Asbj=C3=B8rn=20Enge?= <asbjornenge@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 08:35:19 +0100
+Subject: [PATCH] avrcp: Answer SetBrowsedPlayer in the target
+
+The target had no handler for SetBrowsedPlayer and gave a General
+Reject (Invalid Command) for it. Its players have no virtual filesystem
+to browse (their feature bitmask says so): one of them is answered as
+not browsable, another player ID as invalid, as the specification has
+it.
+
+
+(cherry picked from BlueZ commit eb804e1c13b6)
+---
+ profiles/audio/avrcp.c | 31 +++++++++++++++++++++++++++++++
+ 1 file changed, 31 insertions(+)
+
+diff --git a/profiles/audio/avrcp.c b/profiles/audio/avrcp.c
+index c146497..a0b1234 100644
+--- a/profiles/audio/avrcp.c
++++ b/profiles/audio/avrcp.c
+@@ -2171,11 +2171,42 @@ failed:
+ 	pdu->param_len = cpu_to_be16(1);
+ }
+ 
++static void avrcp_handle_set_browsed_player(struct avrcp *session,
++				struct avrcp_browsing_header *pdu,
++				uint8_t transaction)
++{
++	uint16_t player_id = 0;
++	uint8_t status;
++
++	if (be16_to_cpu(pdu->param_len) != 2) {
++		status = AVRCP_STATUS_INVALID_PARAM;
++		goto done;
++	}
++
++	player_id = bt_get_be16(&pdu->params[0]);
++
++	/* The players here have no virtual filesystem to browse (their
++	 * feature bitmask says so): a player that is one of them is not
++	 * browsable, which a CT handles, where a General Reject left a car
++	 * waiting.
++	 */
++	if (find_tg_player(session, player_id))
++		status = AVRCP_STATUS_PLAYER_NOT_BROWSABLE;
++	else
++		status = AVRCP_STATUS_INVALID_PLAYER_ID;
++
++done:
++	DBG("player 0x%04x: status 0x%02x", player_id, status);
++	pdu->params[0] = status;
++	pdu->param_len = cpu_to_be16(1);
++}
++
+ static const struct browsing_pdu_handler {
+ 	uint8_t pdu_id;
+ 	void (*func) (struct avrcp *session, struct avrcp_browsing_header *pdu,
+ 							uint8_t transaction);
+ } browsing_handlers[] = {
++		{ AVRCP_SET_BROWSED_PLAYER, avrcp_handle_set_browsed_player },
+ 		{ AVRCP_GET_FOLDER_ITEMS, avrcp_handle_get_folder_items },
+ 		{ AVRCP_GET_TOTAL_NUMBER_OF_ITEMS,
+ 				avrcp_handle_get_total_number_of_items },
