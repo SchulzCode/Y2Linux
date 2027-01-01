@@ -96,3 +96,67 @@ fn a_button_in_a_pocket_leaves_the_screen_dark() {
     assert_eq!(press(&mut p, Key::Other, 2.0, 9.0), []);
     assert!(!p.lit());
 }
+
+#[test]
+fn the_screen_goes_dark_after_the_owners_time() {
+    let app = |seconds| Policy::new(true, 0.0).with_timeout(seconds);
+    for (seconds, dark) in [(None, 60.0), (Some(15), 15.0), (Some(300), 300.0)] {
+        let mut p = app(seconds);
+        assert_eq!(p.deadline(), Some(dark));
+        assert_eq!(p.due(dark - 1.0), None);
+        assert_eq!(p.due(dark), Some(Act::ScreenOff));
+    }
+    let mut never = app(Some(0));
+    assert_eq!((never.deadline(), never.due(1e6)), (None, None));
+    never.battery(true, 1e6);
+    assert_eq!(never.due(1e6), Some(Act::ScreenOff), "not on a low battery");
+}
+
+#[test]
+fn a_watched_program_keeps_the_screen_on_while_it_says_so() {
+    let mut p = Policy::new(true, 0.0);
+    for now in (0..600).step_by(30) {
+        p.keep_lit(true, now.into());
+        assert_eq!(p.due(now.into()), None);
+    }
+    // It ends: the usual time from then on. Said twice, it gives no more.
+    p.keep_lit(false, 600.0);
+    p.keep_lit(false, 650.0);
+    assert_eq!(p.deadline(), Some(660.0));
+    assert_eq!(p.due(660.0), Some(Act::ScreenOff));
+}
+
+#[test]
+fn a_program_that_hangs_or_is_left_lying_goes_dark() {
+    let mut hangs = Policy::new(true, 0.0);
+    hangs.keep_lit(true, 10.0);
+    assert_eq!(hangs.deadline(), Some(160.0));
+    let mut left = Policy::new(true, 0.0);
+    let dark = (0..20_000).step_by(30).map(f64::from).find(|&now| {
+        left.keep_lit(true, now);
+        left.due(now).is_some()
+    });
+    assert_eq!(dark, Some(10_860.0), "3 hours and the usual minute");
+    // Lit again with Power, it is watched again.
+    left.key(Key::Power, true, 11_000.0);
+    left.keep_lit(true, 11_001.0);
+    assert_eq!(left.deadline(), Some(11_151.0));
+}
+
+#[test]
+fn power_and_a_low_battery_win_over_a_watched_program() {
+    let mut p = Policy::new(true, 0.0);
+    p.keep_lit(true, 0.0);
+    assert_eq!(press(&mut p, Key::Power, 1.0, 1.2), [Act::ScreenOff]);
+    p.keep_lit(true, 5.0);
+    assert!(!p.lit());
+    let mut p = Policy::new(true, 0.0);
+    p.keep_lit(true, 50.0);
+    p.battery(true, 70.0);
+    p.keep_lit(true, 80.0);
+    assert_eq!(p.deadline(), Some(130.0));
+    // Charging, it may again.
+    p.battery(false, 90.0);
+    p.keep_lit(true, 90.0);
+    assert_eq!(p.deadline(), Some(240.0));
+}

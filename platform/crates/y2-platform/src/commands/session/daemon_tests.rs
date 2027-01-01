@@ -524,6 +524,28 @@ fn with_app(permissions: Value, body: &str) -> Player {
     player
 }
 
+#[test]
+fn an_apps_screen_stays_on_while_it_is_watched_and_then_goes_dark_after_the_owners_time() {
+    let body = "import time\nsay('{\"op\":\"ready\"}')\nsay('{\"op\":\"keep_lit\",\"on\":true}')\n\
+                time.sleep(1.5)\nlog.write('over\\n')\nsay('{\"op\":\"keep_lit\",\"on\":false}')\n\
+                for line in s.makefile(): log.write(line)\n";
+    let mut player = with_app(json!([]), body);
+    // Half a second of the test's clock; the session's own time would be three.
+    player.fixture.put("/run/y2/screen-timeout", "10\n");
+    let opened = Instant::now();
+    player.ask("open", Some("tool")).unwrap();
+    let dark = r#"{"event":"screen_off"}"#;
+    player.wait("dark", |p| p.count(dark) == 1);
+    let log = player.log();
+    let at = |line: &str| log.iter().position(|l| l == line);
+    assert!(at("over") < at(dark), "{log:?}");
+    assert!(
+        opened.elapsed() < Duration::from_secs(4),
+        "the owner's time"
+    );
+    player.stop().unwrap();
+}
+
 /// Ask over the socket and keep the answer (and what came with it) in the log.
 const ASK: &str = r#"
 def ask(line):

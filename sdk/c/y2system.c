@@ -115,6 +115,11 @@ static void awake(y2_program *p, bool *who, bool on) {
     if (before != (p->awake_app || p->awake_sound)) y2i_awake(p, !before);
 }
 void y2_keep_awake(y2_program *p, bool on) { awake(p, &p->awake_app, on); }
+void y2_keep_lit(y2_program *p, bool on) {
+    if (p->keep_lit == on) return;
+    p->keep_lit = on;
+    y2i_lit(p, on);
+}
 
 /* ---- The storages ---- */
 

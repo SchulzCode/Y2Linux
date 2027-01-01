@@ -9,6 +9,7 @@ struct y2_program {
     uint32_t *picture;
     bool lit;
     bool awake_app, awake_sound;      /* who wants the player awake */
+    bool keep_lit;                    /* the app is watched without a button */
 };
 
 /* Each backend (y2player.c, y2sim.c) has these. */
@@ -21,6 +22,7 @@ int y2i_output(y2_program *);                          /* output on: 1 headphone
 void y2i_output_off(y2_program *);
 bool y2i_online(y2_program *);                         /* may use the web at all */
 void y2i_awake(y2_program *, bool on);
+void y2i_lit(y2_program *, bool on);
 int y2i_music_storages(y2_program *, y2_storage storages[2]);
 /* `video`: in the folder for videos, not that for music. */
 void *y2i_music_open(y2_program *, bool video, const char *path, int64_t size);

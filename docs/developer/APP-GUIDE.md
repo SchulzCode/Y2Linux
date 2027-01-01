@@ -168,6 +168,11 @@ as a picture takes longer than the piece. Don't count the time of a sound in a `
 **A game's round.** Take all events that wait, then move the game on, whatever came: a wheel turned fast sends so many that
 a game which moves on only at `Y2_NOTHING` stands still. Pause when the screen goes dark.
 
+**The screen** goes dark after the time in Settings → Display & Battery → Screen Off After without a button or the wheel. For something that is
+watched, call `y2_keep_lit(p, true)` when it starts and `false` when it pauses or ends. Power still darkens the screen, and on a low
+battery, or after three hours without a button, the player lets go by itself. Before 1.0 Beta 10.6 it has no effect, and every app's screen
+goes dark after a minute.
+
 ```c
 for (;;) {
     y2_event e = y2_wait(p, paused ? -1 : 10);

@@ -22,6 +22,7 @@
 #include <unistd.h>
 
 #define DEVICES 8
+#define LIT_AGAIN 30000              /* ms; the session waits 90 s for it */
 #define ITEMS 8                      /* connectors, encoders and modes looked at */
 typedef struct { uint32_t handle, fb, pitch; size_t size; uint8_t *pixels; } buffer;
 typedef struct {
@@ -31,6 +32,7 @@ typedef struct {
     struct drm_mode_modeinfo mode;
     buffer buffers[2];
     int shown;                       /* the buffer on the screen */
+    int64_t lit_said;                /* when the session last heard that the screen has to stay on */
     bool set, ready, menu;            /* menu: Power was held, the app has yet to hear it */
     char line[512];
     size_t used;
@@ -271,6 +273,12 @@ void y2i_awake(y2_program *p, bool on) {
     say((player *)p, on ? "{\"op\":\"keep_awake\",\"on\":true}\n" : "{\"op\":\"keep_awake\",\"on\":false}\n");
 }
 
+void y2i_lit(y2_program *p, bool on) {
+    player *y = (player *)p;
+    y->lit_said = y2_ms();
+    say(y, on ? "{\"op\":\"keep_lit\",\"on\":true}\n" : "{\"op\":\"keep_lit\",\"on\":false}\n");
+}
+
 /* ---- The screen ---- */
 
 static int request(int fd, unsigned long what, void *with) {
@@ -498,6 +506,8 @@ y2_event y2_wait(y2_program *p, int ms) {
                     return (y2_event){.kind = e.value ? Y2_PRESSED : Y2_RELEASED, .button = e.code};
         }
         int64_t left = until - y2_ms();
+        /* Said again while the app goes on: the session darkens the screen of one that hangs. */
+        if (p->keep_lit && p->lit && y2_ms() - y->lit_said >= LIT_AGAIN) y2i_lit(p, true);
         if (ms >= 0 && left <= 0) return (y2_event){.kind = Y2_NOTHING};
         struct pollfd fds[DEVICES + 1];
         for (int i = 0; i < y->button_count; i++) fds[i] = (struct pollfd){.fd = y->buttons[i], .events = POLLIN};

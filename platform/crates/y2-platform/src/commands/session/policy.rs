@@ -2,8 +2,14 @@
 //! Times are seconds on the monotonic clock.
 // SPDX-License-Identifier: GPL-2.0-only
 
-/// The screen goes dark after this long without a button or the wheel.
+/// The screen goes dark after this long without a button or the wheel, when the home told no time
+/// of the owner's; on a low battery at the latest.
 const IDLE: f64 = 60.0;
+/// A program that is watched says so again within this time (the SDK does, every 30 s); one that
+/// hangs doesn't.
+const WATCHED_FOR: f64 = 90.0;
+/// Nobody watches for longer than this without touching the player.
+const WATCHED_AT_MOST: f64 = 3.0 * 3600.0;
 const HOLD_POWER: f64 = 3.0;
 const HOLD_BACK: f64 = 0.8;
 /// Power held in an app that has every button: its menu.
@@ -44,6 +50,11 @@ pub struct Policy {
     game: bool,
     lit: bool,
     last_use: f64,
+    /// The owner's screen timeout; infinite for never.
+    timeout: f64,
+    /// The program is watched without a button until then: the timeout counts from there.
+    watched_until: f64,
+    battery_low: bool,
     power_since: Option<f64>,
     back_since: Option<f64>,
     /// This hold of Power asked for the menu.
@@ -66,6 +77,9 @@ impl Policy {
             game: false,
             lit: true,
             last_use: now,
+            timeout: IDLE,
+            watched_until: now,
+            battery_low: false,
             power_since: None,
             back_since: None,
             menu_asked: false,
@@ -81,6 +95,43 @@ impl Policy {
     pub fn for_game(mut self, game: bool) -> Self {
         self.game = game;
         self
+    }
+
+    /// With the owner's screen timeout in seconds, 0 for never; none when the home told none.
+    pub fn with_timeout(mut self, seconds: Option<u32>) -> Self {
+        self.timeout = match seconds {
+            None => IDLE,
+            Some(0) => f64::INFINITY,
+            Some(seconds) => seconds.into(),
+        };
+        self
+    }
+
+    /// The program is watched without a button (a film, a score), or no longer.
+    pub fn keep_lit(&mut self, on: bool, now: f64) {
+        if !on {
+            self.watched_until = self.watched_until.min(now);
+        } else if !self.battery_low {
+            self.watched_until = now + WATCHED_FOR;
+        }
+    }
+
+    /// On a low battery nothing holds the screen on.
+    pub fn battery(&mut self, low: bool, now: f64) {
+        self.battery_low = low;
+        if low {
+            self.keep_lit(false, now);
+        }
+    }
+
+    /// When the lit screen goes dark by itself; infinite for never.
+    fn dark_at(&self) -> f64 {
+        let watched = self.watched_until.min(self.last_use + WATCHED_AT_MOST);
+        let timeout = match self.battery_low {
+            true => self.timeout.min(IDLE),
+            false => self.timeout,
+        };
+        self.last_use.max(watched) + timeout
     }
 
     /// The app took the wish for its menu.
@@ -195,7 +246,7 @@ impl Policy {
             self.sleep_at = Some(now + RETRY);
             return Some(Act::Sleep);
         }
-        let idle = self.lit && self.power_since.is_none() && now - self.last_use >= IDLE;
+        let idle = self.lit && self.power_since.is_none() && now >= self.dark_at();
         idle.then(|| self.darken())
     }
 
@@ -209,7 +260,7 @@ impl Policy {
             self.menu_due,
             self.back_since.map(|at| at + HOLD_BACK),
             self.sleep_at,
-            self.lit.then_some(self.last_use + IDLE),
+            Some(self.dark_at()).filter(|at| self.lit && at.is_finite()),
         ]
         .into_iter()
         .flatten()

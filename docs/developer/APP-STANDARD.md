@@ -69,6 +69,8 @@ server. Ten minutes here can save you weeks:
 - **Readable at arm's length.** The screen is small: `Y2_NORMAL` for what matters, `Y2_SMALL` for notes, strong contrast, and nothing said by
   colour alone. Long titles are cut with `y2_text_fit`, not drawn over the edge.
 - **Easy on the battery.** Nothing moves while nothing happens, and `y2_keep_awake` is on only while something is copied or played.
+  `y2_keep_lit` is for what is watched without a button (a film, a score, a timer): end it on pause and at the end. For reading, the time the
+  owner chose in Settings is enough.
 
 ## 4. Honest with the owner
 
@@ -95,7 +97,7 @@ A person reads every line before an app is accepted. Code that is easy to read g
 - **Don't trust what comes from outside.** A server's answer can be too long, empty or wrong. Check sizes and ids before they
   become part of a path or an address, use `snprintf`, and look at what every call returns.
 - **No secrets in logs,** and none in the source.
-- **Every way out cleans up:** `free` what you got, end `y2_keep_awake`, close the sound, and go home on `Y2_MUST_END` from every page.
+- **Every way out cleans up:** `free` what you got, end `y2_keep_awake` and `y2_keep_lit`, close the sound, and go home on `Y2_MUST_END` from every page.
 - **Copy from the [recipes](APP-RECIPES.md):** settings, addresses, error words, long lists and downloads, tried already.
 - **Wait with `y2_wait`,** and draw only when something changed and `y2_lit` is true.
 

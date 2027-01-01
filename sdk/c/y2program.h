@@ -108,6 +108,11 @@ size_t y2_font_fit(const y2_font *, const char *text, int width);
 bool y2_lit(const y2_program *);
 /* Keep the player awake while the screen is dark (it plays sound, it copies files). */
 void y2_keep_awake(y2_program *, bool on);
+/* Keep the screen on without a button press, for what is watched or read along: a film, a score, a timer. The screen
+ * costs the most battery of all, so end it with the film, and while it is paused. Power still darkens the screen, and the
+ * player lets go of it on a low battery, after three hours without a button, and when y2_wait isn't called any more.
+ * Without it the screen goes dark after the time the owner chose. Players before 1.0 Beta 10.6 take no notice. */
+void y2_keep_lit(y2_program *, bool on);
 
 /* ---- The app's own files (no permission needed) -------------------------------------------- */
 

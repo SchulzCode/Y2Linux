@@ -97,6 +97,7 @@ JSON lines over a Unix stream socket. The SDK does all of this.
 | player | `{"event":"menu"}` | Power was held in an app with `"buttons": "game"`: show your menu. |
 | program | `{"op":"menu_taken"}` | It will. Without this line within 1.5 seconds the player takes the app for hung and leaves it. |
 | program | `{"op":"keep_awake","on":true}` | Dark, but do not sleep: it plays or copies something. |
+| program | `{"op":"keep_lit","on":true}` | Keep the screen on without a button press. Say it again at least every 90 seconds. Ends by itself on a low battery (15 %) and after three hours without a button. Since 1.0 Beta 10.6. |
 | program | `{"op":"close"}` | End me and go home. Better than ending by itself: the last picture stays on until Reborn has drawn (`y2_close` does it). |
 
 With permissions, each answered with one line; ask them on a connection of their own (at most four at a time):

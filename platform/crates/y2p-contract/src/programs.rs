@@ -13,6 +13,10 @@ pub const API: u32 = 6;
 /// is gone with the power; the home deletes it when it starts again.
 pub const LISTENING: &str = "/run/y2/listening";
 
+/// Where the home leaves the owner's screen timeout for the programs whose screen the session
+/// handles: whole seconds as text, 0 for never. Without it the session has a time of its own.
+pub const SCREEN_TIMEOUT: &str = "/run/y2/screen-timeout";
+
 /// What an app may use beyond the screen, the buttons and its own folder. The owner reads it before
 /// installing; the session enforces it (docs/design/app-isolation.md).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

@@ -40,7 +40,7 @@ const STOP_FOR_NEXT: f64 = 5.0;
 /// The same when the player shuts down (its step for this is 3 s).
 const STOP_FOR_SHUTDOWN: f64 = 2.0;
 
-/// How often an app's use of `/data` is looked at, and what it must leave (the rest of what
+/// How often an app's use of `/data` and the battery are looked at, and what it must leave (the rest of what
 /// installing keeps free is for the player's own records meanwhile).
 const LOOK_AT_SPACE: f64 = 20.0;
 const LEAST_FREE: u64 = KEEP_FREE / 2;
@@ -104,6 +104,13 @@ fn private(root: &Root, name: &str) -> Result<(), Failure> {
         &path,
         fs::Permissions::from_mode(0o700),
     )?)
+}
+
+/// The owner's screen timeout, as the home left it.
+fn screen_timeout(root: &Root) -> Option<u32> {
+    let told = root.read(manifest::SCREEN_TIMEOUT)?;
+    let seconds = told.trim().parse().ok()?;
+    (seconds == 0 || (5..=3600).contains(&seconds)).then_some(seconds)
 }
 
 /// The program as root, or behind `y2-app-run` as `identity`.
@@ -210,6 +217,7 @@ impl<'s> Running<'s> {
             policy: managed.then(|| {
                 Policy::new(!entry.is_home(), session.unscaled(now))
                     .for_game(entry.manifest.buttons == manifest::Buttons::Game)
+                    .with_timeout(screen_timeout(&session.root))
             }),
             buttons: if managed {
                 Buttons::open(&session.root)
@@ -300,6 +308,10 @@ impl<'s> Running<'s> {
             if !sandbox::has_space(&self.session.root, LEAST_FREE) {
                 return Some(End::NoSpace);
             }
+            if let Some(policy) = &mut self.policy {
+                let low = Battery::read(&self.session.root).is_low();
+                policy.battery(low, self.session.unscaled(now));
+            }
         }
         if self.light_at.is_some_and(|at| now >= at) {
             self.light_at = None;
@@ -377,6 +389,11 @@ impl<'s> Running<'s> {
             Request::KeepAwake(on) => {
                 if let Some(policy) = &mut self.policy {
                     policy.keep_awake(on, now);
+                }
+            }
+            Request::KeepLit(on) => {
+                if let Some(policy) = &mut self.policy {
+                    policy.keep_lit(on, now);
                 }
             }
             Request::Open(id) => {

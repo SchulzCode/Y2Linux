@@ -37,6 +37,24 @@ full verification boundary. Do not rehash the unchanged entire source tree or
 redo ROM/SPFT provenance without relevant cause. A documentation-only request
 never triggers a build or hardware operation to fill a missing audit datum.
 
+## Apps follow the owner's screen time, and may keep the screen on: scope audit — 2027-01-01
+
+**Boundary:** a new call of the program interface inside the 1.0 feature freeze. [Y2Reborn #437](https://github.com/SchulzCode/Y2Reborn/issues/437) asks for it; the owner decided on
+2027-01-01 to build and release it.
+
+**Evidence:** reading the code: the session darkened the screen of every app after a fixed 60 seconds, whatever Screen Off After said. One player's report estimates
+about 150 mA with the screen on, roughly 8 hours from a full battery.
+
+| Part | Before | With this change |
+| --- | --- | --- |
+| Time until dark in an app | 60 seconds | Screen Off After, as Reborn leaves it in `/run/y2/screen-timeout`; 60 seconds without it |
+| Screen on without a button | not possible | `y2_keep_lit`, said again every 30 seconds by the SDK |
+| What ends it | | the app, Power, 90 seconds without hearing from the app, 15 % battery, three hours without a button |
+| Permission, `api` | | none, unchanged: older players take no notice |
+| Kernel, partitions, sleep | | unchanged |
+
+**Gate decision:** build, host tests, a test build on the owner's player, then release.
+
 ## Books, an e-reader app: scope audit — 2027-01-01
 
 **Boundary:** e-books stood under "After 1.0" in the feature baseline, and [#151](https://github.com/SchulzCode/Y2Linux/issues/151) was closed on

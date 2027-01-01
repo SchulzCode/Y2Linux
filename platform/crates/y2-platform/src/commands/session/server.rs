@@ -46,6 +46,9 @@ pub struct Answer {
     pub reason: Option<String>,
 }
 
+/// Percent at which the home's Battery Saver turns on by itself too.
+const LOW: i64 = 15;
+
 /// The answer to `battery`.
 #[derive(Debug, Serialize)]
 pub struct Battery {
@@ -56,6 +59,11 @@ pub struct Battery {
 }
 
 impl Battery {
+    /// So low that nothing but the owner keeps the screen on.
+    pub fn is_low(&self) -> bool {
+        !self.charging && self.percent.is_some_and(|percent| percent <= LOW)
+    }
+
     pub fn read(root: &Root) -> Self {
         let state = PowerState::read(root);
         let reading = state.battery.reading();
@@ -73,6 +81,8 @@ pub enum Request {
     ScreenIsOff,
     MenuTaken,
     KeepAwake(bool),
+    /// It is watched without a button: the screen stays on.
+    KeepLit(bool),
     Open(String),
     Close,
     /// To the home; with an id, the one the owner chose just now.
@@ -144,6 +154,7 @@ impl Request {
             ("screen_is_off", _) => Request::ScreenIsOff,
             ("menu_taken", _) => Request::MenuTaken,
             ("keep_awake", _) => Request::KeepAwake(line.on),
+            ("keep_lit", _) => Request::KeepLit(line.on),
             ("open", Value::String(id)) => Request::Open(id),
             ("close", _) => Request::Close,
             ("home", Value::String(id)) => Request::Home(Some(id)),
@@ -173,7 +184,11 @@ impl Request {
     pub fn only_from_program(&self) -> bool {
         matches!(
             self,
-            Request::Ready | Request::ScreenIsOff | Request::MenuTaken | Request::KeepAwake(_)
+            Request::Ready
+                | Request::ScreenIsOff
+                | Request::MenuTaken
+                | Request::KeepAwake(_)
+                | Request::KeepLit(_)
         )
     }
 
@@ -194,9 +209,11 @@ impl Request {
             | Request::SleepPrepare(_)
             | Request::SleepRestore { .. }
             | Request::Unknown => false,
-            Request::Ready | Request::ScreenIsOff | Request::MenuTaken | Request::KeepAwake(_) => {
-                true
-            }
+            Request::Ready
+            | Request::ScreenIsOff
+            | Request::MenuTaken
+            | Request::KeepAwake(_)
+            | Request::KeepLit(_) => true,
         }
     }
 }

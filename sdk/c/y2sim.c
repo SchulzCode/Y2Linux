@@ -251,6 +251,7 @@ int y2i_output(y2_program *p) { (void)p; return may("sound") ? 1 : -1; }
 void y2i_output_off(y2_program *p) { (void)p; }
 bool y2i_online(y2_program *p) { (void)p; return may("network"); }
 void y2i_awake(y2_program *p, bool on) { (void)p; (void)on; }
+void y2i_lit(y2_program *p, bool on) { (void)p; fprintf(stderr, "simulator: the screen %s\n", on ? "stays on" : "may go dark"); }
 int y2_vibrate(y2_program *p, int ms) {
     (void)p;
     if (!may("vibration")) return -1;
