@@ -30,6 +30,11 @@ pub fn written(root: &Root) -> Option<State> {
         .and_then(|text| serde_json::from_str(&text).ok())
 }
 
+/// Whether music plays over Bluetooth now (the daemon's last written state).
+pub fn streaming(root: &Root) -> bool {
+    written(root).is_some_and(|s| s.bluetooth.pcms.iter().any(|p| p.running == Some(true)))
+}
+
 fn message(root: &Root, request: &Request, wait: Duration) -> Option<Message> {
     let mut stream = UnixStream::connect(root.path("/run/y2/radiod.sock")).ok()?;
     stream.set_read_timeout(Some(wait)).ok()?;

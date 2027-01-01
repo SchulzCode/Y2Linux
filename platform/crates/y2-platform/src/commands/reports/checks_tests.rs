@@ -490,6 +490,55 @@ fn a_trigger_at_the_daily_limit_waits_for_its_report() {
 }
 
 #[test]
+fn a_report_waits_until_the_music_stops() {
+    // F100: building one broke the sound, on the player's own output and over Bluetooth.
+    let wired = "/proc/asound/card0/pcm0p/sub0/status";
+    let radiod = "/run/y2/radiod-state.json";
+    let bluetooth = |running: bool| {
+        json!({"schema": "org.y2linux.radiod/v1", "sequence": 1,
+               "bluetooth": {"service": "ready", "wanted": true, "available": true, "powered": true,
+                             "discovering": false, "bluealsa": true, "preference": "AAC",
+                             "scan": {"state": "idle"}, "devices": [],
+                             "pcms": [{"object": "/o", "device": "/d", "transport": "A2DP-source",
+                                       "mode": "sink", "generation": 1, "running": running}]},
+               "wifi": {"wanted": false, "on": false, "held": false}})
+    };
+    for over_bluetooth in [false, true] {
+        let fixture = setup();
+        let root = &fixture.root;
+        enable(root);
+        let sound = |on: bool| {
+            if over_bluetooth {
+                fixture.put_json(radiod, &bluetooth(on));
+            } else {
+                let text = if on {
+                    "state: RUNNING\nowner_pid   : 9\n"
+                } else {
+                    "closed\n"
+                };
+                fixture.put(wired, text);
+            }
+        };
+        sound(true);
+        fixture.put_json(
+            "/data/updates/state.json",
+            &json!({"state": "RolledBack", "sequence": 7500}),
+        );
+        for _ in 0..2 {
+            let _ = run(root);
+            assert!(state::queued(root).is_empty(), "{over_bluetooth}");
+            assert!(!state::state(root).waiting.is_empty());
+        }
+        sound(false);
+        assert_eq!(
+            reports(&run(root))[0].get("queued"),
+            Some(&Value::Bool(true))
+        );
+        assert!(state::state(root).waiting.is_empty());
+    }
+}
+
+#[test]
 fn what_is_lost_is_counted_and_reported() {
     let fixture = setup();
     let root = &fixture.root;

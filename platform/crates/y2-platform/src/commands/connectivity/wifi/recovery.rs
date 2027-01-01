@@ -21,7 +21,9 @@ use y2p_core::{command, json::Object, Root};
 /// F60: after a wake the supplicant kept scanning for 45 s and never saw the saved network (scans
 /// found four others, a Join said not found); Wi-Fi off and on in Reborn connected in 5 s at
 /// -59 dBm. Once scans have missed every saved network RESTART_SCANS times over RESTART_AFTER_S,
-/// do what that switch does, at most every RESTART_GAP_S until a connect.
+/// do what that switch does, at most every RESTART_GAP_S until a connect. Never while music plays over
+/// Bluetooth (F101): both share the radio, and each restart stopped the sound for about 0.7 s, every
+/// ten minutes on a walk away from the saved network. The restart comes once the music stops.
 pub struct WifiRecovery {
     root: Root,
     since: Option<f64>,
@@ -188,6 +190,7 @@ impl WifiRecovery {
             || self
                 .restarted
                 .is_some_and(|at| now - at < Self::RESTART_GAP_S)
+            || crate::commands::connectivity::radiod::streaming(&self.root)
         {
             return None;
         }

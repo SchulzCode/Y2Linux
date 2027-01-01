@@ -774,6 +774,35 @@ fn scans_that_never_see_the_saved_network_switch_wifi_off_and_on_once() {
 }
 
 #[test]
+fn wifi_is_not_switched_off_and_on_while_music_plays_over_bluetooth() {
+    // F101 (reports 62e071b2, d2d4af9a): every restart stopped the music for about 0.7 s.
+    let mut wifi = Recovery::blind();
+    let scanning = json!({"association": "SCANNING", "radio_present": true});
+    let music = |wifi: &Recovery, running: bool| {
+        wifi.fixture.put_json(
+            "/run/y2/radiod-state.json",
+            &json!({"schema": "org.y2linux.radiod/v1", "sequence": 1,
+                    "bluetooth": {"service": "ready", "wanted": true, "available": true,
+                                  "powered": true, "discovering": false, "bluealsa": true, "preference": "AAC",
+                             "scan": {"state": "idle"},
+                                  "devices": [],
+                                  "pcms": [{"object": "/o", "device": "/d", "mode": "sink",
+                                            "transport": "A2DP-source", "generation": 1, "running": running}]},
+                    "wifi": {"wanted": true, "on": true, "held": false}}),
+        );
+    };
+    music(&wifi, true);
+    wifi.observe(&scanning, 100.0, true);
+    wifi.not_found(10);
+    for now in [170.0, 800.0, 1500.0] {
+        assert!(wifi.observe(&scanning, now, true).is_none());
+    }
+    // Headphones connected but silent: nothing to interrupt.
+    music(&wifi, false);
+    assert_eq!(wifi.observe(&scanning, 1510.0, true), Some("wifi_restart"));
+}
+
+#[test]
 fn a_seen_network_a_password_verdict_or_the_owners_disconnect_never_restart_wifi() {
     let scanning = json!({"association": "SCANNING", "radio_present": true});
     // The saved network in the scan: the supplicant can join it, a restart would not help.

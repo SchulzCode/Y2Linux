@@ -628,13 +628,26 @@ fn described(waiting: &Waiting, boot: &str, alone: bool) -> String {
     }
 }
 
+/// Whether the player plays sound now, on its own output or over Bluetooth.
+fn playing(root: &Root) -> bool {
+    crate::commands::connectivity::radiod::streaming(root)
+        || root
+            .glob("/proc/asound/card*/pcm*p/sub*/status")
+            .iter()
+            .any(|path| {
+                root.read(&rel(root, path))
+                    .is_some_and(|text| text.contains("state: RUNNING"))
+            })
+}
+
 /// `report check`: queue one report for the triggers fired in this check and those still waiting from
 /// earlier ones (when enabled).
 ///
 /// They usually share a cause (a crash loop: unclean restart, Reborn crash and a rolled-back update
 /// within seconds) and one report carries all of them; one report each sent near copies against the
 /// daily limit. A trigger leaves the record only with its report: `check` marks it as seen, so one the
-/// day's limit or a failed build held back waits here.
+/// day's limit or a failed build held back waits here. So does one that fires while music plays: building
+/// a report broke the sound (F100), and the breaks then reported themselves.
 pub fn run_checks(root: &Root) -> Result<Vec<super::upload::Queued>, Failure> {
     if !Reports::load(root).enabled() {
         return Ok(Vec::new());
@@ -670,6 +683,14 @@ pub fn run_checks(root: &Root) -> Result<Vec<super::upload::Queued>, Failure> {
     }
     // On the record before the report is built: a crash or power cut while building loses nothing.
     state.save(root)?;
+    if playing(root) {
+        return Ok(vec![super::upload::Queued {
+            reason: Some("playing"),
+            trigger: state.waiting.first().map(|w| w.trigger.clone()),
+            triggers: Some(state.waiting.iter().map(|w| w.trigger.clone()).collect()),
+            ..Default::default()
+        }]);
+    }
     let mut fired = state.waiting.clone();
     fired.append(&mut again);
     by_meaning(&mut fired);
