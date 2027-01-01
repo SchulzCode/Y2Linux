@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 IN_THE_GATE = {f'test_platform_{name}' for name in
                ('differential', 'devices', 'reports', 'observation', 'suspend', 'power_rpc', 'argparse')}
 # Long modules whose tests need nothing of each other: each test runs in a process of its own.
-SPLIT = {'test_sdk_music', 'test_sdk'}
+SPLIT = {'test_sdk_music', 'test_sdk', 'test_sdk_phone'}
 LIMIT_S = 300
 SKIPPED = re.compile(r'^OK \(skipped=(\d+)\)$', re.M)
 

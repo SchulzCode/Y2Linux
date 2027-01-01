@@ -69,6 +69,8 @@ int y2_menu(y2_program *p, const char *title, const y2_item *items, int count, i
         if (e.kind != Y2_PRESSED) continue;
         if (e.button == Y2_WHEEL_ON && at + 1 < count) { at++; draw = true; }
         if (e.button == Y2_WHEEL_BACK && at > 0) { at--; draw = true; }
+        if (e.button == Y2_NEXT && at + 1 < count) { at = at + shown < count ? at + shown : count - 1; draw = true; }
+        if (e.button == Y2_PREVIOUS && at > 0) { at = at > shown ? at - shown : 0; draw = true; }
         if (e.button == Y2_SELECT && count) return at;
     }
 }

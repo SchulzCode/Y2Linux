@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <netinet/in.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -437,4 +438,12 @@ y2_event y2_wait(y2_program *p, int ms) {
         struct timespec nap = {.tv_nsec = (left < 1 ? 1 : left) * 1000000};
         nanosleep(&nap, NULL);
     }
+}
+void y2i_phone_address(const char *address) { fprintf(stderr, "simulator: on the phone: %s\n", address); }
+/* Tests must not reach the real servers of the house: Y2_SIM_NEARBY is the one port of this PC that is asked; 0: nobody. */
+void y2i_nearby(struct sockaddr_in *to) {
+    const char *port = getenv("Y2_SIM_NEARBY");
+    if (!port && !getenv("Y2_SIM_SCRIPT")) return;
+    to->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    to->sin_port = htons((uint16_t)(port ? atoi(port) : 0));
 }

@@ -51,7 +51,7 @@ the player. The Game Boy app Cartridge 2 needs it: [see its controls](docs/CARTR
 
 [Beta 10.1](docs/validation/Y2-LINUX-1.0-BETA-10.1.md) lets apps add music
 to your library with your permission. Developers can try the [Music Sync example](sdk/music-sync)
-with a server such as Navidrome. There’s no sync app in the store yet.
+with a server such as Navidrome. [Media Sync](docs/APPS.md#media-sync), for Jellyfin and Navidrome, is in the store.
 
 [Beta 10](docs/validation/Y2-LINUX-1.0-BETA-10.md) introduced the app drawer, skin gallery and two-pane
 Settings menu. Videos, audiobooks and podcasts now share the same browsing controls.

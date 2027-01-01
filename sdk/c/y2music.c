@@ -93,6 +93,7 @@ typedef struct {
     bool (*go_on)(void *, int64_t, int64_t);
     void *with;
     int64_t told;                    /* when go_on was called last */
+    void (*look)(void *with, const char *data, size_t size);
 } loading;
 /* The server's error page in place of a song. */
 static bool only_words(const loading *l) {
@@ -108,6 +109,7 @@ static bool take(void *with, const char *data, size_t size) {
         l->music = y2_music_add(l->p, l->path, l->answer->length);
         if (!l->music) return false;
     }
+    if (l->look) l->look(l->with, data, size);
     return !y2_music_write(l->music, data, size);
 }
 static bool still(void *with, int64_t have, int64_t all) {
@@ -119,13 +121,18 @@ static bool still(void *with, int64_t have, int64_t all) {
 }
 int y2_music_load(y2_program *p, const char *url, const char *const *headers, const char *path,
                   bool (*go_on)(void *with, int64_t have, int64_t all), void *with) {
-    loading l = {.p = p, .path = path, .go_on = go_on, .with = with};
+    return y2_music_load_checked(p, url, headers, path, &(y2_music_check){.go_on = go_on, .with = with});
+}
+int y2_music_load_checked(y2_program *p, const char *url, const char *const *headers, const char *path,
+                          const y2_music_check *check) {
+    loading l = {.p = p, .path = path, .go_on = check->go_on, .look = check->look, .with = check->with};
     y2i_answer answer = {.take = take, .go_on = still, .with = &l};
     y2_ask ask = {.headers = headers};
     l.answer = &answer;
     int status = y2i_web(p, url, headers ? &ask : NULL, &answer);
     if (status != 200) { y2_music_drop(l.music); return status; }
     if (!l.music) { errno = EBADMSG; return -1; }    /* nothing came */
+    if (check->whole && !check->whole(check->with)) { y2_music_drop(l.music); errno = EBADMSG; return -1; }
     return y2_music_keep(l.music) ? -1 : 200;
 }
 

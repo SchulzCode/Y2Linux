@@ -37,6 +37,30 @@ full verification boundary. Do not rehash the unchanged entire source tree or
 redo ROM/SPFT provenance without relevant cause. A documentation-only request
 never triggers a build or hardware operation to fill a missing audit datum.
 
+## Media Sync, our own sync app: scope audit — 2027-01-01
+
+**Boundary:** the entry of 2026-12-29 said "no sync service of our own". The owner changed that on 2027-01-01: one app for music
+and videos from several servers, the simplest way to connect for each, easy to extend, and a mark in Reborn for what was synced.
+Plan: [MEDIA-SYNC-APP-PLAN.md](MEDIA-SYNC-APP-PLAN.md).
+
+**Evidence, on the owner's player (build 379) and a temporary Jellyfin 12.4 on a PC, 2027-01-01:**
+
+| Question | Result |
+| --- | --- |
+| Can an app find servers? | Yes: a broadcast from inside the sandbox found the owner's Jellyfin |
+| Can a phone open a page of the player? | Yes, from another device in the same Wi-Fi, with a form sent back |
+| Does a broken conversion show? | No: with the converter killed, the load ended with status 200 and a playable film of 130 instead of 240 s. The app has to compare the length |
+| Does Reborn seek in a converted film? | Yes: 180 s, 20 s and 232 s, sound and picture right, no error |
+| Login in the address (`api_key`) | Refused by Jellyfin 12.4: the token goes into the header |
+
+| Step | System change |
+| --- | --- |
+| 1. Music (Jellyfin, Subsonic) | None: interface 3, permissions `network` and `music`. The SDK gets a phone form, a search in the home network and a check before a song is kept; all of it is part of the app |
+| 2. The mark in Reborn | Reborn only; the path of a file tells |
+| 3. Videos | New permission `video`, interface 6. Needs an entry of its own before it is built |
+
+**Gate decision:** step 1 may be built and tried on the owner's player. The owner decided on 2027-01-01 to put it into the store.
+
 ## Logging (kernel log kept at every level, watchdogs that only report): scope audit — 2026-12-31
 
 **Boundary:** kernel configuration and pstore change, new report triggers, a second route on the receiver. Owner

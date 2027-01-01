@@ -26,6 +26,10 @@ int y2i_music_piece(void *file, const void *data, size_t size);
 int y2i_music_end(void *file, bool keep);              /* frees `file` */
 int y2i_music_list(y2_program *, const char *storage); /* a descriptor with {"file":…,"size":…} lines, {"ok":true} last */
 int y2i_music_remove(y2_program *, const char *path);
+/* Whom y2_ask_nearby() asks: all, or in the simulator's tests one address. */
+struct sockaddr_in;
+void y2i_nearby(struct sockaddr_in *to);
+void y2i_phone_address(const char *address);            /* the simulator tells it, for tests */
 int y2i_music_errno(const char *reason);               /* the session's word for it */
 
 /* An answer of the web, given on as it comes. */

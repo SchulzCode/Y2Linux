@@ -104,11 +104,12 @@ a second, and a fast turn has short gaps: ask for careful turning, not for speed
 
 | | |
 |---|---|
-| `y2_menu` | A list to choose from |
+| `y2_menu` | A list to choose from; Previous and Next go a page at a time |
 | `y2_message` | A text to read, scrolled by the wheel |
 | `y2_confirm` | A question with Cancel |
 | `y2_enter_text` | Writing with the wheel |
 | `y2_choose_storage` | Internal Storage or the SD card, with the free space of each |
+| `y2_phone_form` (`y2phone.h`) | A form on the owner's phone: the player shows a QR code. For addresses and passwords |
 | `y2_working` | "Loading …", with or without a bar |
 
 They answer `Y2_WENT_BACK` for Back and `Y2_MUST_END` when the app has to end. Colours: `y2_style`.
@@ -124,7 +125,7 @@ installing, so ask for what you use and nothing else.
 | `network` | The internet, while Wi-Fi is on | `y2_fetch`, `y2_request`, or sockets of your own |
 | `files` | **Reading** Internal Storage and the SD card | `y2_open_file`, `y2_list` |
 | `vibration` | The motor | `y2_vibrate` |
-| `music` (`"api": 3`) | Adding, listing and removing music in **its own folder**, on Internal Storage and the SD card | `y2_music_load`, `y2_music_add`, `y2_music_list`, `y2_music_remove` |
+| `music` (`"api": 3`) | Adding, listing and removing music in **its own folder**, on Internal Storage and the SD card | `y2_music_load`, `y2_music_load_checked`, `y2_music_add`, `y2_music_list`, `y2_music_remove` |
 
 The app's own files need none: `y2_save` and `y2_load`. They stay when the app is updated and go when it is removed.
 
@@ -169,6 +170,13 @@ try again. Never put a secret key in an app; everyone can read it there.
 `y2_request` sends something, with headers of your own: `y2_request(p, url, &(y2_ask){.data = text, .size = strlen(text)},
 &body, &size)`. It never goes on to another address by itself, so what the owner wrote stays with the server you named.
 `y2_url_text` makes a search word fit into an address. `y2json.h` reads the JSON most servers answer with.
+
+**The phone.** `y2_phone_form` opens a small page on the owner's phone, over the same Wi-Fi, for as long as the QR code is on the
+screen. It answers `Y2_WRITE_HERE` when the owner would rather use the wheel, and `Y2_NO_WIFI`: use `y2_enter_text` then. The
+page is `http` and says so.
+
+**The home network.** `y2_ask_nearby` asks all devices at once and hands over each answer, for servers that can be found this way.
+In the simulator's scripts it asks nobody; `Y2_SIM_NEARBY` names a port of your PC to ask instead.
 
 **Adding music.** `y2_music_load(p, url, NULL, "sd/Artist/Album/01 Song.flac", go_on, NULL)` loads a file of any size into
 the app's folder `App Music/<id>`. It is there whole or not at all, and Reborn finds it when the app is left. An app that

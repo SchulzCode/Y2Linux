@@ -151,6 +151,16 @@ char *y2_music_name(const char *text);
 int y2_music_load(y2_program *, const char *url, const char *const *headers, const char *path,
                   bool (*go_on)(void *with, int64_t have, int64_t all), void *with);
 
+/* The same, looked at before it is kept. A server that converts a song doesn't know its size, and when its converter stops
+ * early the load still ends like a good one. So count what comes, and say at the end whether it was all. */
+typedef struct {
+    bool (*go_on)(void *with, int64_t have, int64_t all);       /* as above, or NULL */
+    void (*look)(void *with, const char *data, size_t size);    /* each piece as it comes, or NULL */
+    bool (*whole)(void *with);       /* false: keep nothing, -1 with errno EBADMSG; or NULL */
+    void *with;
+} y2_music_check;
+int y2_music_load_checked(y2_program *, const char *url, const char *const *headers, const char *path, const y2_music_check *);
+
 /* The same by hand, for what doesn't come from the web. `size` is its size, or -1. One file at a time. */
 typedef struct y2_music y2_music;
 y2_music *y2_music_add(y2_program *, const char *path, int64_t size);
@@ -217,6 +227,12 @@ typedef struct {
 int y2_request(y2_program *, const char *url, const y2_ask *, char **body, size_t *size);
 /* Text for a part of an address ("a b" becomes "a%20b"), to free(). */
 char *y2_url_text(const char *text);
+
+/* Ask the whole home network at once who is there, as some servers allow: send `question` to every device's UDP `port`, and
+ * hand over each answer that comes within `ms`, with the sender's address ("192.168.1.20"). False ends it early. How many
+ * answers came, or -1 with errno set. */
+int y2_ask_nearby(y2_program *, int port, const char *question, int ms,
+                  bool (*take)(void *with, const char *from, const char *answer), void *with);
 
 /* ---- The motor: permission "vibration" ----------------------------------------------------- */
 

@@ -6,6 +6,13 @@ An app can bring music from a server or service onto the player. Reborn needs no
 and when it is left they are in the library like any others. This page is for people who want to make such an app. Read
 [Make an app](APP-GUIDE.md) and [What makes a good app](APP-STANDARD.md) first.
 
+## Is it in Media Sync already?
+
+[Media Sync](https://github.com/SchulzCode/Y2Reborn/tree/main/community-apps/media-sync) is our own app for several servers of
+different kinds: Jellyfin, Navidrome and others that speak Subsonic. **If your service has playlists, artists and albums, add it
+there** instead of making an app: one file in `services/`, one line in `services.c`, and a small server in
+`tools/apps/tests/test_media_sync.py`, where the same tests run for every service. Ask first in an issue.
+
 ## Start from the example
 
 [`sdk/music-sync`](../../sdk/music-sync) is a whole app: it logs in to a Subsonic or OpenSubsonic server (Navidrome, Gonic,
@@ -58,6 +65,8 @@ What it doesn't do: sync in the background. An app works while it is open, also 
    server did not come whole: an error must never look like an empty list.
 6. **Load only what is missing or changed**, and go on after a break where it stopped.
 7. **Show what happens,** and let Back stop it at any time. Return `false` from `go_on` for that.
+   A server that converts a song can stop early, and the load still ends like a good one: a song of half its length. Compare how
+   long it plays with what the server says, with `y2_music_load_checked`.
 8. **One bad song is not the end;** a full or missing storage is. Say at the end how many did not come.
 9. **Say in the form which servers it talks to** and what it sends there. Only services whose terms allow downloads by
    such an app, and only what the owner may have: no apps that take music from streaming services or get around a

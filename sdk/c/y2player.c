@@ -7,6 +7,7 @@
 #include <drm/drm_mode.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <linux/input.h>
 #include <poll.h>
 #include <signal.h>
@@ -492,3 +493,5 @@ y2_event y2_wait(y2_program *p, int ms) {
             return (y2_event){.kind = Y2_REDRAW};
     }
 }
+void y2i_phone_address(const char *address) { (void)address; }
+void y2i_nearby(struct sockaddr_in *to) { (void)to; }

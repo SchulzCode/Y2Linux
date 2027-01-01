@@ -20,7 +20,20 @@ Reborn, the library reflects those changes. Uninstalling the app leaves the musi
 Keep a sync app open until the transfer finishes. The screen can turn off, but music playback stops.
 **Exit the app before removing the SD card.** The project hasn’t tested removing it during a sync.
 
-Beta 10.1 includes [Music Sync](developer/SYNC-APPS.md) as an SDK example. There’s no sync app in the store yet.
+### Media Sync
+
+Media Sync is in the store, under Music. It brings music from your own servers: Jellyfin, Navidrome and others that speak Subsonic.
+
+1. Turn on Wi-Fi, open Media Sync and choose **Add server**.
+2. **Jellyfin:** choose your server. The player shows a code; enter it in Jellyfin under **Quick Connect**.
+   **Navidrome, Subsonic:** scan the QR code with your phone, in the same Wi-Fi, and enter the address, user and password there.
+   The page isn't encrypted, so use it in your own Wi-Fi only. You can also write with the wheel.
+3. Choose playlists, favorites, artists or albums, then **Sync all**.
+
+**Audio format** keeps the songs as they are or has the server make smaller MP3s. Removing a server asks whether its music stays.
+Videos can't be synced yet. Large libraries, a full SD card and battery use haven't been tested.
+
+Developers find a smaller example in [Music Sync](developer/SYNC-APPS.md).
 
 A few programs need **full access**, mostly start screens. They are never in the store, and the player asks you first.
 Those can change everything: install them only from people you trust.

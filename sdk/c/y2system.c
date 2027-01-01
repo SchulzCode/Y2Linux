@@ -5,6 +5,10 @@
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
+#include <sys/socket.h>
+#include <poll.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -472,4 +476,37 @@ int y2_request(y2_program *p, const char *url, const y2_ask *with, char **body, 
     *body = got.data ? got.data : calloc(1, 1);
     if (size) *size = got.used;
     return status;
+}
+
+/* ---- The home network ---- */
+
+int y2_ask_nearby(y2_program *p, int port, const char *question, int ms,
+                  bool (*take)(void *with, const char *from, const char *answer), void *with) {
+    struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr.s_addr = htonl(INADDR_BROADCAST)};
+    int count = 0, asked = 0, on = 1;
+    bool more = true;
+    if (!y2i_online(p)) { errno = EACCES; return -1; }
+    int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, sizeof(on));
+    y2i_nearby(&to);
+    for (int64_t began = y2_ms(); more && y2_ms() - began < ms;) {
+        /* Twice: one of them may get lost in the air. */
+        if (asked < 1 || (asked < 2 && y2_ms() - began > ms / 2)) {
+            sendto(fd, question, strlen(question), 0, (const void *)&to, sizeof(to));
+            asked++;
+        }
+        struct pollfd ready = {.fd = fd, .events = POLLIN};
+        if (poll(&ready, 1, 100) < 1) continue;
+        char text[2048], host[INET_ADDRSTRLEN];
+        struct sockaddr_in from;
+        socklen_t length = sizeof(from);
+        ssize_t size = recvfrom(fd, text, sizeof(text) - 1, 0, (void *)&from, &length);
+        if (size < 1 || !inet_ntop(AF_INET, &from.sin_addr, host, sizeof(host))) continue;
+        text[size] = 0;
+        count++;
+        more = take(with, host, text);
+    }
+    close(fd);
+    return count;
 }

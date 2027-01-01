@@ -17,7 +17,7 @@ extern y2_look y2_style;
 
 typedef struct { const char *label, *note; } y2_item;   /* `note` stands at the right, or NULL */
 
-/* A list; `start` is the row to begin on. The row chosen, Y2_WENT_BACK or Y2_MUST_END. */
+/* A list; `start` is the row to begin on. Previous and Next go a page at a time. The row chosen, Y2_WENT_BACK or Y2_MUST_END. */
 int y2_menu(y2_program *, const char *title, const y2_item *items, int count, int start);
 /* A text to read, scrolled by the wheel. 0 with Select, or as above. */
 int y2_message(y2_program *, const char *title, const char *text);
