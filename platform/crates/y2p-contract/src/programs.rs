@@ -6,7 +6,12 @@ use crate::power::ProcessIdentity;
 use serde::{Deserialize, Serialize};
 
 /// The version of the program interface: a manifest asking for a newer one is refused.
-pub const API: u32 = 4;
+pub const API: u32 = 5;
+
+/// Where a home that keeps a listening history leaves its copy for an app with
+/// [`Permission::Listening`], as it ends (the format: docs/developer/PROGRAMS.md). In memory, so it
+/// is gone with the power; the home deletes it when it starts again.
+pub const LISTENING: &str = "/run/y2/listening";
 
 /// What an app may use beyond the screen, the buttons and its own folder. The owner reads it before
 /// installing; the session enforces it (docs/design/app-isolation.md).
@@ -20,6 +25,9 @@ pub enum Permission {
     Vibration,
     /// Adding, listing and removing music in its own folder on each storage (since interface 3).
     Music,
+    /// Reading which songs there are and what was played, from the home's copy (since interface 5).
+    /// Never together with [`Self::Network`]: the history stays on the player.
+    Listening,
     /// Runs as root with everything: never in the store.
     FullAccess,
 }
@@ -32,6 +40,7 @@ impl Permission {
     pub fn since(self) -> u32 {
         match self {
             Self::Music => 3,
+            Self::Listening => 5,
             _ => 2,
         }
     }

@@ -47,6 +47,14 @@ int main(void) {
     CHECK(load_page(p, url, list, &problem) == -1 && strstr(problem, "password"));
     CHECK(load_page(p, "http://127.0.0.1:1/", list, &problem) == -1 && strstr(problem, "doesn't answer"));
 
+    const y2_song songs[] = {{.title = "A", .seconds = 100}, {.title = "B", .seconds = 100}, {.title = "C", .seconds = 100}};
+    const y2_played plays[] = {{0, 0, 0, 100, Y2_FINISHED}, {1, 86399, 1, 60, Y2_STOPPED}, {0, 86400, 0, 90, Y2_SKIPPED},
+                               {0, 86400, 0, 20, Y2_STOPPED}, {2, 86400, 0, 90, Y2_FINISHED}, {2, 3 * 86400, 0, 90, Y2_FINISHED}, {1, 90000, 0, 9, Y2_FINISHED}};
+    const y2_listening all = {.songs = songs, .song_count = 3, .plays = plays, .play_count = 7};
+    int times[3];
+    CHECK(most_played(&all, 1, 2, times) == 1 && times[0] == 0 && times[1] == 2 && times[2] == 1);
+    CHECK(most_played(&all, 9, 9, times) == -1);
+
     progress g = {.p = p, .title = "Song"};
     CHECK(go_on(&g, 1, 2) && g.drawn);
     g.stop = true;

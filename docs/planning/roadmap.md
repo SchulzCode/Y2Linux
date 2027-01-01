@@ -13,6 +13,7 @@ A line here is not permission to build, flash or publish anything.
 | Shutdowns during playback | Cause unknown | Error reports |
 | Apps | Update and Update All with a real update; several pages of apps; sleep with an app in front | [Audit](roadmap-gap-audit.md) |
 | For You | A source for music that is not on the player (Last.fm wants a Pro account since December 2026); weeks of real listening to judge the mixes; a large library with poor tags | [Audit](roadmap-gap-audit.md) |
+| Apps that read what was played | The copy's time and size on a player with a large history; then a release with interface 5 | [Plan](APP-LISTENING-PLAN.md) |
 | Sync apps | SD card pulled during a sync, full SD card, battery use | [Audit](roadmap-gap-audit.md) |
 | SD card as a USB drive | Windows, macOS, FAT32, cable pulled without ejecting | [Design](../design/sd-card-usb-drive.md) |
 | USB copies | Cable pulled during a copy, Windows Explorer, USB after many wakes | [Receive DMA](../knowledge/usb-receive-dma.md) |

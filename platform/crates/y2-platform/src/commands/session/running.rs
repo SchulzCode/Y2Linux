@@ -12,7 +12,7 @@ use super::{
     sandbox::{self, Identity},
     server::{Answer, Asked, Request, APP_SOCKET, SOCKET},
     sound::Sound,
-    storage::Files,
+    storage::{Files, Wanted},
 };
 use crate::{commands::service::update, reply::Failure};
 use serde_json::{json, Value};
@@ -84,7 +84,7 @@ struct Served {
     /// Its own user; none for one with full access.
     user: Option<u32>,
     sound: Option<Sound>,
-    files: Option<Files>,
+    files: Files,
     music: Option<Music>,
     space_at: f64,
 }
@@ -202,7 +202,7 @@ impl<'s> Running<'s> {
         let served = (!entry.is_image()).then(|| Served {
             user,
             sound: (entry.may(Permission::Sound)).then(|| Sound::new(&session.root)),
-            files: entry.may(Permission::Files).then(Files::default),
+            files: Files::default(),
             music: Some(entry)
                 .filter(|e| e.may(Permission::Music))
                 .and_then(|e| Music::new(e.id())),
@@ -401,7 +401,8 @@ impl<'s> Running<'s> {
                 let wanted = self.session.home().map(|e| e.id().to_owned());
                 return (wanted.as_deref() != Some(self.entry.id())).then_some(End::Home);
             }
-            Request::File(name) => self.file(client, name),
+            Request::File(name) => self.file(client, Permission::Files, Wanted::Stored(name)),
+            Request::Listening => self.file(client, Permission::Listening, Wanted::Listening),
             Request::Music(ask) => self.music(client, ask),
             Request::Sound => self.sound(client, Sound::start),
             Request::SoundOff => self.sound(client, Sound::stop),
@@ -432,10 +433,11 @@ impl<'s> Running<'s> {
         None
     }
 
-    fn file(&mut self, client: u64, name: String) {
-        let files = self.served.as_ref().and_then(|app| app.files.as_ref());
+    fn file(&mut self, client: u64, needs: Permission, wanted: Wanted) {
+        let app = self.served.as_ref();
+        let files = app.filter(|_| self.entry.may(needs)).map(|app| &app.files);
         let started = match (files, self.session.server.connection(client)) {
-            (Some(files), Some(stream)) => files.send(&self.session.root, name, stream),
+            (Some(files), Some(stream)) => files.send(&self.session.root, wanted, stream),
             _ => Err("not_allowed".into()),
         };
         // Else its thread answers.

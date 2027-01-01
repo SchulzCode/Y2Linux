@@ -19,7 +19,7 @@ SERVICES = ("audiobookshelf", "bookorbit", "jellyfin", "plex", "emby", "navidrom
             "deezer", "tidal", "soundcloud", "bandcamp", "kavita", "komga")
 STREAMING = re.compile(r"(?<![a-z])(yt[-_]?dlp|youtube-dl|googlevideo|youtube|spotify|deezer|tidal\.com|soundcloud)(?![a-z])", re.I)
 USES = {"sound": r"\by2_(sound_open|play|volume)\b", "network": r"\by2_(fetch|request|music_load)\b|\bsocket\s*\(|\bcurl_",
-        "files": r"\by2_(open_file|list)\b", "vibration": r"\by2_vibrate\b", "music": r"\by2_music_(load|add|list|remove|storages)\b"}
+        "files": r"\by2_(open_file|list)\b", "vibration": r"\by2_vibrate\b", "listening": r"\by2_listening_read\b", "music": r"\by2_music_(load|add|list|remove|storages)\b"}
 # Sound handed over without looking at how much was taken: a call alone, or one only asked whether it failed.
 UNCOUNTED = re.compile(r"(?:[;{})]|\bif\s*\()\s*y2_sound_write\s*\([^;{}]{0,300}?\)\s*(?:;|<\s*0|==\s*-\s*1)")
 # The seconds since the start as a float: (float)frame / RATE.

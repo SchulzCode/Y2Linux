@@ -125,6 +125,7 @@ installing, so ask for what you use and nothing else.
 | `files` | **Reading** Internal Storage and the SD card | `y2_open_file`, `y2_list` |
 | `vibration` | The motor | `y2_vibrate` |
 | `music` (`"api": 3`) | Adding, listing and removing music in **its own folder**, on Internal Storage and the SD card | `y2_music_load`, `y2_music_add`, `y2_music_list`, `y2_music_remove` |
+| `listening` (`"api": 5`) | **Reading** which songs there are and what was played. Not together with `network` | `y2_listening_read` |
 
 The app's own files need none: `y2_save` and `y2_load`. They stay when the app is updated and go when it is removed.
 
@@ -174,6 +175,17 @@ try again. Never put a secret key in an app; everyone can read it there.
 the app's folder `App Music/<id>`. It is there whole or not at all, and Reborn finds it when the app is left. An app that
 syncs with a server is explained in [Sync apps](SYNC-APPS.md), with an example that works.
 
+**What was played.** `y2_listening_read(p)` gives all songs with their tags and every play: when, how many seconds were heard, and
+whether the song was finished or skipped. You read no tags and no `.scrobbler.log`. Show `y2_working` before it and read it once: it
+can't change while your app is open.
+
+- **Local time** is `at + zone`; each play has its own, so a journey stays right. `at` is 0 when the player didn't know the time.
+- **No plays is normal:** the player is new, or `recording` is false (Settings > Music & Storage > Listening History). Say which.
+- The history stays on the player, so an app with `listening` can't have `network`. Covers need `files`.
+- A song that is gone keeps its plays and has an empty `path`. `artist` may be several, `"A;B"`.
+
+[A recipe](APP-RECIPES.md#what-was-played-most) counts plays in a span of time.
+
 ## 6. manifest.json
 
 ```json
@@ -190,7 +202,7 @@ syncs with a server is explained in [Sync apps](SYNC-APPS.md), with an example t
 }
 ```
 
-`api` is the interface the app needs: 2, or 3 for the permission `music`. An older player then says that it needs a newer
+`api` is the interface the app needs: 2, or 3 for the permission `music`, 4 for `"buttons": "game"`, 5 for `listening`. An older player then says that it needs a newer
 Y2Linux.
 
 Keep `id` for good: it is the app's folder and its saved files. `version` is any short text. Pictures and other data go
@@ -223,6 +235,9 @@ If it ends by itself, the last lines it wrote to `stderr` are on the player in
 
 `y2app sim reader --files FOLDER` uses `FOLDER/internal` and `FOLDER/sd` as the storages. For an app with `music` they are in
 `build/sim/files` unless you say otherwise, and `--card full`, `missing` or `damaged` shows how it does without a good card.
+
+An app with `listening` gets a made-up history, the same each time and ending yesterday. Try `--listening empty` (a new player) and
+`--listening none` as well, or give it a file in [the player's format](PROGRAMS.md#what-was-played).
 
 ## 9. Pictures without a window
 

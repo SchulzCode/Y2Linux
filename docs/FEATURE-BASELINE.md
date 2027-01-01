@@ -111,6 +111,7 @@ features that are in releases but tried on few players; they get Fixes, not grow
   ratings, accounts or uploads from the player.
 - **Early:** apps and the app store (**Get Apps**, with search and categories), by the owner's decisions of 2026-12-29 and 2027-01-01
   ([how it works](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/APP-STORE.md)). No ratings, accounts or payments.
+  Apps may read what was played with the permission `listening` (owner's decision of 2027-01-01): read only, never with the internet.
 - Home order, Cover Flow on/off, wrap-around lists, wheel click, haptic ticks, button layouts (In Menus, On Now
   Playing, Screen Off), Hold Time, Smooth Scrolling, brightness and Screen Off After.
 

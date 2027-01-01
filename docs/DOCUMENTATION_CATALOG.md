@@ -126,6 +126,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | --- | --- |
 | [Roadmap](planning/roadmap.md) | What is open |
 | [Scope audits](planning/roadmap-gap-audit.md) | Scope audits and the standing rule |
+| [Apps may read the listening history](planning/APP-LISTENING-PLAN.md) | The `listening` permission: decisions, format, what is to measure |
 | [Power plan 2026-11: measure, back off, batch, save](planning/POWER-PLAN-2026-11.md) | First power plan and its open checks |
 | [Power plan 2026-12: field drain from the error reports](planning/POWER-PLAN-2026-12.md) | Drain in the field, findings and open work |
 

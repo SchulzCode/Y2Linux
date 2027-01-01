@@ -31,6 +31,8 @@ songs added to playlists and Less Like This. It does not record places, the name
 podcasts, audiobooks or videos.
 
 - **It stays on the player.** It is not in error reports and can't be read over USB.
+- **An app reads it only with your permission,** shown before you install it: your songs, when you played them and how long. Such
+  an app can't use the internet. Hearts, playlists and the wishlist are not shown to it.
 - **Learn from What I Play** (Settings → Music & Storage → Listening History) turns recording off.
 - **Clear Listening History…** deletes it, on the same page. Your wishlist stays.
 

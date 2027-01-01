@@ -37,6 +37,31 @@ full verification boundary. Do not rehash the unchanged entire source tree or
 redo ROM/SPFT provenance without relevant cause. A documentation-only request
 never triggers a build or hardware operation to fill a missing audit datum.
 
+## Apps may read the listening history (interface 5): scope audit — 2027-01-01
+
+**Boundary:** a new permission for apps inside the 1.0 feature freeze; private data leaves Reborn's folder for the first
+time. Owner request 2027-01-01, after an app that counts plays was submitted
+([#416](https://github.com/SchulzCode/Y2Reborn/issues/416)): open the history to apps for better data, then "build the listening permission
+like you planned". [Plan](APP-LISTENING-PLAN.md).
+
+**Evidence (origin, limits):** the submitted app reads `.scrobbler.log`, which has no heard time, skips, genre, album artist or time zone, and
+parses tags itself. Host tests only; nothing of this has run on a player.
+
+| Part | Now | With this change | Checked |
+| --- | --- | --- | --- |
+| History | Reborn alone | a copy with chosen fields, made when such an app opens, in memory (`/run/y2`), deleted when Reborn is back | tests in Reborn; the database is never handed out |
+| Private parts | in `listening.db` | hearts, playlists, wishlist, origin and Last.fm's plays are not in the copy | a test looks for each |
+| Internet | `network` for any app | refused together with `listening` | session, SDK and store tests |
+| End of Reborn | waits 1.5 s for the history | 3 s when a copy is made, of the 5 s the session gives | 300,000 plays and 20,000 songs: 0.15 s on a PC; NOT measured on a player |
+| Kernel, partitions | | unchanged | |
+| Memory | | the copy: 11 MB at 300,000 plays and 20,000 songs, under 1 MB for a usual year | size measured on a PC |
+
+**What stays possible:** an app could keep what it read in its own folder and ask for `network` in a later version. The player says
+"New in this version" before an update, and the store's review list points at it.
+
+**Owed before a release:** on the owner's player, the time of the copy with 20,000 and 300,000 plays, the last song in it, the
+copy gone afterwards, and an older player refusing the app.
+
 ## Logging (kernel log kept at every level, watchdogs that only report): scope audit — 2026-12-31
 
 **Boundary:** kernel configuration and pstore change, new report triggers, a second route on the receiver. Owner

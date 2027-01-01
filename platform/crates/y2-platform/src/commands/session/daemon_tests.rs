@@ -442,7 +442,7 @@ fn a_program_is_checked_before_it_is_copied() {
     refused("exec", json!("bin/other"), "no_program_file");
     refused("id", json!("../x"), "manifest_id");
     refused("id", json!("player"), "part_of_the_system");
-    refused("api", json!(5), "needs_newer_player");
+    refused("api", json!(6), "needs_newer_player");
     refused("buttons", json!("game"), "manifest_buttons"); // since interface 4
     refused(
         "permissions",
@@ -451,7 +451,7 @@ fn a_program_is_checked_before_it_is_copied() {
     );
     // One for a newer player says so, whatever else in it is unknown here.
     let mut newer = written.clone();
-    newer["api"] = json!(5);
+    newer["api"] = json!(6);
     newer["permissions"] = json!(["telepathy"]);
     player.fixture.put_json(&manifest, &newer);
     let refusal = install::install(root, &folder).unwrap_err();
@@ -460,6 +460,7 @@ fn a_program_is_checked_before_it_is_copied() {
         ("app", json!(["telepathy"]), "manifest_unreadable"),
         ("app", json!(["sound", "sound"]), "manifest_permissions"),
         ("app", json!(["music"]), "manifest_permissions"), // since interface 3
+        ("app", json!(["listening"]), "manifest_permissions"), // since interface 5
         ("home", json!(["sound"]), "manifest_home_needs_full_access"),
     ] {
         let mut changed = written.clone();
@@ -469,6 +470,13 @@ fn a_program_is_checked_before_it_is_copied() {
         player.fixture.put_json(&manifest, &changed);
         assert_eq!(install::install(root, &folder).unwrap_err(), reason);
     }
+    // What was listened to can't be sent anywhere.
+    let mut sends = written.clone();
+    sends["api"] = json!(5);
+    sends["permissions"] = json!(["listening", "files", "network"]);
+    player.fixture.put_json(&manifest, &sends);
+    let refusal = install::install(root, &folder).unwrap_err();
+    assert_eq!(refusal, "manifest_listening_and_network");
     refused("power", json!("program"), "manifest_image_only_field");
     player.fixture.put_json(&manifest, &written);
     let link = player.fixture.path(&format!("{folder}/link"));
@@ -504,7 +512,7 @@ fn with_app(permissions: Value, body: &str) -> Player {
     player.image_home("while :; do sleep 0.02; done");
     let body = TALK.replace("os.environ['LOG']", &format!("{:?}", player.log_path())) + body;
     let folder = player.offer("tool", "app", &format!("#!/usr/bin/env python3\n{body}\n"));
-    let manifest = json!({"schema": 1, "id": "tool", "name": "Tool", "version": "1", "api": 3,
+    let manifest = json!({"schema": 1, "id": "tool", "name": "Tool", "version": "1", "api": 5,
         "role": "app", "exec": "bin/run", "permissions": permissions});
     player
         .fixture
@@ -534,6 +542,7 @@ fn an_app_runs_as_its_own_user_and_can_ask_nothing_about_others() {
          ask('{{\"id\":1,\"command\":{{\"op\":\"sleep_prepare\"}}}}')\n\
          ask('{{\"op\":\"file\",\"path\":\"sd/a\"}}')\n\
          ask('{{\"op\":\"music_add\",\"path\":\"sd/a.mp3\"}}')\n\
+         ask('{{\"op\":\"listening\"}}')\n\
          log.write('done\\n')\ntime.sleep(60)"
     );
     let mut player = with_app(json!([]), &body);
@@ -542,7 +551,7 @@ fn an_app_runs_as_its_own_user_and_can_ask_nothing_about_others() {
     assert_eq!(player.count("runs as 20000 30001 0"), 1);
     assert_eq!(player.count("/run/y2-app/session.sock"), 1);
     let refused = r#"{"ok":false,"reason":"not_allowed"}"#;
-    assert_eq!(player.count(refused), 9, "{:?}", player.log());
+    assert_eq!(player.count(refused), 10, "{:?}", player.log());
     assert_eq!(
         player.front().as_deref(),
         Some("tool"),
@@ -616,6 +625,50 @@ fn files_come_from_the_storages_alone() {
         );
     }
     player.stop().unwrap();
+}
+
+#[test]
+fn the_listening_history_is_one_file_to_read_and_needs_its_own_permission() {
+    let body = format!(
+        "{ASK}\nfor _ in range(2):\n    \
+         fds = ask('{{\"op\":\"listening\"}}')\n    \
+         log.write(str([os.read(f, 99).decode() for f in fds]) + '\\n')\n    \
+         for f in fds:\n        \
+             try: os.write(f, b'x')\n        \
+             except OSError: log.write('read only\\n')\n    \
+         os.path.exists({mark:?}) or open({mark:?}, 'w')\n    \
+         while os.path.exists({mark:?}) and _ == 0: time.sleep(0.01)\n\
+         log.write('done\\n')\ntime.sleep(60)",
+        mark = "MARK"
+    );
+    let share = y2p_contract::programs::LISTENING;
+    let refused = "{\"ok\":false,\"reason\":\"not_allowed\"}";
+    for (permissions, answers) in [
+        (
+            json!(["listening"]),
+            ["['plays']", "{\"ok\":false,\"reason\":\"no_history\"}"],
+        ),
+        (json!(["files"]), [refused, refused]),
+    ] {
+        let mark = std::env::temp_dir().join(format!("y2-listening-{}", std::process::id()));
+        let _ = fs::remove_file(&mark);
+        let body = body.replace("MARK", &mark.to_string_lossy());
+        let mut player = with_app(permissions, &body);
+        player.fixture.put(share, "plays");
+        player.ask("open", Some("tool")).unwrap();
+        player.wait("the first answer", |_| mark.exists());
+        assert!(player.count(answers[0]) >= 1, "{:?}", player.log());
+        // A link in its place is not followed.
+        player.fixture.put("/data/secret", "hidden");
+        let share = player.fixture.path(share);
+        fs::remove_file(&share).unwrap();
+        std::os::unix::fs::symlink(player.fixture.path("/data/secret"), &share).unwrap();
+        fs::remove_file(&mark).unwrap();
+        player.wait("the second answer", |p| p.count("done") == 1);
+        assert!(player.count(answers[1]) >= 1, "{:?}", player.log());
+        assert_eq!(player.count("hidden"), 0);
+        player.stop().unwrap();
+    }
 }
 
 #[test]

@@ -5,8 +5,8 @@
 //!   it answers with `menu_taken`;
 //! - `y2-platform app` and any program ask `open`, `close` and `home`, answered `{"ok": …}`;
 //! - an isolated app has a socket of its own (`/run/y2-app/session.sock`): the first line's requests,
-//!   `close`, and `file`, `music_…`, `sound` and `volume` by its permissions, answered; nothing about other programs
-//!   or the player;
+//!   `close`, and `file`, `listening`, `music_…`, `sound` and `volume` by its permissions, answered;
+//!   nothing about other programs or the player;
 //! - sleep and the update health check ask `status`, `sleep_prepare` and `sleep_restore` in the form
 //!   Reborn's control socket has (`{"version", "id", "command": {"op"}}`).
 // SPDX-License-Identifier: GPL-2.0-only
@@ -58,6 +58,8 @@ pub enum Request {
     Home(Option<String>),
     /// A file or folder of a storage, to read.
     File(String),
+    /// The songs there are and what was played, to read.
+    Listening,
     /// The app's own folders of music.
     Music(music::Ask),
     /// The output on, at the app's volume.
@@ -124,6 +126,7 @@ impl Request {
             ("home", Value::String(id)) => Request::Home(Some(id)),
             ("home", _) => Request::Home(None),
             ("file", _) => Request::File(line.path),
+            ("listening", _) => Request::Listening,
             ("music_storages", _) => Request::Music(music::Ask::Storages),
             ("music_add", _) => Request::Music(music::Ask::Add(line.path, line.size)),
             ("music_list", _) => Request::Music(music::Ask::List(line.path)),
@@ -147,6 +150,7 @@ impl Request {
     pub fn open_to_apps(&self) -> bool {
         match self {
             Request::File(_)
+            | Request::Listening
             | Request::Music(_)
             | Request::Sound
             | Request::SoundOff

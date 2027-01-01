@@ -124,6 +124,40 @@ typedef struct { char name[256]; bool folder; } y2_entry;
 /* What a folder holds, sorted, folders first: the number of entries, and the entries to free(); or -1. */
 int y2_list(y2_program *, const char *name, y2_entry **entries);
 
+/* ---- What was played: permission "listening" (manifest: "api": 5; not together with "network") ---- */
+
+/* Reborn writes down what plays, skipped songs too. An app reads a copy from the moment it was opened: music stops
+ * while it is open, so nothing is missing. */
+typedef struct {
+    const char *artist, *title, *album, *album_artist, *genre;   /* "" when not known; several artists or genres: "A;B" */
+    const char *path;                /* "sd/Artist/01 Song.flac" for y2_open_file(), or "" when it isn't on the player now */
+    int year, seconds;               /* 0: not known */
+} y2_song;
+typedef enum {
+    Y2_STOPPED,                      /* paused and left there, or switched off: says nothing about the song */
+    Y2_FINISHED,
+    Y2_SKIPPED                       /* another song was wanted */
+} y2_play_end;
+typedef struct {
+    int song;                        /* in `songs` */
+    int64_t at;                      /* when it began, seconds since 1970, UTC; 0: the player didn't know the time */
+    int zone;                        /* local time was this many seconds ahead of UTC */
+    int heard;                       /* seconds that were really heard: less than the song's, or more when a part was repeated */
+    y2_play_end end;
+} y2_played;
+typedef struct {
+    const y2_song *songs;            /* those on the player, and those played before that are gone */
+    int song_count;
+    const y2_played *plays;          /* oldest first; those with no time come before the others */
+    int play_count;
+    int zone;                        /* local time now, seconds ahead of UTC */
+    bool recording;                  /* the owner has Learn from What I Play on */
+} y2_listening;
+/* Everything in one piece, for y2_listening_free(). A new player has songs and no plays: that is no error. NULL with errno
+ * set: ENOENT there is no history to read, EBADMSG it is damaged. Show y2_working() first: a large one takes a moment. */
+y2_listening *y2_listening_read(y2_program *);
+void y2_listening_free(y2_listening *);
+
 /* ---- Adding music: permission "music" (manifest: "api": 3) ----------------------------------- */
 
 /* An app has one folder of its own on each storage, "App Music/<id>", and can write, list and remove music there and
