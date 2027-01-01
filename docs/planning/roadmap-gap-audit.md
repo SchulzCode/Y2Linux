@@ -55,6 +55,7 @@ page takes 0.6 s the first time. 4 MB of memory, no CPU time while a page is onl
 were saved, and Reborn came back. The owner tried it the same day and likes it.
 
 **Gate decision:** version 1 may be built and tried on the owner's player. Publishing it is a decision of the owner, after they have read with it.
+The owner decided on 2027-01-01 to put it into the store, with a short guide as its first book.
 
 **Owed on the player:** the battery used in an hour of reading.
 
