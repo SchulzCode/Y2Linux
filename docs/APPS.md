@@ -30,7 +30,8 @@ Those can change everything: install them only from people you trust.
 You start with Reborn alone. What is in the store appears here and
 on [the website](https://schulzcode.github.io/Y2Reborn/apps/).
 
-Hold **Back** on Home, then **Get Apps**, with Wi-Fi on. Choose one, read what it may use, **Install**. The store's apps are built from
+Hold **Back** on Home, then **Get Apps**, with Wi-Fi on. Turn back to the category to
+see only games, for example, or one further to the search. An app's page shows its screens; read what it may use, then **Install**. The store's apps are built from
 their source code and looked at by a person before they are in it. If one turns out to be bad it is taken back: the player
 says why and doesn't open it any more.
 

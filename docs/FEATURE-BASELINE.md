@@ -109,7 +109,7 @@ features that are in releases but tried on few players; they get Fixes, not grow
 - **Early:** the skin store (**Get Skins**, the gallery and submission on the website), added before 1.0 by the owner's
   decision of 2026-12-28 ([how it works](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/SKIN-STORE.md)). No
   ratings, accounts or uploads from the player.
-- **Early:** apps and the app store (**Get Apps**), by the owner's decision of 2026-12-29
+- **Early:** apps and the app store (**Get Apps**, with search and categories), by the owner's decisions of 2026-12-29 and 2027-01-01
   ([how it works](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/APP-STORE.md)). No ratings, accounts or payments.
 - Home order, Cover Flow on/off, wrap-around lists, wheel click, haptic ticks, button layouts (In Menus, On Now
   Playing, Screen Off), Hold Time, Smooth Scrolling, brightness and Screen Off After.
