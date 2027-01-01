@@ -20,7 +20,7 @@ Reborn, the library reflects those changes. Uninstalling the app leaves the musi
 Keep a sync app open until the transfer finishes. The screen can turn off, but music playback stops.
 **Exit the app before removing the SD card.** The project hasn’t tested removing it during a sync.
 
-**Seeing what you played (from the next release)** is a separate permission. Such an app can read a list of your songs, when you played each
+**Seeing what you played (Beta 10.4.10 and later)** is a separate permission. Such an app can read a list of your songs, when you played each
 one, and whether you finished it. It can't change that list, doesn't see your favorites, playlists or wishlist, and isn't allowed to use
 the internet. **Settings → Music & Storage → Listening History** turns the recording off or clears it.
 

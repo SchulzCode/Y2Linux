@@ -1,16 +1,16 @@
 # Current Y2Linux platform state
 
-**1.0 Beta 10.4.7**, 1 January 2027. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
+**1.0 Beta 10.4.10**, 1 January 2027. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
 The player's side: [current Reborn state](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/CURRENT_REBORN_STATE.md).
 
 | Item | Value |
 | --- | --- |
-| Tag in both repositories | `baseline-376`, update sequence 28100 |
-| Built from | Y2Linux `7651f154`, Y2Reborn `a9fa765f` |
-| Kernel | `6.18.71-y2linux-1.0.0-beta.10.4.7` |
-| Root file system | `2026.08-platform-v1.396` (Buildroot 2026.08.3) |
-| Program interface | 3 (interface 2 apps still run) |
-| Report | [1.0 Beta 10.4.7](validation/Y2-LINUX-1.0-BETA-10.4.7.md) |
+| Tag in both repositories | `baseline-379`, update sequence 28400 |
+| Built from | Y2Linux `c5446181`, Y2Reborn `fd27f81a` |
+| Kernel | `6.18.71-y2linux-1.0.0-beta.10.4.10` |
+| Root file system | `2026.08-platform-v1.399` (Buildroot 2026.08.3) |
+| Program interface | 5 (apps for interface 2 and later still run) |
+| Report | [1.0 Beta 10.4.10](validation/Y2-LINUX-1.0-BETA-10.4.10.md) |
 
 ## What works
 
@@ -47,7 +47,7 @@ The platform is Rust (`y2-platform`, `y2-radiod`); there is no Python on the pla
 
 ## Not tried on a player
 
-- Beta 10.4.7 with a Bluetooth headset, on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
+- Beta 10.4.10 on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
   repair and Restore Previous System.
 - Sync apps: pulling the SD card during a sync, a full SD card, battery use of a long sync.
 - Apps: Update and Update All with a real update, more than one page of apps, sleep with an app in front.
