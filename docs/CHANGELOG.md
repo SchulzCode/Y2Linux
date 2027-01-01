@@ -9,6 +9,7 @@ against the [feature baseline](FEATURE-BASELINE.md).
 
 | Release | Date | Build | Sequence | What it brought |
 | --- | --- | --- | --- | --- |
+| [10.6](validation/Y2-LINUX-1.0-BETA-10.6.md) | 2027-01-01 | 384 | 28900 | Apps go dark after the time in Screen Off After, and may keep the screen on while something is watched |
 | [10.5.1](validation/Y2-LINUX-1.0-BETA-10.5.1.md) | 2027-01-01 | 383 | 28800 | Back or Home pauses a video |
 | [10.5](validation/Y2-LINUX-1.0-BETA-10.5.md) | 2027-01-01 | 382 | 28700 | Apps may save movies and shows; a cloud marks what an app keeps; long converted films open |
 | [10.4.10](validation/Y2-LINUX-1.0-BETA-10.4.10.md) | 2027-01-01 | 379 | 28400 | Turning on Wi-Fi no longer interrupts Bluetooth music; a song continued after a start counts; apps may read what was played |

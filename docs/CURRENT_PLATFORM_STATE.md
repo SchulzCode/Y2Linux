@@ -1,16 +1,16 @@
 # Current Y2Linux platform state
 
-**1.0 Beta 10.5.1**, 1 January 2027. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
+**1.0 Beta 10.6**, 1 January 2027. This page is rewritten at every release. Older versions: [changelog](CHANGELOG.md).
 The player's side: [current Reborn state](https://github.com/SchulzCode/Y2Reborn/blob/main/docs/CURRENT_REBORN_STATE.md).
 
 | Item | Value |
 | --- | --- |
-| Tag in both repositories | `baseline-383`, update sequence 28800 |
-| Built from | Y2Linux `ed919e46`, Y2Reborn `d1afddcd` |
-| Kernel | `6.18.71-y2linux-1.0.0-beta.10.5.1` |
-| Root file system | `2026.08-platform-v1.403` (Buildroot 2026.08.3) |
+| Tag in both repositories | `baseline-384`, update sequence 28900 |
+| Built from | Y2Linux `51e7416f`, Y2Reborn `a030e678` |
+| Kernel | `6.18.71-y2linux-1.0.0-beta.10.6` |
+| Root file system | `2026.08-platform-v1.404` (Buildroot 2026.08.3) |
 | Program interface | 6 (apps for interface 2 and later still run) |
-| Report | [1.0 Beta 10.5.1](validation/Y2-LINUX-1.0-BETA-10.5.1.md) |
+| Report | [1.0 Beta 10.6](validation/Y2-LINUX-1.0-BETA-10.6.md) |
 
 ## What works
 
@@ -47,7 +47,7 @@ The platform is Rust (`y2-platform`, `y2-radiod`); there is no Python on the pla
 
 ## Not tried on a player
 
-- Beta 10.5.1 on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
+- Beta 10.6 on a player with the GC9503V panel, asleep without the cable; its battery use, exFAT
   repair and Restore Previous System.
 - Sync apps: a long film over Wi-Fi, pulling the SD card during a sync, a full SD card, battery use of a long sync.
 - Apps: Update and Update All with a real update, more than one page of apps, sleep with an app in front.
