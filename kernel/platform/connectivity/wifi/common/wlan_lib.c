@@ -3195,6 +3195,10 @@ wlanImageSectionDownload (
         return WLAN_STATUS_SUCCESS;
     }
 
+    /* Y2: one section's checksum, copy and port write take milliseconds; other work (Bluetooth's
+     * packets) goes first between two of them. */
+    cond_resched();
+
     // 1. Allocate CMD Info Packet and its Buffer.
     prCmdInfo = cmdBufAllocateCmdInfo(prAdapter,
             sizeof(INIT_HIF_TX_HEADER_T) + sizeof(INIT_CMD_DOWNLOAD_BUF) + u4ImgSecSize);
