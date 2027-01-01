@@ -12,7 +12,9 @@ computer). Any folder works; a folder of your own such as `Videos` keeps them to
 shows from your own Jellyfin server. After the next scan **Videos** stands on Home. A film plays on Now Playing: the
 picture fills the screen, and a button press shows its title and a time line for three seconds (always while
 paused). Play/Pause, Previous/Next, the wheel and the volume work as they do for a song, and the sound goes to
-whatever output is chosen. A film goes on where it was left. The screen stays on while a film plays.
+whatever output is chosen. Back or Home pauses a film (its own
+menu and Up Next don't). A film goes on where it was left. The screen stays on while a film plays; with the screen
+switched off its sound goes on.
 
 Subtitles show when the file carries a text track, or when a subtitle file with the same name lies beside it
 (`Film.mkv` and `Film.srt`, `.ass`, `.ssa` or `.vtt`).
