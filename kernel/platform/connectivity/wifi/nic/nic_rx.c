@@ -3394,8 +3394,10 @@ nicRxWaitResponse (
                 return WLAN_STATUS_FAILURE;
             }
 
-            /* Response packet is not ready */
-            kalUdelay(50);
+            /* Response packet is not ready. Y2: sleep, never spin: the firmware download waits
+             * here after every section, and on a player with one core online (the kernel has no
+             * preemption) the spin kept Bluetooth from sending for 0.7 s (Y2Reborn #395). */
+            usleep_range(50, 150);
 
             i++;
         }

@@ -20,7 +20,7 @@ python3 -m unittest tests.test_storage_ceiling tests.test_sd_tuning tests.test_p
 # The owner's SFTP root (overlay sftp-server) on the compact Internal Storage record.
 python3 -m unittest tests.test_sftp_root
 # Power, radio and GPU subsystem/profile contracts remain separately identifiable.
-PYTHONPATH=/project/tests python3 -m unittest tests.test_power tests.test_charger tests.test_poweroff_charger tests.test_watchdog_keepalive tests.test_charge_limits tests.test_charge_qualify tests.test_power_policy tests.test_offline_charging tests.test_power03 tests.test_connectivity tests.test_suspend_policy tests.test_suspend_audio tests.test_hp_level tests.test_codec_clock tests.test_gpu -v
+PYTHONPATH=/project/tests python3 -m unittest tests.test_power tests.test_charger tests.test_poweroff_charger tests.test_watchdog_keepalive tests.test_charge_limits tests.test_charge_qualify tests.test_power_policy tests.test_offline_charging tests.test_power03 tests.test_connectivity tests.test_wifi tests.test_suspend_policy tests.test_suspend_audio tests.test_hp_level tests.test_codec_clock tests.test_gpu -v
 # tests.test_reborn_splash additionally requires native libdrm and Pillow;
 # it is a required packaging-host check, listed in tests/README.md.
 python3 -m unittest tests.test_display_takeover -v

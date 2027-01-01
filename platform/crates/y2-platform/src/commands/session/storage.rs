@@ -1,5 +1,6 @@
-//! Files for an app with the `files` permission: the session opens them, read only, and passes the
-//! descriptor. The app itself can't enter the storages, so what it gets is decided here alone.
+//! Files for an app, by its permissions: those of the storages (`files`) and the listening history's
+//! copy (`listening`). The session opens them, read only, and passes the descriptor. The app itself can't
+//! enter these places, so what it gets is decided here alone.
 // SPDX-License-Identifier: GPL-2.0-only
 use super::Reason;
 use std::{
@@ -14,6 +15,7 @@ use std::{
         Arc,
     },
 };
+use y2p_contract::programs::LISTENING;
 use y2p_core::{sys, Root};
 
 /// The first part of a name an app asks for, and where that storage is.
@@ -35,6 +37,31 @@ fn open(root: &Root, name: &str) -> Result<OwnedFd, Reason> {
     Ok(found)
 }
 
+/// What an app asks to read.
+pub enum Wanted {
+    /// A file or folder of a storage, by its name there.
+    Stored(String),
+    Listening,
+}
+
+impl Wanted {
+    fn open(&self, root: &Root) -> Result<OwnedFd, Reason> {
+        match self {
+            Self::Stored(name) => open(root, name),
+            Self::Listening => history(root),
+        }
+    }
+}
+
+fn history(root: &Root) -> Result<OwnedFd, Reason> {
+    let (folder, name) = LISTENING.rsplit_once('/').ok_or("no_history")?;
+    let name = CString::new(name).map_err(|_| "no_history")?;
+    let folder = File::open(root.path(folder)).map_err(|_| "no_history")?;
+    let found = sys::open_beneath(folder.as_fd(), &name).map_err(|_| "no_history")?;
+    let whole = sys::fstat(found.as_fd()).is_ok_and(|kind| kind.is_file());
+    Ok(whole.then_some(found).ok_or("no_history")?)
+}
+
 /// Answers one request at a time on a thread of its own: a card that hangs must not keep Back or
 /// Power from being heard.
 #[derive(Default)]
@@ -43,14 +70,14 @@ pub struct Files {
 }
 
 impl Files {
-    /// Open `name` and answer on `stream`; `Err`: nothing was started, the caller answers.
-    pub fn send(&self, root: &Root, name: String, stream: UnixStream) -> Result<(), Reason> {
+    /// Open what is `wanted` and answer on `stream`; `Err`: nothing was started, the caller answers.
+    pub fn send(&self, root: &Root, wanted: Wanted, stream: UnixStream) -> Result<(), Reason> {
         if self.busy.swap(true, Ordering::AcqRel) {
             return Err("busy".into());
         }
         let (root, busy) = (root.clone(), self.busy.clone());
         let work = move || {
-            let found = open(&root, &name);
+            let found = wanted.open(&root);
             // Free before the answer: the app may ask for the next file as soon as it has this one.
             // Answering can't hang, the connection doesn't block.
             busy.store(false, Ordering::Release);

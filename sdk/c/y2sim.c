@@ -71,6 +71,14 @@ int y2i_storage(y2_program *p, const char *name) {
     return open(real, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
 }
 
+int y2i_listening(y2_program *p) {
+    (void)p;
+    const char *file = getenv("Y2_SIM_LISTENING");
+    if (!may("listening")) return -1;
+    if (!file) { errno = ENOENT; return -1; }
+    return open(file, O_RDONLY | O_CLOEXEC);
+}
+
 /* ---- Music: DIR/internal and DIR/sd as the player's storages, with "App Music/<id>" in each ---- */
 
 #define CARD_FREE (3 << 20)          /* what `--card full` leaves */

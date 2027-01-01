@@ -138,3 +138,47 @@ int main(void) {
  assert(!glue.completions && freed==1);
 }
 ''')
+
+    def test_waiting_for_the_firmware_download_gives_the_processor_away(self):
+        """A spin here kept Bluetooth from sending for 0.7 s on one core (Y2Reborn #395)."""
+        wait = legacy_function(WIFI/'nic/nic_rx.c', 'nicRxWaitResponse')
+        section = legacy_function(WIFI/'common/wlan_lib.c', 'wlanImageSectionDownload')
+        self.assertIn('cond_resched();', section)
+        self.assertNotIn('kalUdelay', wait)
+        run_c(r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#define IN
+#define OUT
+#define ASSERT assert
+#define DEBUGFUNC(...)
+#define DBGLOG(module, level, message) note message
+#define DBGLOG_MEM8(...)
+static void note(const char *format, ...) { (void)format; }
+#define TRUE true
+#define FALSE false
+typedef uint8_t UINT_8, *PUINT_8;
+typedef uint32_t UINT_32, UINT32, *PUINT_32;
+typedef int BOOL;
+typedef unsigned WLAN_STATUS;
+typedef void *P_ADAPTER_T;
+#define WLAN_STATUS_SUCCESS 0
+#define WLAN_STATUS_FAILURE 0xc0000001
+#define RX_RESPONSE_TIMEOUT 1000
+static unsigned slept_us, answer_after_us;
+static UINT_32 kalGetTimeTick(void) { return 1 + slept_us / 1000; }
+static void usleep_range(unsigned low, unsigned high) { assert(low && low < high); slept_us += low; }
+#define HAL_MCR_RD(a, r, v) (*(v) = slept_us >= answer_after_us ? 12 : 0)
+#define HAL_PORT_RD(a, p, l, b, m) ((b)[0] = 7)
+''' + wait + r'''
+int main(void) {
+ UINT_8 reply[16] = {0}; UINT_32 length = 0; int adapter;
+ answer_after_us = 3000;
+ assert(nicRxWaitResponse(&adapter, 0, reply, sizeof(reply), &length) == WLAN_STATUS_SUCCESS);
+ assert(length == 12 && reply[0] == 7 && slept_us == 3000);
+ /* A chip that never answers still ends in the timeout. */
+ answer_after_us = -1u;
+ assert(nicRxWaitResponse(&adapter, 0, reply, sizeof(reply), &length) == WLAN_STATUS_FAILURE);
+}
+''')

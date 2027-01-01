@@ -1,6 +1,6 @@
 # Writing a program for Y2Linux
 
-> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1 to 4). The
+> **Source-contract scope.** How a program is packed, installed, started and ended (program interfaces 1 to 5). The
 > design and its reasons: [programs](../design/programs.md), [app isolation](../design/app-isolation.md). Code: `platform/crates/y2p-contract/src/programs.rs`,
 > `platform/crates/y2-platform/src/commands/session/`.
 
@@ -11,7 +11,7 @@ the sound to itself.
 **Want to make an app? [Make an app](APP-GUIDE.md) is the guide.** This page is the contract underneath, for other
 languages, for homes, and for the curious. The owner's side: [Apps](../APPS.md).
 
-Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later, interface 3 (`music`) in Beta 10.1, interface 4 (`buttons`) in Beta 10.3.
+Interface 1 is in Beta 9.3.76 and later. Interface 2 (permissions, isolation) is in Beta 9.3.80 and later, interface 3 (`music`) in Beta 10.1, interface 4 (`buttons`) in Beta 10.3. Interface 5 (`listening`) is built and not released yet.
 
 ## Install it
 
@@ -40,12 +40,12 @@ y2-platform app home --id launcher     # starts with the player from now on; --i
 
 | Field | Meaning |
 |---|---|
-| `schema`, `api` | Use `schema` 1 and `api` 2 for a standard app. The `music` permission requires `api` 3. Older players reject unsupported API versions. |
+| `schema`, `api` | Use `schema` 1 and `api` 2 for a standard app. The `music` permission requires `api` 3, `listening` requires 5. Older players reject unsupported API versions. |
 | `id` | Lowercase letters, digits, `-` and `.`. Its folder and its data keep this name. |
 | `name`, `version`, `description` | What the player shows; `description` may be left out. |
 | `role` | `app` or `home`. |
 | `exec`, `args` | The program inside its folder, and its arguments (may be left out). |
-| `permissions` | Since interface 2: `sound`, `network`, `files`, `vibration`, `full_access`; since interface 3: `music`. May be left out. |
+| `permissions` | Since interface 2: `sound`, `network`, `files`, `vibration`, `full_access`; since interface 3: `music`; since interface 5: `listening`, which is refused together with `network`. May be left out. |
 | `buttons` | Since interface 4, for an app: `game` gives it every button, also Back held ([below](#an-app-with-every-button)). Left out or `standard`: holding Back leaves it. |
 
 `icon.png` beside the manifest, a square PNG of 80 to 512 pixels and at most 256 KB, is its picture.
@@ -57,9 +57,9 @@ An unknown field is refused, so a typing mistake shows at once. `default`, `powe
 
 | Manifest | Runs |
 |---|---|
-| An app with `api` 2 to 4 | Isolated, with the permissions it names |
+| An app with `api` 2 to 5 | Isolated, with the permissions it names |
 | An app with `api` 1 | Isolated, with `sound`, `network`, `files` and `vibration` |
-| `full_access` (`api` 2 to 4), or a home with `api` 1 | As root, with everything. A home needs it: it installs and opens programs. Never in the store. |
+| `full_access` (`api` 2 to 5), or a home with `api` 1 | As root, with everything. A home needs it: it installs and opens programs. Never in the store. |
 
 An isolated app has a user of its own, no capabilities and no way to get any (`no_new_privs`), a system call filter,
 and limits on memory, processes and open files. It is in the groups of the devices it may open:
@@ -104,6 +104,7 @@ With permissions, each answered with one line; ask them on a connection of their
 | Line | Needs | Answer |
 |---|---|---|
 | `{"op":"file","path":"sd/Books/a.txt"}` | `files` | `{"ok":true}` and with it a descriptor (`SCM_RIGHTS`), read only. `internal/…` or `sd/…`; a folder's can be listed |
+| `{"op":"listening"}` | `listening` | `{"ok":true}` and with it a descriptor, read only, of [what was played](#what-was-played); `no_history` when there is none |
 | `{"op":"sound"}` | `sound` | The output that fits now is on: `{"ok":true,"volume":40,"output":"headphones"}`, or `"speaker"` (it plays the left channel), or `null`. Ask again every few seconds: the headphones may have been plugged in or out |
 | `{"op":"sound_off"}` | `sound` | The amplifier rests |
 | `{"op":"volume","change":5}` | `sound` | The same as `sound`; from 0 to 100 |
@@ -125,6 +126,34 @@ has 1 to 200 bytes, no `<>:"\|?*` or control characters, and neither starts with
 (`not_music`). The SD card is writable only while something is added or removed, and `card_has_errors`,
 `card_being_checked` or `media_operation_in_progress` say why it can't be. One request at a time (`busy`). The files stay
 when the app is removed.
+
+### What was played
+
+Reborn writes a copy of its history to `/run/y2/listening` when it ends for an app with `listening`, the song that was playing
+included, and deletes it when it starts again; another home can do the same. An app can't open that file itself. Text in UTF-8, a line each, fields divided by one tab:
+
+```
+y2-listening	1	ZONE	RECORDING
+song	ARTIST	TITLE	ALBUM	ALBUM ARTIST	GENRE	PATH	YEAR	SECONDS
+play	SONG	AT	ZONE	HEARD	END
+end
+```
+
+| Field | Meaning |
+|---|---|
+| `1` | The version of this format |
+| `ZONE` | Seconds the local time is ahead of UTC: now in the first line, when it was played in a `play` |
+| `RECORDING` | 1 while **Learn from What I Play** is on, or 0 |
+| `PATH` | As for `file`; empty when the song isn't on the player now, or its name has control characters |
+| `YEAR`, `SECONDS` | 0 when not known |
+| `SONG` | Which `song` line, from 0. Every one a `play` names stands before it |
+| `AT` | When it began, seconds since 1970, UTC; 0 when the player didn't know the time. The lines go by it, oldest first |
+| `HEARD` | Seconds that were really heard |
+| `END` | 1 finished, 2 another song was wanted, 0 and every other number says nothing about the song |
+
+Songs that were never played have a `song` line and no `play`. Without `end` the copy is not whole. Ignore fields after the last one
+here, and lines that begin with another word: a newer player may add them. Hearts, playlists, the wishlist, where a song was played
+from and plays taken from Last.fm are not in it.
 
 **SIGTERM means: end now.** Save, close the display and exit; after five seconds the player ends the program.
 

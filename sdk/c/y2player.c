@@ -106,6 +106,13 @@ int y2i_storage(y2_program *p, const char *name) {
     if (fd < 0) errno = strstr(answer, "not_allowed") ? EACCES : strstr(answer, "busy") ? EAGAIN : ENOENT;
     return fd;
 }
+int y2i_listening(y2_program *p) {
+    (void)p;
+    char answer[256];
+    int fd = ask("{\"op\":\"listening\"}\n", answer, sizeof(answer));
+    if (fd < 0) errno = strstr(answer, "not_allowed") ? EACCES : strstr(answer, "busy") ? EAGAIN : ENOENT;
+    return fd;
+}
 
 /* ---- Music ---- */
 

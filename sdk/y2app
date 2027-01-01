@@ -15,6 +15,7 @@ import gzip
 import io
 import json
 import os
+import random
 import re
 import shutil
 import struct
@@ -22,6 +23,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unicodedata
 import zipfile
 import zlib
@@ -31,13 +33,14 @@ SDK = Path(__file__).resolve().parent
 sys.path.insert(0, str(SDK))
 import app_standard  # noqa: E402
 
-API = 4
+API = 5
 PERMISSIONS = {"sound": "play sound", "network": "use the internet", "files": "read Internal Storage and the SD card",
                "vibration": "vibrate", "music": "add music to its own folder, and remove it there",
+               "listening": "see your songs and what you played",
                "full_access": "change everything on the player"}
 FIELDS = {"schema": int, "id": str, "name": str, "version": str, "api": int, "role": str, "exec": str, "args": list,
           "description": str, "permissions": list, "buttons": str}
-LIBRARY = ("y2draw.c", "y2font.c", "y2json.c", "y2music.c", "y2phone.c", "y2picture.c", "y2system.c",
+LIBRARY = ("y2draw.c", "y2font.c", "y2json.c", "y2listening.c", "y2music.c", "y2phone.c", "y2picture.c", "y2system.c",
            "y2ui.c", "qrcodegen.c")
 WARN = ["-Wall", "-Wextra"]
 ARM = ["-mcpu=cortex-a7", "-mfpu=neon-vfpv4", "-mfloat-abi=hard", "-mthumb"]
@@ -93,6 +96,9 @@ def manifest_problems(manifest) -> list[str]:
         (len(set(map(str, named))) == len(named), '"permissions" names one twice'),
         (manifest["api"] > 1 or not named, '"permissions" need "api": 2'),
         (manifest["api"] > 2 or "music" not in named, 'the permission "music" needs "api": 3'),
+        (manifest["api"] > 4 or "listening" not in named, 'the permission "listening" needs "api": 5'),
+        (not {"listening", "network"} <= set(map(str, named)),
+         'the permissions "listening" and "network" don\'t go together: what was played stays on the player'),
         (manifest.get("buttons", "standard") in ("standard", "game"), '"buttons" has to be "standard" or "game"'),
         (manifest.get("buttons") != "game" or manifest["api"] > 3 and manifest["role"] == "app",
          '"buttons": "game" needs "api": 4 and "role": "app"'),
@@ -316,8 +322,46 @@ def sdl() -> tuple[list[str], list[str]]:
     return ["-DY2_SIM_SDL", *asked[0].stdout.split()], asked[1].stdout.split()
 
 
+def made_up_history(songs: int = 120, days: int = 400) -> str:
+    """What a player would hand to an app with `listening`, in its format (docs/developer/PROGRAMS.md): the same each
+    time but for the day it ends on, which is yesterday."""
+    dice = random.Random(7)
+    genres, zone = ("Rock", "Jazz", "Electronic", "Folk", "Hip-Hop"), 3600
+    lines = [f"y2-listening\t1\t{zone}\t1"]
+    lengths = [dice.randint(140, 420) for _ in range(songs)]
+    for n, seconds in enumerate(lengths):
+        artist, album = n // 8, n // 4
+        name = f"The Example {artist + 1}"
+        guest = f"{name};A Guest" if n % 9 == 8 else name
+        lines.append(f"song\t{guest}\tSong {n + 1}\tAlbum {album + 1}\t{name}\t{genres[artist % 5]}\t\t{1985 + album}\t{seconds}")
+    today = int(time.time() + zone) // 86400 * 86400 - zone
+    liked = [1 / (n + 3) for n in range(songs - 10)]           # the last ten were never played
+    for day in range(days, 0, -1):
+        at = today - day * 86400 + dice.randint(7, 20) * 3600
+        for n in dice.choices(range(songs - 10), liked, k=dice.choice((0, 3, 5, 8, 12))):
+            end = dice.choices((1, 2, 0), (8, 2, 1))[0]
+            heard = lengths[n] if end == 1 else dice.randint(5, lengths[n] - 1)
+            lines.append(f"play\t{n}\t{at}\t{zone}\t{heard}\t{end}")
+            at += heard + 2
+    return "\n".join([*lines, "end", ""])
+
+
+def history_file(asked: str | None, work: Path) -> Path | None:
+    """The history the simulator hands over: a made-up one, one without plays, none at all, or a file."""
+    if asked == "none":
+        return None
+    if asked not in (None, "empty"):
+        if not Path(asked).is_file():
+            raise Problem(f"{asked} is no file. --listening takes empty, none or a file.")
+        return Path(asked).resolve()
+    lines = made_up_history().splitlines(keepends=True)
+    path = work / "listening"
+    path.write_text("".join(line for line in lines if asked is None or not line.startswith("play\t")))
+    return path
+
+
 def simulate(app: Path, script: str | None = None, shots: Path | None = None, storages: Path | None = None,
-             card: str | None = None) -> None:
+             card: str | None = None, listening: str | None = None) -> None:
     """Build the app for this computer, with the checks of the compiler, and run it."""
     manifest = read_manifest(app)
     work = app / "build" / "sim"
@@ -335,10 +379,12 @@ def simulate(app: Path, script: str | None = None, shots: Path | None = None, st
     environment = {**os.environ, "Y2_PROGRAM_ID": manifest["id"], "Y2_PROGRAM_DATA": str(data), "HOME": str(data),
                    "Y2_SIM_PERMISSIONS": " ".join(manifest.get("permissions", [])), "Y2_SIM_BUTTONS": manifest.get("buttons", "standard"),
                    "ASAN_OPTIONS": "detect_leaks=0:hard_rss_limit_mb=1024"}
-    for name in ("Y2_SIM_SCRIPT", "Y2_SIM_CARD"):
+    for name in ("Y2_SIM_SCRIPT", "Y2_SIM_CARD", "Y2_SIM_LISTENING"):
         environment.pop(name, None)
     if card:
         environment["Y2_SIM_CARD"] = card
+    if "listening" in manifest.get("permissions", []) and (history := history_file(listening, work)):
+        environment["Y2_SIM_LISTENING"] = str(history)
     if not storages and "music" in manifest.get("permissions", []):
         storages = work / "files"           # what the app added is there to look at
         for name in ("internal", "sd"):
@@ -392,6 +438,7 @@ def main() -> int:
         command.add_argument("app", nargs="?", type=Path, default=Path("."))
     each["sim"].add_argument("--files", type=Path, metavar="DIR", help="DIR/internal and DIR/sd are the storages")
     each["sim"].add_argument("--card", choices=("full", "missing", "damaged"), help="an SD card that takes no music")
+    each["sim"].add_argument("--listening", metavar="empty|none|FILE", help="what was played; without it a made-up history")
     each["sim"].add_argument("--shots", type=Path, metavar="DIR", help="no window: run screenshots.txt, pictures into DIR")
     each["sim"].add_argument("--script", help='with --shots: the steps, such as "wheel 2; select; shot list; end"')
     each["install"].add_argument("--to", type=Path, required=True, metavar="STORAGE")
@@ -405,7 +452,7 @@ def main() -> int:
         if args.command == "sim":
             steps = app / "screenshots.txt"
             script = args.script or (steps.read_text() if steps.is_file() else SCRIPT) if args.shots or args.script else None
-            simulate(app, script, args.shots, args.files, args.card)
+            simulate(app, script, args.shots, args.files, args.card, args.listening)
             return 0
         out = build(app)
         manifest, files = check_built(out)

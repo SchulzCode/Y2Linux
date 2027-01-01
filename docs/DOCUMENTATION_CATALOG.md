@@ -126,6 +126,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 | --- | --- |
 | [Roadmap](planning/roadmap.md) | What is open |
 | [Scope audits](planning/roadmap-gap-audit.md) | Scope audits and the standing rule |
+| [Apps may read the listening history](planning/APP-LISTENING-PLAN.md) | The `listening` permission: decisions, format, what is to measure |
 | [Media Sync](planning/MEDIA-SYNC-APP-PLAN.md) | Our app for music and videos from your own servers: plan, results and open checks |
 | [Power plan 2026-11: measure, back off, batch, save](planning/POWER-PLAN-2026-11.md) | First power plan and its open checks |
 | [Power plan 2026-12: field drain from the error reports](planning/POWER-PLAN-2026-12.md) | Drain in the field, findings and open work |
@@ -134,6 +135,7 @@ Every page of this repository, checked by `python3 tools/development/check-docs.
 
 | Page | What it holds |
 | --- | --- |
+| [Y2Linux 1.0 Beta 10.4.10: Wi-Fi no longer interrupts Bluetooth](validation/Y2-LINUX-1.0-BETA-10.4.10.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.7: a new Get Apps](validation/Y2-LINUX-1.0-BETA-10.4.7.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.6: one rule for covers](validation/Y2-LINUX-1.0-BETA-10.4.6.md) | Changes, tests and known issues |
 | [Y2Linux 1.0 Beta 10.4.5: a new Lyrics page](validation/Y2-LINUX-1.0-BETA-10.4.5.md) | Changes, tests and known issues |

@@ -171,6 +171,28 @@ static bool go_on(void *with, int64_t have, int64_t all) {
 Around it: `y2_keep_awake(p, true)` before the first file and `false` after the last, on every way out. Otherwise the player sleeps in the middle, or
 never again while the app is open.
 
+## What was played most
+
+`from` and `until` are days of local time, counted from 1970: `(at + zone) / 86400`. Skipped songs don't count, and neither do those
+stopped before the half.
+
+```c
+/* The song played most in these days, or -1; `times` has room for one number for each song. */
+static int most_played(const y2_listening *l, int64_t from, int64_t until, int *times) {
+    int best = -1;
+    memset(times, 0, (size_t)l->song_count * sizeof(*times));
+    for (int i = 0; i < l->play_count; i++) {
+        const y2_played *one = &l->plays[i];
+        int64_t day = (one->at + one->zone) / 86400;
+        bool heard = one->end == Y2_FINISHED || (one->end == Y2_STOPPED && one->heard * 2 >= l->songs[one->song].seconds);
+        if (!one->at || day < from || day > until || !heard) continue;
+        times[one->song]++;
+        if (best < 0 || times[one->song] > times[best]) best = one->song;
+    }
+    return best;
+}
+```
+
 ## Logic you can test without a player
 
 Put what thinks (rules of a game, comparing two lists, reading an answer) into files that don't call the SDK. A plain C program can then

@@ -20,9 +20,13 @@ Reborn, the library reflects those changes. Uninstalling the app leaves the musi
 Keep a sync app open until the transfer finishes. The screen can turn off, but music playback stops.
 **Exit the app before removing the SD card.** The project hasn’t tested removing it during a sync.
 
+**Seeing what you played (Beta 10.4.10 and later)** is a separate permission. Such an app can read a list of your songs, when you played each
+one, and whether you finished it. It can't change that list, doesn't see your favorites, playlists or wishlist, and isn't allowed to use
+the internet. **Settings → Music & Storage → Listening History** turns the recording off or clears it.
+
 ### Media Sync
 
-Media Sync is in the store, under Music. It brings music from your own servers: Jellyfin, Navidrome and others that speak Subsonic.
+Media Sync is in the store, under Music & Sync. It brings music from your own servers: Jellyfin, Navidrome and others that speak Subsonic.
 
 1. Turn on Wi-Fi, open Media Sync and choose **Add server**.
 2. **Jellyfin:** choose your server. The player shows a code; enter it in Jellyfin under **Quick Connect**.

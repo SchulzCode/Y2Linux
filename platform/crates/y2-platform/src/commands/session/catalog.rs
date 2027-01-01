@@ -186,6 +186,13 @@ fn check_permissions(manifest: &Manifest) -> Result<(), &'static str> {
     if twice || named.iter().any(too_old) {
         return Err("manifest_permissions");
     }
+    // What the owner listened to stays on the player.
+    if [Permission::Listening, Permission::Network]
+        .iter()
+        .all(|both| named.contains(both))
+    {
+        return Err("manifest_listening_and_network");
+    }
     // It installs, opens and removes programs, which only root may.
     let full = manifest.granted().contains(&Permission::FullAccess);
     if manifest.role == Role::Home && !full {
