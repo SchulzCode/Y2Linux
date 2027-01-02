@@ -1,0 +1,27 @@
+From: Y2Linux
+Subject: [PATCH] avrcp: send the addressed player's id in network byte order
+
+The Addressed Player Changed notification copies the player id and the UID
+counter as they are in memory, so on a little-endian machine player 1 is
+announced as player 256. A car that then selects player 256 is refused as
+an invalid player id. The answer to the registration of the same event
+already uses network order.
+---
+ profiles/audio/avrcp.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/profiles/audio/avrcp.c b/profiles/audio/avrcp.c
+index a0b1234..61b972f 100644
+--- a/profiles/audio/avrcp.c
++++ b/profiles/audio/avrcp.c
+@@ -834,8 +834,8 @@ void avrcp_player_event(struct avrcp_player *player, uint8_t id,
+ 		break;
+ 	case AVRCP_EVENT_ADDRESSED_PLAYER_CHANGED:
+ 		size = 5;
+-		memcpy(&pdu->params[1], &player->id, sizeof(uint16_t));
+-		memcpy(&pdu->params[3], &player->uid_counter, sizeof(uint16_t));
++		put_be16(player->id, &pdu->params[1]);
++		put_be16(player->uid_counter, &pdu->params[3]);
+ 		break;
+ 	case AVRCP_EVENT_AVAILABLE_PLAYERS_CHANGED:
+ 		size = 1;

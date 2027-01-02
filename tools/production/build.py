@@ -216,8 +216,8 @@ def build_userspace(PROJECT,out,source,run,public=False,reborn=True):
                 stamp.unlink()
     # Buildroot's local-package stamps do not track edits in this repository.
     # Our small native helpers are always rebuilt (under a second each). The
-    # three expensive ones (Reborn ≈13 s, bluez-alsa ≈7 s, fdk-aac ≈4 s) are
-    # rebuilt only when their recorded inputs changed; the codec packages
+    # expensive ones (Reborn ≈13 s, bluez-alsa ≈7 s, fdk-aac ≈4 s, BlueZ, FFmpeg)
+    # are rebuilt only when their recorded inputs changed; the codec packages
     # follow the public/private variant and the AAC source.
     inputs=expensive_package_inputs(PROJECT,out,public,reborn)
     stamp=out/'buildroot/.y2-package-inputs.json'
@@ -272,6 +272,7 @@ def expensive_package_inputs(PROJECT,out,public,reborn=True):
         **player,
         'fdk-aac':key(variant),
         'bluez-alsa':key(variant,git(PROJECT,'HEAD:buildroot/patches/bluez-alsa')),
+        'bluez5_utils':key(git(PROJECT,'HEAD:buildroot/patches/bluez5_utils')),
         # Buildroot's stamps do not see a changed component list (the
         # lowshelf/highshelf filters were never compiled into a resumed
         # workspace); only FFmpeg's own options and pins rebuild it.

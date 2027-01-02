@@ -1,0 +1,38 @@
+From 59e2f71974c4a2d928b86631003a16cbf426e986 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Asbj=C3=B8rn=20Enge?= <asbjornenge@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 08:35:18 +0100
+Subject: [PATCH] avrcp: Keep notifications when the addressed player stays the
+ same
+
+SetAddressedPlayer for the player that is addressed already completed
+every player specific notification with Addressed Player Changed, though
+nothing changed. A car (Tesla) then registered only that event again,
+asked to browse, and never registered for a track change again: it never
+showed what played. The player that is addressed already is accepted
+without the change.
+
+
+(cherry picked from BlueZ commit 59e2f71974c4)
+---
+ profiles/audio/avrcp.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/profiles/audio/avrcp.c b/profiles/audio/avrcp.c
+index 2194a91..c146497 100644
+--- a/profiles/audio/avrcp.c
++++ b/profiles/audio/avrcp.c
+@@ -1888,6 +1888,14 @@ static uint8_t avrcp_handle_set_addressed_player(struct avrcp *session,
+ 		goto err;
+ 	}
+ 
++	/* The player that is addressed already: nothing changes, so the
++	 * player specific notifications the CT registered stay as they are
++	 * (completing them with Addressed Player Changed made a car register
++	 * only that event again, and never learn of a track).
++	 */
++	if (player == target_get_player(session))
++		return AVC_CTYPE_ACCEPTED;
++
+ 	/* Don't emit player changed immediately since PTS expect the
+ 	 * response of SetAddressedPlayer before the event.
+ 	 */

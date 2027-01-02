@@ -116,8 +116,8 @@ A first build takes about 8–10 minutes on a 16-thread machine (kernel ≈2 min
 with the Bootlin cross toolchain). Buildroot builds packages in parallel (per-package
 directories) and keeps compiler output in `.cache/ccache`, so a later clean build is faster.
 Resume a stage of an existing build with `--resume kernel|buildroot|artifacts`: about 1 minute,
-because only packages whose inputs changed are rebuilt (Reborn, fdk-aac and bluez-alsa are
-tracked by their inputs; this project's small helpers always rebuild). Logs for each stage are in
+because only packages whose inputs changed are rebuilt (Reborn, fdk-aac, bluez-alsa, BlueZ and
+FFmpeg are tracked by their inputs; this project's small helpers always rebuild). Logs for each stage are in
 `out/y2-build/*.log`. Don't copy or move a build folder: it contains absolute paths, symlinks and
 library search paths of its own location; resume it in place or build afresh.
 The result is `out/y2-build/BOOTIMG.img` (kernel and rescue initramfs) and
